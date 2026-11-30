@@ -108,6 +108,16 @@ export const CURRENT_TYPES = ['AC', 'DCEP', 'DCEN'];
 
 const text = (key: string, label: string): ExtraField => ({ key, label, type: 'text', required: false, options: [] });
 const list = (key: string, label: string, options: string[]): ExtraField => ({ key, label, type: 'list', required: false, options });
+const num = (key: string, label: string): ExtraField => ({ key, label, type: 'number', required: false, options: [] });
+const range = (key: string, label: string): ExtraField => ({ key, label, type: 'range', required: false, options: [] });
+/* Travel Speed: a demo grid, a row per pass with its speed range */
+const TRAVEL_SPEED_GRID: ExtraField = {
+  key: 'travelSpeeds', label: 'Travel Speed (in/min)', type: 'grid', required: false, options: [], width: 'full',
+  columns: [
+    { key: 'pass', label: 'Pass', type: 'list', options: ['Root', 'Hot', 'Fill', 'Cap'] },
+    { key: 'speed', label: 'Speed (in/min)', type: 'range', options: [] },
+  ],
+};
 const locked = (key: string, label: string, type: ExtraFieldType, source?: OptionSourceId): ExtraField =>
   ({ key, label, type, required: false, options: [], locked: true, ...(source ? { source } : {}) });
 
@@ -115,11 +125,11 @@ const SEEDED_SECTIONS: ProcedureSection[] = [
   { id: 'sec-base-metal', name: 'Base Metal', fields: [
     locked('baseMetal1Type', 'Base Metal 1 Type', 'list', 'materialTypes'),
     locked('baseMetal2Type', 'Base Metal 2 Type', 'list', 'materialTypes'),
-    text('baseMetalThicknessMin', 'Thickness Min'), text('baseMetalThicknessMax', 'Thickness Max'),
+    num('baseMetalThicknessMin', 'Thickness Min (in)'), num('baseMetalThicknessMax', 'Thickness Max (in)'),
   ] },
   { id: 'sec-joint-design', name: 'Joint Design', fields: [
-    list('jointType', 'Joint Type', JOINT_TYPES), text('grooveAngle', 'Groove Angle'),
-    text('rootOpening', 'Root Opening'), list('backing', 'Backing', BACKING_OPTIONS),
+    list('jointType', 'Joint Type', JOINT_TYPES), num('grooveAngle', 'Groove Angle (deg)'),
+    num('rootOpening', 'Root Opening (in)'), list('backing', 'Backing', BACKING_OPTIONS),
   ] },
   { id: 'sec-welding-position', name: 'Welding Position', fields: [
     locked('weldPosition', 'Position', 'table', 'weldPositions'),
@@ -142,16 +152,16 @@ const SEEDED_SECTIONS: ProcedureSection[] = [
     list('currentType', 'Current Type', CURRENT_TYPES), text('powerSource', 'Power Source'),
   ] },
   { id: 'sec-gas', name: 'Gas', fields: [
-    text('shieldingGas', 'Shielding Gas'), text('gasFlowRate', 'Gas Flow Rate'), text('backingGas', 'Backing Gas'),
+    text('shieldingGas', 'Shielding Gas'), num('gasFlowRate', 'Gas Flow Rate (CFH)'), text('backingGas', 'Backing Gas'),
   ] },
   { id: 'sec-heat-input', name: 'Heat Input', fields: [
-    text('heatInputMin', 'Heat Input Min'), text('heatInputMax', 'Heat Input Max'),
+    num('heatInputMin', 'Heat Input Min'), num('heatInputMax', 'Heat Input Max'),
   ] },
   { id: 'sec-parameters', name: 'Parameters', fields: [
-    text('amperageRange', 'Amperage Range'), text('voltageRange', 'Voltage Range'), text('travelSpeedRange', 'Travel Speed Range'),
+    range('amperageRange', 'Amperage (A)'), range('voltageRange', 'Voltage (V)'), TRAVEL_SPEED_GRID,
   ] },
   { id: 'sec-heat-treatment', name: 'Heat Treatment', fields: [
-    text('pwhtTemp', 'PWHT Temp'), text('pwhtTime', 'PWHT Time'),
+    num('pwhtTemp', 'PWHT Temp (°F)'), num('pwhtTime', 'PWHT Time (hr)'),
   ] },
 ];
 

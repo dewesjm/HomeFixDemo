@@ -41,7 +41,7 @@ export function ewaccNumber(job: Job, stage: WorkflowStage): string {
 function assignedProcedure(job: Job, stageId: string, heldQuals: string[]): { gwp: string; wtn: string } | undefined {
   const gwp = pick(getGwpOptions(job.materialType1 ?? '', job.materialType2 ?? ''), job.id)?.value;
   if (!gwp) return undefined;
-  const wtns = getWtnOptions(gwp).map(o => o.value);
+  const wtns = getWtnOptions(gwp, job.materialType1 ?? '', job.materialType2 ?? '').map(o => o.value);
   const qualified = wtns.filter(wtn => requirementsMet(heldQuals, [getRequiredQuals(gwp, wtn)]));
   const wtn = pick(qualified.length ? qualified : wtns, `${job.id}:${stageId}`);
   return wtn ? { gwp, wtn } : undefined;

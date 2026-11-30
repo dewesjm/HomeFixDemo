@@ -36,15 +36,15 @@ export function getProcedureOverride(gwp: string, wtn: string): OverrideValues |
 /* ── GWP/WTN cascade, the source of Weld Record's GWP/WTN step fields (weld-record/
    signoff-validation-logic/stage-form.ts). A GWP groups several Procedure rows, one per WTN. ── */
 /* Plain-text description, e.g. "Semiautomatic GTAW of 02-CS and 13-SS316 using MIL-70S-6 for Surface
-   Structure". Blank parts are left out. The GWP version drops the filler, which varies per WTN. */
-function procedureDescription(p: Procedure | undefined, includeFiller = true): string {
+   Structure". Blank parts are left out. The GWP version drops the base metals and filler, which vary per WTN. */
+function procedureDescription(p: Procedure | undefined, perWtn = true): string {
   if (!p) return '';
   const metals = [text(p, 'baseMetal1Type'), text(p, 'baseMetal2Type')].filter(Boolean).join(' and ');
   const filler = text(p, 'fillerMetalClassification');
   return [
     [p.processType, p.weldProcess].filter(Boolean).join(' '),
-    metals && `of ${metals}`,
-    includeFiller && filler && `using ${filler}`,
+    perWtn && metals && `of ${metals}`,
+    perWtn && filler && `using ${filler}`,
     p.application && `for ${p.application}`,
   ].filter(Boolean).join(' ');
 }
@@ -58,9 +58,9 @@ export function getWtnDescription(gwp: string, wtn: string): string {
   return procedureDescription(getProcedure(gwp, wtn));
 }
 
-/* GWP droplist filtered to whichever GWPs are qualified for a job's base metal pair -- a GWP's
-   base metal 1/2 (fixed per GWP, see materialCombos() in data/procedures.ts) must match the job's Material Type
-   1/2 (Job.materialType1/materialType2, jobs.ts). */
+/* GWP droplist filtered to whichever GWPs are qualified for a job's base metal pair: a GWP qualifies
+   when one of its WTNs has the job's Material Type 1/2 as its base metal 1/2 (base metals are per WTN,
+   see materialCombos() in data/procedures.ts; Job.materialType1/materialType2, jobs.ts). */
 export function getGwpOptions(materialType1: string, materialType2: string): { label: string; value: string; detail: string }[] {
   if (!materialType1 || !materialType2) return [];
   const distinct = Array.from(new Set(
@@ -71,24 +71,26 @@ export function getGwpOptions(materialType1: string, materialType2: string): { l
   return distinct.map(g => ({ label: g, value: g, detail: getGwpDescription(g) }));
 }
 
-/* What a GWP stands for, for Weld Planning's search. Process, process type and base metals are the
-   same across a GWP's WTNs (first one); filler varies per WTN, so it's every filler any row allows.
+/* What a GWP stands for, for Weld Planning's search. Process and process type are the same across a
+   GWP's WTNs (first one); base metals and filler vary per WTN, so they're every value any WTN has.
    null when no procedure has this GWP. */
 export interface GwpDetails {
   weldProcess: string;
   processType: string;
-  baseMetal1Type: string;
-  baseMetal2Type: string;
+  baseMetal1Type: string[];
+  baseMetal2Type: string[];
   fillerMetalTypes: string[];
 }
 export function getGwpDetails(gwp: string): GwpDetails | null {
   const rows = gwp ? procedures().filter(p => p.gwp === gwp) : [];
   if (!rows.length) return null;
   const { weldProcess, processType } = rows[0];
-  const fillerMetalTypes = [...new Set(rows.flatMap(p => list(p, 'fillerMetalTypes')))].sort();
+  const every = (values: string[]) => [...new Set(values.filter(Boolean))].sort();
   return {
-    weldProcess, processType, baseMetal1Type: text(rows[0], 'baseMetal1Type'), baseMetal2Type: text(rows[0], 'baseMetal2Type'),
-    fillerMetalTypes,
+    weldProcess, processType,
+    baseMetal1Type: every(rows.map(p => text(p, 'baseMetal1Type'))),
+    baseMetal2Type: every(rows.map(p => text(p, 'baseMetal2Type'))),
+    fillerMetalTypes: every(rows.flatMap(p => list(p, 'fillerMetalTypes'))),
   };
 }
 
@@ -98,11 +100,13 @@ export function getAllGwpOptions(): { label: string; value: string; detail: stri
   return distinct.map(g => ({ label: g, value: g, detail: getGwpDescription(g) }));
 }
 
-export function getWtnOptions(gwp: string): { label: string; value: string; detail: string }[] {
+/* a GWP's WTNs; given the joint's base metals, only the WTNs for that pair, or every WTN of the GWP
+   when none has it (a GWP opened by a Foreman Override) */
+export function getWtnOptions(gwp: string, materialType1 = '', materialType2 = ''): { label: string; value: string; detail: string }[] {
   if (!gwp) return [];
-  return procedures()
-    .filter(p => p.gwp === gwp)
-    .map(p => ({ label: p.wtn, value: p.wtn, detail: procedureDescription(p) }));
+  const all = procedures().filter(p => p.gwp === gwp);
+  const forPair = all.filter(p => text(p, 'baseMetal1Type') === materialType1 && text(p, 'baseMetal2Type') === materialType2);
+  return (forPair.length ? forPair : all).map(p => ({ label: p.wtn, value: p.wtn, detail: procedureDescription(p) }));
 }
 
 

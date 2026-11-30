@@ -13,7 +13,7 @@ import { signal } from '@angular/core';
 import { getWeldPositions } from '../weld-record/reference-data-service/reference-data-service';
 import {
   SEEDED_SECTION_IDS, JOINT_TYPES, BACKING_OPTIONS, WELD_PROGRESSIONS, CURRENT_TYPES,
-  type ExtraFields, type OverrideValue
+  type ExtraFields, type GridValue, type OverrideValue
 } from '../future/weld-engineering/procedure-sections';
 import type { QualGroup } from '../future/weld-engineering/qualifications-logic/qual-requirements';
 
@@ -119,21 +119,21 @@ function pickSome<T>(pool: T[], rand: () => number, min: number, max: number): T
 
 /* A WTN family looks like '05.5', optionally lettered ('05.5A') for a variant sharing the same
    GWP -- e.g. GWP W-101 covers WTN 05.5-1, 05.5-2 and 05.5A-3. */
-function generateWtnsForGwp(rand: () => number, count: number): string[] {
+/* a GWP's WTN family, e.g. "12.1"; its WTNs are numbered within it, e.g. 12.1-3 or 12.1B-4 */
+function wtnFamily(rand: () => number): string {
   const section = String(1 + Math.floor(rand() * 14)).padStart(2, '0');
-  const sub = 1 + Math.floor(rand() * 9);
-  const family = `${section}.${sub}`;
-  const wtns: string[] = [];
-  for (let n = 1; n <= count; n++) {
-    const letter = rand() < 0.25 ? String.fromCharCode(65 + Math.floor(rand() * 3)) : '';
-    wtns.push(`${family}${letter}-${n}`);
-  }
-  return wtns;
+  return `${section}.${1 + Math.floor(rand() * 9)}`;
+}
+function wtnName(rand: () => number, family: string, n: number): string {
+  const letter = rand() < 0.25 ? String.fromCharCode(65 + Math.floor(rand() * 3)) : '';
+  return `${family}${letter}-${n}`;
 }
 
-/* Every (Material Type 1, Material Type 2) combination a job can have gets 1-3 GWPs, so it has at
-   least one applicable GWP (and, per generateProcedures below, at least one of each GWP's WTNs
-   has override values populated). */
+/* the 11 GWPs, W-101 to W-111 */
+const GWP_COUNT = 11;
+
+/* Every (Material Type 1, Material Type 2) combination a job can have gets a WTN under at least one of
+   the GWPs, so every pair has an applicable GWP; base metals are per WTN, and a GWP covers several pairs. */
 function materialCombos(): [string, string][] {
   const combos: [string, string][] = [];
   for (const m1 of BASE_METAL_1_TYPES) {
@@ -163,6 +163,15 @@ function seedRequiredQuals(key: string): QualGroup {
   return JSON.parse(JSON.stringify(g));
 }
 
+/* Travel Speed grid: a row per pass (Root, then Fill and/or Cap), each with a speed range in in/min */
+function seedTravelSpeeds(rand: () => number): GridValue {
+  const passes = ['Root', ...(rand() < 0.6 ? ['Hot'] : []), 'Fill', ...(rand() < 0.8 ? ['Cap'] : [])];
+  return { rows: passes.map(pass => {
+    const min = 3 + Math.floor(rand() * 4);
+    return { pass, speed: { min, max: min + 2 + Math.floor(rand() * 4) } };
+  }) };
+}
+
 function generateProcedures(): Procedure[] {
   const fillerTypes = getProcedureFillerMetalTypes();
   const fillerSizes = getProcedureFillerMetalSizes();
@@ -178,22 +187,27 @@ function generateProcedures(): Procedure[] {
   const out: Procedure[] = [];
   const combos = materialCombos();
 
-  let gwpNumber = 101;
-  combos.forEach(([baseMetal1Type, baseMetal2Type]) => {
-    const gwpCount = 1 + Math.floor(rand() * 3);
-    for (let g = 0; g < gwpCount; g++) {
-      const gwp = `W-${gwpNumber++}`;
-      const wtnCount = 2 + Math.floor(rand() * 3);
-      const wtns = generateWtnsForGwp(rand, wtnCount);
-      /* guarantee at least one WTN under this GWP has override values, rather than leaving it to chance */
-      const overrideRowIndex = Math.floor(rand() * wtns.length);
-      /* process and application are the same across a GWP's WTNs so the GWP has one description;
-         filler metal varies per WTN */
-      const weldProcess = pick(WELD_PROCESSES);
-      const processType = pick(PROCESS_TYPES);
-      const application = pick(APPLICATIONS);
+  /* process and application are the same across a GWP's WTNs so the GWP has one description;
+     base metals and filler metal vary per WTN */
+  const gwps = Array.from({ length: GWP_COUNT }, (_, g) => ({
+    gwp: `W-${101 + g}`, family: wtnFamily(rand),
+    weldProcess: pick(WELD_PROCESSES), processType: pick(PROCESS_TYPES), application: pick(APPLICATIONS),
+  }));
+  /* shuffled, then dealt out in turn, so each GWP gets a mix of pairs; about a quarter of the pairs
+     also get a WTN under a second GWP, so those joints have a GWP to choose */
+  const shuffled = combos.map(c => ({ c, k: rand() })).sort((a, b) => a.k - b.k).map(x => x.c);
+  const pairsByGwp = gwps.map((_, g) => shuffled.filter((__, i) => i % GWP_COUNT === g));
+  shuffled.forEach((pair, i) => {
+    if (rand() < 0.25) pairsByGwp[(i + 1 + Math.floor(rand() * (GWP_COUNT - 1))) % GWP_COUNT].push(pair);
+  });
 
-      wtns.forEach((wtn, n) => {
+  gwps.forEach(({ gwp, family, weldProcess, processType, application }, g) => {
+    const pairs = pairsByGwp[g];
+    /* guarantee at least one WTN under this GWP has override values, rather than leaving it to chance */
+    const overrideRowIndex = Math.floor(rand() * pairs.length);
+
+      pairs.forEach(([baseMetal1Type, baseMetal2Type], n) => {
+        const wtn = wtnName(rand, family, n + 1);
         const createdAt = new Date(Date.now() - Math.floor(rand() * 400) * 24 * 60 * 60 * 1000);
         const hasOverride = n === overrideRowIndex || rand() < 0.3;
         const statuses: ProcedureStatus[] = ['active', 'active', 'active', 'draft', 'retired']; /* mostly active */
@@ -223,11 +237,11 @@ function generateProcedures(): Procedure[] {
           extraFields: {
             baseMetal1Type,
             baseMetal2Type,
-            baseMetalThicknessMin: `${(0.125 + rand() * 0.25).toFixed(3)}"`,
-            baseMetalThicknessMax: `${(0.5 + rand() * 1.5).toFixed(3)}"`,
+            baseMetalThicknessMin: Number((0.125 + rand() * 0.25).toFixed(3)),
+            baseMetalThicknessMax: Number((0.5 + rand() * 1.5).toFixed(3)),
             jointType: pick(JOINT_TYPES),
-            grooveAngle: `${30 + Math.floor(rand() * 45)}°`,
-            rootOpening: `${(rand() * 0.1875).toFixed(3)}"`,
+            grooveAngle: 30 + Math.floor(rand() * 45),
+            rootOpening: Number((rand() * 0.1875).toFixed(3)),
             backing: pick(BACKING_OPTIONS),
             weldPosition: pick(getWeldPositions().data.positions).code,
             weldProgression: pick(WELD_PROGRESSIONS),
@@ -246,15 +260,17 @@ function generateProcedures(): Procedure[] {
             currentType: pick(CURRENT_TYPES),
             powerSource: pick(['Constant Current', 'Constant Voltage']),
             shieldingGas: pick(['100% Argon', '75% Ar / 25% CO2', '100% CO2', 'N/A']),
-            gasFlowRate: `${20 + Math.floor(rand() * 20)} CFH`,
+            gasFlowRate: 20 + Math.floor(rand() * 20),
             backingGas: pick(['100% Argon', 'None']),
-            heatInputMin: String(20 + Math.floor(rand() * 10)),
-            heatInputMax: String(40 + Math.floor(rand() * 20)),
-            amperageRange: `${80 + Math.floor(rand() * 40)}-${160 + Math.floor(rand() * 80)} A`,
-            voltageRange: `${16 + Math.floor(rand() * 4)}-${24 + Math.floor(rand() * 6)} V`,
-            travelSpeedRange: `${4 + Math.floor(rand() * 3)}-${8 + Math.floor(rand() * 4)} in/min`,
-            pwhtTemp: pick(['N/A', `${1100 + Math.floor(rand() * 100)}°F`]),
-            pwhtTime: pick(['N/A', `${1 + Math.floor(rand() * 3)} hr`]),
+            heatInputMin: 20 + Math.floor(rand() * 10),
+            heatInputMax: 40 + Math.floor(rand() * 20),
+            amperageRange: { min: 80 + Math.floor(rand() * 40), max: 160 + Math.floor(rand() * 80) },
+            voltageRange: { min: 16 + Math.floor(rand() * 4), max: 24 + Math.floor(rand() * 6) },
+            /* the Travel Speed grid is filled in on about half the WTNs */
+            travelSpeeds: rand() < 0.5 ? seedTravelSpeeds(rand) : { rows: [] },
+            /* no post-weld heat treatment on about half: both left blank */
+            ...(rand() < 0.5 ? { pwhtTemp: null, pwhtTime: null }
+              : { pwhtTemp: 1100 + Math.floor(rand() * 100), pwhtTime: 1 + Math.floor(rand() * 3) }),
           },
           sectionIds: [...SEEDED_SECTION_IDS],
           rules: pickSome(RULE_POOL, rand, 2, 4),
@@ -265,7 +281,6 @@ function generateProcedures(): Procedure[] {
           updatedAt: createdAt.toISOString(),
         });
       });
-    }
   });
   return out;
 }

@@ -13,8 +13,9 @@ describe('weld-planning search schema', () => {
     const d = getGwpDetails(withGwp.gwp)!;
     expect(withGwp.weldProcess).toBe(d.weldProcess);
     expect(withGwp.processType).toBe(d.processType);
-    expect(withGwp.baseMetal1Type).toBe(withGwp.materialType1);
-    expect(withGwp.baseMetal2Type).toBe(withGwp.materialType2);
+    /* the GWP's base metals include the joint's own */
+    expect(withGwp.baseMetal1Type).toContain(withGwp.materialType1);
+    expect(withGwp.baseMetal2Type).toContain(withGwp.materialType2);
     expect(withGwp.fillerMetalTypes.length).toBe(d.fillerMetalTypes.length);
     const blank = rows.find(r => !r.gwp)!;
     expect([blank.weldProcess, blank.processType, blank.fillerMetalTypes.length]).toEqual(['', '', 0]);

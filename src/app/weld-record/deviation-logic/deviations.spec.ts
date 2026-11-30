@@ -4,7 +4,7 @@ import { WorkflowStage } from '../model/workflow-types';
 import { JOBS } from '../../data/jobs';
 import { procedures } from '../../data/procedures';
 import { detectDeviations, isActualOutOfRange } from './deviations';
-import { getFillerMetalTypeOptions, getGwpDetails } from '../../future/weld-engineering/procedure-service/procedure-usage';
+import { getFillerMetalTypeOptions } from '../../future/weld-engineering/procedure-service/procedure-usage';
 
 const allowedFillers = (gwp: string, wtn: string) => getFillerMetalTypeOptions(gwp, wtn).map(o => o.value);
 
@@ -65,9 +65,10 @@ describe('deviations', () => {
 
   it('flags a GWP not qualified for the base metals, and passes one that is', () => {
     const { stage, quals } = tackOnWps();
-    const gwp = getGwpDetails(stage.inputs['weldProcedure'])!;
+    /* one of the GWP's WTNs gives a pair it covers */
+    const wtn = procedures().find(p => p.gwp === stage.inputs['weldProcedure'])!;
     const vis = new Set(['weldProcedure']);
-    expect(detectDeviations(stage, vis, quals, { type1: gwp.baseMetal1Type, type2: gwp.baseMetal2Type })).toEqual([]);
+    expect(detectDeviations(stage, vis, quals, { type1: String(wtn.extraFields['baseMetal1Type']), type2: String(wtn.extraFields['baseMetal2Type']) })).toEqual([]);
     const items = detectDeviations(stage, vis, quals, { type1: 'none', type2: 'none' });
     expect(items.map(i => i.kind)).toEqual(['off-list']);
     expect(items[0].required).toBe('None qualified for these base metals');

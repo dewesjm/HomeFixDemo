@@ -103,7 +103,7 @@ export function stageFieldOptions(f: FormField, stage: WorkflowStage, ctx: Stage
   }
   if (f.key === 'wtn') {
     const wtn = stage.inputs?.['wtn'] ?? '';
-    return { ...f, options: getWtnOptions(gwp), description: wtn ? getWtnDescription(gwp, wtn) : '' };
+    return { ...f, options: getWtnOptions(gwp, job?.materialType1 ?? '', job?.materialType2 ?? ''), description: wtn ? getWtnDescription(gwp, wtn) : '' };
   }
   if (f.key === 'fillerMetalType' || f.key === 'fillerMetalSize') {
     /* Prepopulated (e.g. from Fit's Consumable Insert) or opened by a Foreman Override: the full

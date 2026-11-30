@@ -56,7 +56,7 @@ export const SEARCH_FIELDS: SearchField[] = [
    for. Filler Metal Type is every filler the GWP's WTNs allow, so it's a list. */
 export type SearchRow = Omit<WeldJoint, 'status' | 'priority' | 'jointType'> & {
   status: string; priority: string; jointType: string;
-  weldProcess: string; processType: string; baseMetal1Type: string; baseMetal2Type: string;
+  weldProcess: string; processType: string; baseMetal1Type: string[]; baseMetal2Type: string[];
   fillerMetalTypes: string[];
 };
 
@@ -73,8 +73,9 @@ export function buildRow(j: WeldJoint): SearchRow {
     gwp: j.gwp ?? '',
     weldProcess: gwp?.weldProcess ?? '',
     processType: gwp?.processType ?? '',
-    baseMetal1Type: gwp?.baseMetal1Type ?? '',
-    baseMetal2Type: gwp?.baseMetal2Type ?? '',
+    /* every base metal the GWP's WTNs cover */
+    baseMetal1Type: gwp?.baseMetal1Type ?? [],
+    baseMetal2Type: gwp?.baseMetal2Type ?? [],
     fillerMetalTypes: (gwp?.fillerMetalTypes ?? []).map(v => label(getProcedureFillerMetalTypes(), v)),
   };
 }

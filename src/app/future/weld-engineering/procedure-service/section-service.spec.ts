@@ -105,7 +105,7 @@ describe('section service', () => {
       if (!added.ok) return fail(added.error);
       const cleaning = added.data.section.id;
       expect(moveField('grooveAngle', cleaning)).toEqual(jasmine.objectContaining({ ok: false, procedures: ['GWP SEC-1 / WTN 01.1-1'] }));
-      expect(moveField('grooveAngle', 'sec-joint-design')).toEqual(jasmine.objectContaining({ ok: false, error: 'Groove Angle is already in Joint Design.' }));
+      expect(moveField('grooveAngle', 'sec-joint-design')).toEqual(jasmine.objectContaining({ ok: false, error: 'Groove Angle (deg) is already in Joint Design.' }));
       expect(moveField('rootOpening', cleaning).ok).toBeTrue();
       expect(sectionOfField('rootOpening', procedureSections())!.id).toBe(cleaning);
     });

@@ -138,7 +138,7 @@ describe('Procedure Sections admin', () => {
     expect(page.moveTargets(section('Gas')).some(s => s.name === 'Gas')).toBeFalse();
 
     page.moveField(section('Joint Design'), findField('grooveAngle', procedureSections())!, target(cleaningId));
-    expect(page.blocked()!.heading).toBe('Groove Angle can\'t be moved.');
+    expect(page.blocked()!.heading).toBe('Groove Angle (deg) can\'t be moved.');
     expect(sectionOfField('grooveAngle', procedureSections())!.name).toBe('Joint Design');
     expect(select.value).toBe('');
 

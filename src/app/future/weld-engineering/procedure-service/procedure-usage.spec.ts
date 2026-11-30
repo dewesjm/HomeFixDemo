@@ -60,16 +60,24 @@ describe('procedure usage service', () => {
     });
   });
 
-  describe('GWP is fixed to one base metal pair, matched against a job\'s Material Type 1/2', () => {
-    it('every seeded GWP has exactly one base metal 1/2 pair across all its WTN rows', () => {
+  describe('base metals are per WTN, matched against a job\'s Material Type 1/2', () => {
+    it('seeds 11 GWPs, W-101 to W-111, each covering several base metal pairs', () => {
       const seeded = procedures().filter(p => /^W-\d+$/.test(p.gwp));
-      const pairByGwp = new Map<string, string>();
-      for (const p of seeded) {
-        const pair = `${val(p, 'baseMetal1Type')}::${val(p, 'baseMetal2Type')}`;
-        const existing = pairByGwp.get(p.gwp);
-        if (existing) expect(pair).toBe(existing);
-        else pairByGwp.set(p.gwp, pair);
+      const gwps = [...new Set(seeded.map(p => p.gwp))].sort();
+      expect(gwps).toEqual(Array.from({ length: 11 }, (_, i) => `W-${101 + i}`));
+      for (const gwp of gwps) {
+        const pairs = new Set(seeded.filter(p => p.gwp === gwp).map(p => `${val(p, 'baseMetal1Type')}::${val(p, 'baseMetal2Type')}`));
+        expect(pairs.size).withContext(gwp).toBeGreaterThan(1);
       }
+    });
+
+    it('lists only the GWP\'s WTNs for the joint\'s pair, or all of them when it has none for it', () => {
+      const p = procedures().find(x => x.gwp === 'W-101')!;
+      const m1 = val(p, 'baseMetal1Type'), m2 = val(p, 'baseMetal2Type');
+      const forPair = getWtnOptions('W-101', m1, m2).map(o => o.value);
+      expect(forPair).toContain(p.wtn);
+      expect(forPair.length).toBeLessThan(getWtnOptions('W-101').length);
+      expect(getWtnOptions('W-101', 'none', 'none').length).toBe(getWtnOptions('W-101').length);
     });
 
     it('covers every Material Type 1/2 combination with at least one GWP', () => {
@@ -82,13 +90,10 @@ describe('procedure usage service', () => {
       }
     });
 
-    it('every Material Type 1/2 combination has at least one WTN with override values populated', () => {
+    it('every seeded GWP has at least one WTN with override values populated', () => {
       const seeded = procedures().filter(p => /^W-\d+$/.test(p.gwp));
-      for (const m1 of BASE_METAL_1_TYPES) {
-        for (const m2 of BASE_METAL_2_TYPES) {
-          const rows = seeded.filter(p => val(p, 'baseMetal1Type') === m1 && val(p, 'baseMetal2Type') === m2);
-          expect(rows.some(p => !!getProcedureOverride(p.gwp, p.wtn))).withContext(`${m1} / ${m2}`).toBeTrue();
-        }
+      for (const gwp of new Set(seeded.map(p => p.gwp))) {
+        expect(seeded.some(p => p.gwp === gwp && !!getProcedureOverride(p.gwp, p.wtn))).withContext(gwp).toBeTrue();
       }
     });
 
@@ -113,7 +118,7 @@ describe('procedure usage service', () => {
       expect([...gwpsByPair.values()].some(g => g.size > 1)).toBeTrue();
     });
 
-    it('describes a WTN with its filler and omits the filler from the GWP description', () => {
+    it('describes a WTN with its base metals and filler, and the GWP without them', () => {
       const gwp = 'TEST-DESC-1';
       const wtn = '01.1-1';
       const p = { ...blankProcedure(gwp, wtn), processType: 'Semiautomatic',
@@ -121,7 +126,7 @@ describe('procedure usage service', () => {
         application: 'Surface Structure' };
       addProcedure(p);
       expect(getWtnDescription(gwp, wtn)).toBe('Semiautomatic GTAW of 02-CS and 13-SS316 using MIL-70S-6 for Surface Structure');
-      expect(getGwpDescription(gwp)).toBe('Semiautomatic GTAW of 02-CS and 13-SS316 for Surface Structure');
+      expect(getGwpDescription(gwp)).toBe('Semiautomatic GTAW for Surface Structure');
 
       updateProcedure(gwp, wtn, { processType: '', application: '' });
       expect(getWtnDescription(gwp, wtn)).toBe('GTAW of 02-CS and 13-SS316 using MIL-70S-6');
@@ -210,7 +215,7 @@ describe('procedure usage service', () => {
       expect(getWtnFillValue('TEST-GWP-CHG', '20.1-1', 'phMin')).toBe('NC');
       expect(getWtnFillValue('TEST-GWP-CHG', '20.1-1', 'weldProcess')).toBe('fcaw');
       expect(getRequiredQuals('TEST-GWP-CHG', '20.1-1')).toEqual({ op: 'all', items: ['WELD427'] });
-      expect(getGwpDetails('TEST-GWP-CHG')).toEqual(jasmine.objectContaining({ weldProcess: 'FCAW', baseMetal1Type: '04-AS', fillerMetalTypes: ['mil-80s-50'] }));
+      expect(getGwpDetails('TEST-GWP-CHG')).toEqual(jasmine.objectContaining({ weldProcess: 'FCAW', baseMetal1Type: ['04-AS'], fillerMetalTypes: ['mil-80s-50'] }));
     });
 
     it('unticking a section blanks its values for Weld Record and Weld Planning', () => {
