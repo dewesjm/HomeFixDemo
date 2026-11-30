@@ -1,4 +1,5 @@
-<!-- Procedure Lookup: ~100 rows, all shown at once, sortable, keyword search, a filter on every column. -->
+<!-- Procedure Lookup: every procedure shown at once, sortable, keyword search, a filter on every column.
+     Phones show GWP, WTN, Title and Status only; a row opens the whole procedure. -->
 <div class="table-page-wrap">
 <div class="page-header">
   <h2 class="section-title">Procedure Lookup</h2>
@@ -20,45 +21,45 @@
 </div>
 
 <div style="overflow-x: auto">
-  <table class="table table-sm">
+  <table class="table table-sm table-fits-phone">
     <thead>
       <tr>
-        <th appSortHeader class="min-w-24" [table]="table" field="gwp" label="GWP" filter="text"></th>
-        <th appSortHeader class="min-w-24" [table]="table" field="wtn" label="WTN" filter="text"></th>
-        <th appSortHeader class="min-w-20" [table]="table" field="revision" label="Revision" filter="text"></th>
-        <th appSortHeader class="min-w-24" [table]="table" field="effectiveDate" label="Effective Date" filter="text"></th>
-        <th appSortHeader class="min-w-32" [table]="table" field="title" label="Title" filter="text"></th>
-        <th appSortHeader class="min-w-20" [table]="table" field="status" label="Status"
+        <th appSortHeader class="sm:min-w-24" [table]="table" field="gwp" label="GWP" filter="text"></th>
+        <th appSortHeader class="sm:min-w-24" [table]="table" field="wtn" label="WTN" filter="text"></th>
+        <th appSortHeader class="hidden sm:table-cell min-w-20" [table]="table" field="revision" label="Revision" filter="text"></th>
+        <th appSortHeader class="hidden sm:table-cell min-w-24" [table]="table" field="effectiveDate" label="Effective Date" filter="text"></th>
+        <th appSortHeader class="sm:min-w-32" [table]="table" field="title" label="Title" filter="text"></th>
+        <th appSortHeader class="sm:min-w-20" [table]="table" field="status" label="Status"
             [filter]="'select'" [options]="statusOptions"></th>
-        <th appSortHeader class="min-w-24" [table]="table" field="weldProcess" label="Weld Process"
+        <th appSortHeader class="hidden sm:table-cell min-w-24" [table]="table" field="weldProcess" label="Weld Process"
             [filter]="'select'" [options]="weldProcessOptions"></th>
-        <th appSortHeader class="min-w-28" [table]="table" field="processType" label="Process Type"
+        <th appSortHeader class="hidden sm:table-cell min-w-28" [table]="table" field="processType" label="Process Type"
             [filter]="'select'" [options]="processTypeOptions"></th>
-        <th appSortHeader class="min-w-28" [table]="table" field="baseMetal1Type" [label]="label('baseMetal1Type')"
+        <th appSortHeader class="hidden sm:table-cell min-w-28" [table]="table" field="baseMetal1Type" [label]="label('baseMetal1Type')"
             [filter]="'select'" [options]="baseMetal1Options"></th>
-        <th appSortHeader class="min-w-28" [table]="table" field="baseMetal2Type" [label]="label('baseMetal2Type')"
+        <th appSortHeader class="hidden sm:table-cell min-w-28" [table]="table" field="baseMetal2Type" [label]="label('baseMetal2Type')"
             [filter]="'select'" [options]="baseMetal2Options"></th>
-        <th appSortHeader class="min-w-28" [table]="table" field="fillerMetalTypes" [label]="label('fillerMetalTypes')"
+        <th appSortHeader class="hidden sm:table-cell min-w-28" [table]="table" field="fillerMetalTypes" [label]="label('fillerMetalTypes')"
             [filter]="'select'" [options]="fillerTypeOptions"></th>
       </tr>
     </thead>
     <tbody>
       @for (row of table.sorted(); track row.gwp + row.wtn) {
         <tr class="cursor-pointer" (click)="openProcedure(row)">
-          <td class="font-semibold">
-            <svg lucideFileText class="size-3.5 opacity-60" style="display: inline; margin-right: 0.25rem"></svg>
+          <td class="font-semibold whitespace-nowrap">
+            <svg lucideFileText class="size-3.5 opacity-60 hidden sm:inline" style="margin-right: 0.25rem"></svg>
             {{ row.gwp }}
           </td>
-          <td class="font-semibold">{{ row.wtn }}</td>
-          <td>{{ row.revision }}</td>
-          <td>{{ row.effectiveDate | appDate }}</td>
+          <td class="font-semibold whitespace-nowrap">{{ row.wtn }}</td>
+          <td class="hidden sm:table-cell">{{ row.revision }}</td>
+          <td class="hidden sm:table-cell">{{ row.effectiveDate | appDate }}</td>
           <td>{{ row.title }}</td>
           <td class="capitalize">{{ row.status }}</td>
-          <td>{{ row.weldProcess }}</td>
-          <td>{{ row.processType }}</td>
-          <td>{{ row.baseMetal1Type }}</td>
-          <td>{{ row.baseMetal2Type }}</td>
-          <td>{{ fillerLabels(row.fillerMetalTypes) }}</td>
+          <td class="hidden sm:table-cell">{{ row.weldProcess }}</td>
+          <td class="hidden sm:table-cell">{{ row.processType }}</td>
+          <td class="hidden sm:table-cell">{{ row.baseMetal1Type }}</td>
+          <td class="hidden sm:table-cell">{{ row.baseMetal2Type }}</td>
+          <td class="hidden sm:table-cell">{{ fillerLabels(row.fillerMetalTypes) }}</td>
         </tr>
       } @empty {
         <tr><td colspan="12" class="empty">No procedures match your filters.</td></tr>

@@ -349,6 +349,8 @@ html, body {
 /* Frozen columns — Actions pinned right, checkbox pinned left when scrolling horizontally */
 @media (max-width: 640px) {
   .table-page-wrap table { min-width: 40rem; }
+  /* a table that hides its extra columns on phones fits the screen instead */
+  .table-page-wrap table.table-fits-phone { min-width: 0; }
 .table-page-wrap table td { border-bottom: 1px solid var(--app-border); }
   .col-freeze-actions {
     position: sticky; right: 0; z-index: 5; background: var(--app-surface);
