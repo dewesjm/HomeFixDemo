@@ -180,7 +180,8 @@ test('a new Signoff Type generates a grant that can be saved and renamed', async
 test('Foreman can manage Makeup through Services and Riley can switch capacity', async ({ page }) => {
   await page.goto('/makeup');
   await expect(page.getByRole('heading', { name: 'Makeup' })).toBeVisible();
-  await expect(page.getByRole('row', { name: /10238 · Riley Chen/ })).toBeVisible();
+  const rileyGrant = page.getByRole('row', { name: /10238 · Riley Chen/ });
+  await expect(rileyGrant.getByRole('cell', { name: '30511 · Morgan' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Add makeup' })).toHaveCount(0);
   const avatar = page.getByRole('button', { name: 'User menu' });
   await avatar.click();
@@ -198,6 +199,7 @@ test('Foreman can manage Makeup through Services and Riley can switch capacity',
   await expect(expiredExample).not.toContainText('Sample');
   await expect(expiredExample.getByRole('button')).toHaveCount(0);
   const activeExample = page.getByRole('row', { name: /58142 · Casey Merritt/ });
+  await expect(activeExample.getByRole('cell', { name: '30511 · Morgan' })).toBeVisible();
   await activeExample.getByRole('button', { name: 'Edit dates' }).click();
   const endInput = activeExample.locator('input[type="date"]').nth(1);
   const oldEnd = await endInput.inputValue();

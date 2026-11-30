@@ -7,7 +7,7 @@ export const DEMO_PEOPLE = [
   { id: 'welder', label: 'Jordan (Welder)', groupIds: [WELDING_GROUP_ID] },
   { id: 'fitter', label: 'Bob (Fitter)', groupIds: [FITTING_GROUP_ID] },
   { id: 'E10238', label: 'Riley Chen (Makeup)', groupIds: [FITTING_GROUP_ID] },
-  { id: 'foreman', label: 'Morgan (Foreman)', groupIds: [FOREMAN_GROUP_ID] },
+  { id: 'foreman', employeeId: '30511', label: 'Morgan (Foreman)', groupIds: [FOREMAN_GROUP_ID] },
   { id: 'inspector', label: 'Taylor (Inspector)', groupIds: [INSPECTOR_GROUP_ID] },
   { id: 'nqc-inspector', label: 'Drew (NQC Inspector)', groupIds: [NQC_INSPECTOR_GROUP_ID] },
   { id: 'o63', label: 'Jamie (O63 Records)', groupIds: [O63_RECORDS_GROUP_ID] },

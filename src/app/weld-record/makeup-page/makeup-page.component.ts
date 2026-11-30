@@ -11,6 +11,7 @@ import { TableToolbarComponent } from '../../shared/table-toolbar.component';
 import { SortHeaderComponent } from '../../shared/sort-header.component';
 import { downloadCsv } from '../../shared/export-csv';
 import { AppDatePipe, formatDate } from '../../shared/date-format';
+import { DEMO_PEOPLE } from '../../data/demo-people';
 import { PEOPLE, Person, fullName } from '../../data/people';
 import { loadMakeupExamples, saveMakeupExamples, type MakeupExample } from '../../data/makeup-grants';
 import { ViewerService } from '../access-logic/viewer.service';
@@ -52,8 +53,22 @@ export class MakeupPageComponent {
   personLabel(id: string): string {
     const p = this.personById.get(id);
     if (!p) return id;
-    const employeeId = /^E?(\d{5,6})$/.exec(p.id)?.[1] ?? p.pern.slice(0, 6);
+    const employeeId = this.employeeId(id);
     return `${employeeId} · ${fullName(p)}`;
+  }
+
+  private employeeId(id: string): string | undefined {
+    const person = this.personById.get(id);
+    if (person) return /^E?(\d{5,6})$/.exec(person.id)?.[1] ?? person.pern.slice(0, 6);
+    return DEMO_PEOPLE.find(person => person.id === id)?.employeeId;
+  }
+
+  /* Only attribute an ID when the recorded name matches the granting foreman. */
+  private changedByLabel(foremanId: string, name: string): string {
+    const id = this.employeeId(foremanId);
+    const foreman = this.personById.get(foremanId);
+    const foremanName = foreman ? fullName(foreman) : this.viewer.personName(foremanId);
+    return id && name === foremanName ? id + ' · ' + name : name;
   }
 
   /* one row per grant; with no column sorted, Active first, then Upcoming, then Inactive,
@@ -72,7 +87,7 @@ export class MakeupPageComponent {
       status: grantStatus(grant, this.today),
       startDate: grant.startDate,
       endDate: grant.endDate,
-      changedBy: grant.changedBy,
+      changedBy: this.changedByLabel(grant.foremanId, grant.changedBy),
     }));
   });
 
