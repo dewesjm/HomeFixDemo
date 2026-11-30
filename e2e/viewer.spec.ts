@@ -189,6 +189,14 @@ test('Foreman can manage Makeup through Services and Riley can switch capacity',
   await viewAs.selectOption('foreman');
   await page.goto('/makeup');
   await expect(page.getByRole('heading', { name: 'Makeup' })).toBeVisible();
+  await expect(page.getByRole('row', { name: /Casey Merritt/ })).toContainText('Active');
+  await expect(page.getByRole('row', { name: /Drew Palmer/ })).toContainText('Upcoming');
+  const expiredExample = page.getByRole('row', { name: /Jamie Rowan/ });
+  await expect(expiredExample).toHaveCount(0);
+  await page.getByRole('checkbox', { name: /Show inactive/ }).check();
+  await expect(expiredExample).toContainText('Inactive');
+  await expect(expiredExample).toContainText('Sample');
+  await expect(expiredExample.getByRole('button')).toHaveCount(0);
   await page.getByRole('button', { name: 'Add makeup' }).click();
   await expect(page.getByRole('button', { name: 'From crew' })).toBeDisabled();
   await expect(page.getByRole('link', { name: 'Services', exact: true })).toHaveCount(0);

@@ -11,6 +11,7 @@ interface ChangeLogDay {
 }
 
 export const CHANGE_LOG: ChangeLogDay[] = [
+  { date: '2026-11-30', added: ['Makeup shows read-only sample grants for active and upcoming dates. Turn on Show inactive to see expired examples.'] },
   { date: '2026-11-27', changed: [
     'Structural joints have their own Joint details panel: Material 1, 2 and 3 (each with MCL, Material Type, Item and Thickness) in place of Joining Item, Join To, Pipe Size and Wall Thickness, and the NDT data adds ET Root and ET Final. Structural search lists the same fields.',
     'Structural joints now route Fit, Fit-Up Insp, Root, Root NDT, Final Weld, Final NDT, Records Review and Sold, set up like Pipe without NQC rows. Each phase’s NDT can include a new ET routing, signed as Type ET, when the joint’s ET Root or ET Final is Yes. A failed NDT goes to Repair as on Pipe. Saved routing progress and settings were reset to the sample data.',

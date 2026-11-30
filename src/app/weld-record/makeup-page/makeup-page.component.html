@@ -60,7 +60,7 @@
       }
       @for (row of table.sorted(); track row.id) {
         <tr>
-          <td class="font-medium">{{ row.person }}</td>
+          <td class="font-medium">{{ row.person }} @if (row.sample) { <span class="badge badge-ghost badge-xs">Sample</span> }</td>
           <td>{{ row.status }}</td>
           <td>
             @if (viewer.canManageMakeup() && editingId() === row.id) {
@@ -88,7 +88,7 @@
                 <button type="button" class="btn btn-ghost btn-xs" (click)="cancelEdit()" title="Cancel">
                   <svg lucideX class="size-4"></svg>
                 </button>
-              } @else if (viewer.canManageMakeup()) {
+              } @else if (viewer.canManageMakeup() && !row.sample) {
                 <button type="button" class="btn btn-ghost btn-xs" (click)="startEdit(row)" title="Edit dates">
                   <svg lucidePencil class="size-4"></svg>
                 </button>

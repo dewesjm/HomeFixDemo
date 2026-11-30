@@ -12,6 +12,7 @@ import { SortHeaderComponent } from '../../shared/sort-header.component';
 import { downloadCsv } from '../../shared/export-csv';
 import { AppDatePipe, formatDate } from '../../shared/date-format';
 import { PEOPLE, Person, fullName } from '../../data/people';
+import { makeupExamples } from '../../data/makeup-grants';
 import { ViewerService } from '../access-logic/viewer.service';
 import { MakeupService } from '../services/makeup.service';
 import { grantStatus, MAKEUP_TITLES, makeupDate, makeupLatestDate, type GrantStatus } from '../makeup-logic/makeup-rules';
@@ -23,6 +24,7 @@ interface GrantRow {
   startDate: string;
   endDate: string;
   changedBy: string;
+  sample: boolean;
 }
 
 const STATUS_ORDER: Record<GrantStatus, number> = { Active: 0, Upcoming: 1, Inactive: 2 };
@@ -54,23 +56,30 @@ export class MakeupPageComponent {
 
   /* one row per grant; with no column sorted, Active first, then Upcoming, then Inactive,
      each by start date, most recent first */
-  private rows = computed<GrantRow[]>(() => {
-    const all = this.grants();
-    return all
-      .map(g => ({
-        id: g.id,
-        person: this.personLabel(g.personId),
-        status: grantStatus(g, this.today),
-        startDate: g.startDate,
-        endDate: g.endDate,
-        changedBy: g.changedBy,
-      }))
-      .filter(r => this.showInactive() || r.status !== 'Inactive')
-      .sort((a, b) => STATUS_ORDER[a.status] - STATUS_ORDER[b.status] || b.startDate.localeCompare(a.startDate));
+  private readonly examples = makeupExamples(this.today);
+  private readonly allRows = computed<GrantRow[]>(() => {
+    const examples = this.examples.filter(grant => this.viewer.canReviewAllMakeup() ||
+      (this.viewer.canManageMakeup() && grant.foremanId === this.viewer.person().id));
+    return [
+      ...this.grants().map(grant => ({ grant, person: this.personLabel(grant.personId), sample: false })),
+      ...examples.map(grant => ({ grant, person: grant.personLabel, sample: true })),
+    ].map(({ grant, person, sample }) => ({
+      id: grant.id,
+      person,
+      sample,
+      status: grantStatus(grant, this.today),
+      startDate: grant.startDate,
+      endDate: grant.endDate,
+      changedBy: grant.changedBy,
+    }));
   });
 
+  private rows = computed(() => this.allRows()
+    .filter(row => this.showInactive() || row.status !== 'Inactive')
+    .sort((a, b) => STATUS_ORDER[a.status] - STATUS_ORDER[b.status] || b.startDate.localeCompare(a.startDate)));
+
   table = new TableState<GrantRow>(['person', 'id', 'changedBy']);
-  inactiveCount = computed(() => this.grants().filter(g => grantStatus(g, this.today) === 'Inactive').length);
+  inactiveCount = computed(() => this.allRows().filter(row => row.status === 'Inactive').length);
 
   constructor() {
     effect(() => this.table.setRows(this.rows()));
@@ -140,7 +149,7 @@ export class MakeupPageComponent {
 
   exportCsv() {
     downloadCsv('makeup', [
-      { header: 'Person', value: (r: GrantRow) => r.person },
+      { header: 'Person', value: (r: GrantRow) => r.sample ? r.person + ' (Sample)' : r.person },
       { header: 'Status', value: (r: GrantRow) => r.status },
       { header: 'Start', value: (r: GrantRow) => formatDate(r.startDate) },
       { header: 'End', value: (r: GrantRow) => formatDate(r.endDate) },
