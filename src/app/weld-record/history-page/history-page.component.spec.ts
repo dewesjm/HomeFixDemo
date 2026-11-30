@@ -12,7 +12,7 @@ describe('History filter clearing', () => {
     const navigate = jasmine.createSpy('navigate');
     TestBed.configureTestingModule({
       providers: [
-        { provide: ActivatedRoute, useValue: { queryParamMap: of(convertToParamMap({ job: 'Q924Y', q: 'Signed' })) } },
+        { provide: ActivatedRoute, useValue: { queryParamMap: of(convertToParamMap({ job: 'Q924Y', q: 'Signed', hull: 'D78' })) } },
         { provide: Router, useValue: { navigate } },
         { provide: WorkflowStore, useValue: { everyWorkflow: () => [] } },
         { provide: RoutingService, useValue: {} },
@@ -22,15 +22,20 @@ describe('History filter clearing', () => {
     fixture.detectChanges();
     const component = fixture.componentInstance;
     expect(component.jobQuery()).toBe('Q924Y');
+    expect(component.hullQuery()).toBe('D78');
+    fixture.nativeElement.querySelector('[aria-label="Clear Hull search"]').click();
+    fixture.detectChanges();
+    expect(component.hullQuery()).toBe('');
+    expect(navigate.calls.mostRecent().args[1].queryParams).toEqual({ job: 'Q924Y', hull: null, drawing: null, joint: null, person: null, q: 'Signed' });
     fixture.nativeElement.querySelector('[aria-label="Clear joint search"]').click();
     fixture.detectChanges();
     expect(component.jobQuery()).toBe('');
     expect(component.table.globalFilter()).toBe('Signed');
-    expect(navigate.calls.mostRecent().args[1].queryParams).toEqual({ job: null, person: null, q: 'Signed' });
+    expect(navigate.calls.mostRecent().args[1].queryParams).toEqual({ job: null, hull: null, drawing: null, joint: null, person: null, q: 'Signed' });
     fixture.nativeElement.querySelector('[aria-label="Clear history search"]').click();
     fixture.detectChanges();
     expect(component.table.globalFilter()).toBe('');
-    expect(navigate.calls.mostRecent().args[1].queryParams).toEqual({ job: null, person: null, q: null });
+    expect(navigate.calls.mostRecent().args[1].queryParams).toEqual({ job: null, hull: null, drawing: null, joint: null, person: null, q: null });
     expect(fixture.nativeElement.querySelector('[aria-label="Clear joint search"]')).toBeNull();
     expect(fixture.nativeElement.querySelector('[aria-label="Clear history search"]')).toBeNull();
   });

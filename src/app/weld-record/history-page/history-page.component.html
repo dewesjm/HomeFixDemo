@@ -26,6 +26,19 @@
       </button>
     }
   </label>
+  <!-- Hull / Drawing / Joint: their own searches, for joints with no XREFID -->
+  @for (f of fieldSearches; track f.field) {
+  <label class="input input-sm input-bordered flex items-center gap-2" style="width: 15rem">
+    <span class="label">{{ f.label }}</span>
+    <input type="text" class="grow min-w-0" [attr.aria-label]="f.label + ' search'"
+           [ngModel]="f.value()" (ngModelChange)="setFieldQuery(f.field, $event)" />
+    @if (f.value()) {
+      <button type="button" class="btn btn-ghost btn-xs" [attr.aria-label]="'Clear ' + f.label + ' search'" (click)="setFieldQuery(f.field, '')">
+        <svg lucideX class="size-4"></svg>
+      </button>
+    }
+  </label>
+  }
   }
 
   <label class="input input-sm input-bordered flex items-center gap-2 grow">

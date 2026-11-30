@@ -53,6 +53,10 @@ export class HistoryPageComponent {
   person = signal<Person | null>(null);
   /* job filter: matches XREFID, drawing, joint or order (and the internal key a search page's History link passes) */
   jobQuery = signal<string>('');
+  /* dedicated Hull / Drawing / Joint searches, for joints with no XREFID; each matches part of its own field */
+  hullQuery = signal<string>('');
+  drawingQuery = signal<string>('');
+  jointQuery = signal<string>('');
 
   table = new HistoryTableState();
 
@@ -61,6 +65,9 @@ export class HistoryPageComponent {
     this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe(pm => {
       this.jointHistory.set(pm.get('jointHistory'));
       this.jobQuery.set(this.jointHistory() ?? pm.get('job') ?? '');
+      this.hullQuery.set(pm.get('hull') ?? '');
+      this.drawingQuery.set(pm.get('drawing') ?? '');
+      this.jointQuery.set(pm.get('joint') ?? '');
       const p = pm.get('person');
       this.person.set(p ? PEOPLE.find(x => x.id === p || fullName(x) === p) ?? null : null);
       this.table.setGlobalFilter(pm.get('q') ?? '');
@@ -83,6 +90,17 @@ export class HistoryPageComponent {
     this.saveFiltersToUrl();
   }
 
+  readonly fieldSearches = [
+    { field: 'hull', label: 'Hull', value: this.hullQuery },
+    { field: 'drawing', label: 'Drawing', value: this.drawingQuery },
+    { field: 'joint', label: 'Joint', value: this.jointQuery },
+  ] as const;
+
+  setFieldQuery(field: 'hull' | 'drawing' | 'joint', value: string) {
+    ({ hull: this.hullQuery, drawing: this.drawingQuery, joint: this.jointQuery })[field].set(value);
+    this.saveFiltersToUrl();
+  }
+
   setHistoryQuery(value: string) {
     this.table.setGlobalFilter(value);
     this.saveFiltersToUrl();
@@ -92,6 +110,9 @@ export class HistoryPageComponent {
     this.router.navigate([], { relativeTo: this.route, replaceUrl: true, queryParams: {
       ...(this.jointHistory() !== null ? { jointHistory: this.jointHistory() } : {}),
       job: this.jobQuery() || null,
+      hull: this.hullQuery() || null,
+      drawing: this.drawingQuery() || null,
+      joint: this.jointQuery() || null,
       person: this.person()?.id ?? null,
       q: this.table.globalFilter() || null,
     } });
@@ -108,6 +129,9 @@ export class HistoryPageComponent {
       /* a joint with no XREFID is named by hull, drawing and joint */
       parts.push(!exact ? `matching "${jq}"` : exact.xrefid ? `XREFID ${exact.xrefid}` : `${exact.hull} · ${exact.drawing} · ${exact.joint}`);
     }
+    for (const [label, q] of [['hull', this.hullQuery()], ['drawing', this.drawingQuery()], ['joint', this.jointQuery()]]) {
+      if (q.trim()) parts.push(`${label} "${q.trim()}"`);
+    }
     return parts.length ? parts.join(' · ') : '(all people)';
   });
 
@@ -117,15 +141,20 @@ export class HistoryPageComponent {
       .flatMap(wf => historyRows(wf, findJointByAnyId(wf.jobId)))
       .sort((a, b) => b.when.localeCompare(a.when)));
 
-  /* person + job pre-filters, applied before TableState's own sort/search/column filters */
+  /* person + job (and Hull / Drawing / Joint) pre-filters, applied before TableState's own sort/search/column filters */
   private preFiltered = computed<HistoryRow[]>(() => {
     const p = this.person();
     const jq = this.jobQuery().trim().toLowerCase();
+    const hq = this.hullQuery().trim().toLowerCase();
+    const dq = this.drawingQuery().trim().toLowerCase();
+    const nq = this.jointQuery().trim().toLowerCase();
     if (!this.canView()) return [];
     const jointHistory = this.jointHistory();
     return this.allActivity().filter(r =>
       (jointHistory === null || r.jobId === jointHistory) &&
       (jointHistory !== null || !jq || [r.jobId, r.xrefid, r.drawing, r.joint, r.order].some(v => v.toLowerCase().includes(jq))) &&
+      (jointHistory !== null || ((!hq || r.hull.toLowerCase().includes(hq)) &&
+        (!dq || r.drawing.toLowerCase().includes(dq)) && (!nq || r.joint.toLowerCase().includes(nq)))) &&
       (!p || r.whoId === p.id || r.who === fullName(p))
     );
   });
@@ -139,6 +168,9 @@ export class HistoryPageComponent {
   clear() {
     this.person.set(null);
     this.jobQuery.set(this.jointHistory() ?? '');
+    this.hullQuery.set('');
+    this.drawingQuery.set('');
+    this.jointQuery.set('');
     this.table.clearFilters();
     this.saveFiltersToUrl();
   }
