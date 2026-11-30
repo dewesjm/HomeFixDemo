@@ -1,5 +1,5 @@
 <div class="table-page-wrap">
-  <div class="flex items-center gap-2 mb-3">
+  <div class="flex flex-wrap items-center gap-2 mb-3">
     <a routerLink="/weld-engineering" class="btn btn-ghost btn-sm">
       <svg lucideArrowLeft class="size-4"></svg> Procedure Lookup
     </a>
@@ -13,7 +13,16 @@
   </div>
 
   @if (pdfUrl(); as url) {
-    <iframe [src]="url" style="width: 100%; height: calc(100vh - 8rem); border: 1px solid var(--app-border); border-radius: 0.5rem"></iframe>
+    <!-- phones can't fit an embedded PDF to the screen, so they open it in the browser's own viewer -->
+    <div class="md:hidden">
+      @if (procedure(); as p) {
+        <p class="mb-3">{{ p.title }}</p>
+      }
+      <a class="btn btn-primary" [href]="openUrl()" target="_blank" rel="noopener">
+        <svg lucideExternalLink class="size-4"></svg> Open PDF
+      </a>
+    </div>
+    <iframe class="hidden md:block" [src]="url" style="width: 100%; height: calc(100vh - 8rem); border: 1px solid var(--app-border); border-radius: 0.5rem"></iframe>
   } @else if (error()) {
     <div role="alert" class="alert alert-warning text-sm">{{ error() }}</div>
   } @else {
