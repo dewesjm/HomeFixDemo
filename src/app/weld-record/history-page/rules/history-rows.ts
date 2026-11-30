@@ -4,6 +4,7 @@ import { JOINT_TYPE_LABELS, Job, JointType } from '../../../data/jobs';
 import { HistoryEntry, SignoffInput } from '../../model/history';
 import { JobWorkflow } from '../../model/workflow-types';
 import { fabricationChanges } from '../../fabrication-logic/fabrication-fields';
+import { personById } from '../../../data/people';
 
 /* one History entry with its joint's identifiers; sign-offs carry inputs (every editable field and its value at that moment) */
 export interface HistoryRow extends HistoryEntry {
@@ -19,6 +20,10 @@ export interface HistoryRow extends HistoryEntry {
   drawing: string;
   joint: string;
   order: string;
+  /* the person's PERNR (from the directory, it doesn't change), and their department at the time
+     (the directory's current one for entries saved before departments were recorded) */
+  whoPernr: string;
+  whoDepartment: string;
   /* searchable text of the sign-off's field values */
   inputsText: string;
   /* sign-offs only: the Fabrication fields that changed since the joint's previous sign-off */
@@ -43,6 +48,8 @@ export function historyRows(wf: JobWorkflow, job: Job | undefined): HistoryRow[]
       drawing: job?.drawing ?? '',
       joint: job?.joint ?? '',
       order: job?.order ?? '',
+      whoPernr: personById(e.whoId)?.pern ?? '',
+      whoDepartment: e.whoDepartment ?? personById(e.whoId)?.department ?? '',
       inputsText: [...(e.inputs ?? []), ...(e.fabInputs ?? [])].map(i => `${i.label} ${i.value}`).join(' '),
     }))
     .sort((a, b) => b.when.localeCompare(a.when));

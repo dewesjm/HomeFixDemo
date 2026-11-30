@@ -5,9 +5,24 @@ export interface Person {
   first: string;
   last: string;
   title: string;   /* current title; history entries keep the title held at the time */
+  department: string;  /* current department code (X for trades, O for inspection and records); history entries keep the one held at the time */
 }
 
-const p = (id: string, pern: string, first: string, last: string, title: string): Person => ({ id, pern, first, last, title });
+/* demo department codes, handed out in list order: X01-X20 for the trades, O01-O20 for inspectors;
+   records specialists are in the O department their title names (O63, O04) */
+const codes = (letter: string) => Array.from({ length: 20 }, (_, i) => `${letter}${String(i + 1).padStart(2, '0')}`);
+const TRADE_DEPARTMENTS = codes('X');
+const INSPECTION_DEPARTMENTS = codes('O');
+let nextTrade = 0;
+let nextInspection = 0;
+function departmentFor(title: string): string {
+  const records = /^(O\d+) Records Specialist$/.exec(title);
+  if (records) return records[1];
+  if (title.includes('Inspector')) return INSPECTION_DEPARTMENTS[nextInspection++ % INSPECTION_DEPARTMENTS.length];
+  return TRADE_DEPARTMENTS[nextTrade++ % TRADE_DEPARTMENTS.length];
+}
+const p = (id: string, pern: string, first: string, last: string, title: string): Person =>
+  ({ id, pern, first, last, title, department: departmentFor(title) });
 
 export const PEOPLE: Person[] = [
   /* technicians (job assignees) */
@@ -88,11 +103,13 @@ export const SEEDED_INSPECTOR_NAMES = PEOPLE.slice(7, 15).map(fullName);
 
 const nameIndex = new Map(PEOPLE.map(x => [fullName(x), x]));
 const personByName = (name: string): Person | undefined => nameIndex.get(name);
+const idIndex = new Map(PEOPLE.map(x => [x.id, x]));
+export const personById = (id: string | undefined): Person | undefined => id ? idIndex.get(id) : undefined;
 
-/* who + the title they held now; stamped on every history entry so later title changes don't rewrite the past */
-export function stampWho(name: string): { whoId?: string; whoTitle?: string } {
+/* who + the title and department they hold now; stamped on every history entry so later changes don't rewrite the past */
+export function stampWho(name: string): { whoId?: string; whoTitle?: string; whoDepartment?: string } {
   const x = personByName(name);
-  return x ? { whoId: x.id, whoTitle: x.title } : {};
+  return x ? { whoId: x.id, whoTitle: x.title, whoDepartment: x.department } : {};
 }
 
 /* Smart search: any mix of first name, last name, id and PERNR, in any order -- "smith", "john smith",
