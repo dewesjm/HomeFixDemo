@@ -50,5 +50,5 @@ export function testProcedure(gwp: string, overrides: Partial<Procedure> = {}): 
 
 export const fakeRouter = () => jasmine.createSpyObj('Router', ['navigate']);
 
-export const fakeRoute = (gwp?: string, wtn?: string) =>
-  ({ snapshot: { paramMap: convertToParamMap(gwp && wtn ? { gwp, wtn } : {}) } });
+export const fakeRoute = (gwp?: string, wtn?: string, query: Record<string, string> = {}) =>
+  ({ snapshot: { paramMap: convertToParamMap(gwp && wtn ? { gwp, wtn } : {}), queryParamMap: convertToParamMap(query) } });

@@ -33,8 +33,11 @@
           <td>{{ row.weldProcess }}</td>
           <td>
             <div class="row-tight">
-              <button type="button" class="btn btn-ghost btn-xs" (click)="edit(row)">
+              <button type="button" class="btn btn-ghost btn-xs" title="Edit" [attr.aria-label]="'Edit ' + row.gwp + ' / ' + row.wtn" (click)="edit(row)">
                 <svg lucidePencil class="size-4"></svg>
+              </button>
+              <button type="button" class="btn btn-ghost btn-xs" title="Copy to a new WTN" [attr.aria-label]="'Copy ' + row.gwp + ' / ' + row.wtn" (click)="copy(row)">
+                <svg lucideCopy class="size-4"></svg>
               </button>
               <button type="button" class="btn btn-ghost btn-xs text-error" (click)="deleteRow(row)">
                 <svg lucideTrash2 class="size-4"></svg>

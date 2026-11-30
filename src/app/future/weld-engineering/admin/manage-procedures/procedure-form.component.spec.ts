@@ -14,10 +14,10 @@ describe('Procedure form', () => {
   let router: jasmine.SpyObj<Router>;
   let toast: ToastService;
 
-  const open = (gwp?: string, wtn?: string) => {
+  const open = (gwp?: string, wtn?: string, query: Record<string, string> = {}) => {
     router = fakeRouter();
     TestBed.configureTestingModule({
-      providers: [{ provide: Router, useValue: router }, { provide: ActivatedRoute, useValue: fakeRoute(gwp, wtn) }],
+      providers: [{ provide: Router, useValue: router }, { provide: ActivatedRoute, useValue: fakeRoute(gwp, wtn, query) }],
     });
     toast = TestBed.inject(ToastService);
     const form = TestBed.runInInjectionContext(() => new ProcedureFormComponent());
@@ -33,6 +33,24 @@ describe('Procedure form', () => {
     testProcedure('GWP-A', { wtn: '01.1-1', extraFields: { baseMetal1Type: '02-CS', baseMetal2Type: '02-CS', phMin: '100' } }),
     testProcedure('GWP-B', { status: 'active', wtn: '02.2-1', revision: '3' }),
   ]));
+
+  describe('copy of a WTN', () => {
+    it('starts as a new Draft at revision 0, with the WTN blank and no revision record', () => {
+      const form = open(undefined, undefined, { copyGwp: 'GWP-B', copyWtn: '02.2-1' });
+      expect(form.isEdit()).toBeFalse();
+      expect(form.copiedFrom()).toBe('GWP GWP-B / WTN 02.2-1');
+      expect(form.form).toEqual(jasmine.objectContaining({ gwp: 'GWP-B', wtn: '', status: 'draft', revision: '0', revisionHistory: [] }));
+    });
+
+    it('saves the copied values under the new WTN and leaves the original', () => {
+      const fromA = open(undefined, undefined, { copyGwp: 'GWP-A', copyWtn: '01.1-1' });
+      expect(fromA.form.extraFields['phMin']).toBe('100');
+      fromA.form.wtn = '01.1-2';
+      fromA.save();
+      expect(getProcedure('GWP-A', '01.1-2')!.extraFields['phMin']).toBe('100');
+      expect(getProcedure('GWP-A', '01.1-1')).toBeDefined();
+    });
+  });
 
   describe('new procedure', () => {
     it('starts with every section ticked and an entry for every field', () => {

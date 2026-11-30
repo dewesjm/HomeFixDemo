@@ -1,11 +1,12 @@
-/* Weld Engineering Admin - Manage Procedures: list with Edit/Delete, create/edit form is procedure-form.component.ts.
+/* Weld Engineering Admin - Manage Procedures: list with Edit/Copy/Delete (Copy opens a new procedure filled in
+   from that WTN), create/edit form is procedure-form.component.ts.
    The rows come from the procedure service's searchProcedures call (every status unless one is picked),
    and Export sends the same query to exportProcedures, so the file holds what the table shows. */
 import { Component, effect } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
-import { LucidePencil, LucideTrash2, LucideUpload } from '@lucide/angular';
+import { LucidePencil, LucideTrash2, LucideUpload, LucideCopy } from '@lucide/angular';
 
 import { SortHeaderComponent } from '../../../../shared/sort-header.component';
 import { downloadFile } from '../../../../shared/download-file';
@@ -25,7 +26,7 @@ import { TableToolbarComponent } from '../../../../shared/table-toolbar.componen
   standalone: true,
   imports: [TableToolbarComponent, 
     CommonModule, FormsModule, RouterLink,
-    SortHeaderComponent, LucidePencil, LucideTrash2, LucideUpload
+    SortHeaderComponent, LucidePencil, LucideTrash2, LucideUpload, LucideCopy
   ],
   templateUrl: './manage-procedures.component.html'
 })
@@ -43,6 +44,11 @@ export class ManageProceduresComponent {
 
   addNew() {
     this.router.navigate(['/weld-engineering/admin/new']);
+  }
+
+  /* a new procedure starting from this WTN's values (procedure-form.component.ts) */
+  copy(row: ProcedureKey) {
+    this.router.navigate(['/weld-engineering/admin/new'], { queryParams: { copyGwp: row.gwp, copyWtn: row.wtn } });
   }
 
   edit(row: ProcedureKey) {

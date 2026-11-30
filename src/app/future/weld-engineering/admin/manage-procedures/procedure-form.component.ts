@@ -50,6 +50,8 @@ export class ProcedureFormComponent implements OnInit {
   private toast = inject(ToastService);
 
   isEdit = signal(false);
+  /* a new procedure copied from this one (Manage Procedures > Copy); '' when not a copy */
+  copiedFrom = signal('');
   form: Procedure = { ...EMPTY_FORM };
   /* the GWP and WTN the edited procedure had when the form opened; both can be changed */
   private original = { gwp: '', wtn: '' };
@@ -87,10 +89,32 @@ export class ProcedureFormComponent implements OnInit {
         this.router.navigate(['/weld-engineering/admin']);
       }
     } else {
-      /* a new procedure starts with every section ticked */
-      this.form.sectionIds = this.sections().map(s => s.id);
+      const source = this.copySource();
+      if (source) {
+        this.form = source;
+      } else {
+        /* a new procedure starts with every section ticked */
+        this.form.sectionIds = this.sections().map(s => s.id);
+      }
     }
     this.form.extraFields = withAllFields(this.sections(), this.form.extraFields);
+  }
+
+  /* Copy: the WTN's header, sections and values, as a new Draft at revision 0 with the WTN left to type in and
+     no revision record. Images aren't copied: their files belong to the procedure they were added to. */
+  private copySource(): Procedure | null {
+    const gwp = this.route.snapshot.queryParamMap.get('copyGwp');
+    const wtn = this.route.snapshot.queryParamMap.get('copyWtn');
+    const from = gwp && wtn ? getProcedure(gwp, wtn) : undefined;
+    if (!from) return null;
+    this.copiedFrom.set(procedureName(from));
+    const imageKeys = this.sections().flatMap(s => s.fields).filter(f => f.type === 'images').map(f => f.key);
+    const extraFields = Object.fromEntries(Object.entries(structuredClone(from.extraFields)).filter(([k]) => !imageKeys.includes(k)));
+    return {
+      ...structuredClone(from), extraFields,
+      wtn: '', status: 'draft', revision: '0', revisionHistory: [],
+      createdBy: 'User', createdAt: '', updatedAt: '',
+    };
   }
 
   /* the sections ticked for this procedure, with their numbers */

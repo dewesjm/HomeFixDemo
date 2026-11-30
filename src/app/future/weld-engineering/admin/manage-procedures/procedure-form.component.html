@@ -4,6 +4,7 @@
       <svg lucideArrowLeft class="size-4"></svg> Manage Procedures
     </a>
     <h2 class="section-title">{{ isEdit() ? 'Edit Procedure' : 'New Procedure' }}</h2>
+    @if (copiedFrom()) { <span class="text-sm" style="color: var(--app-text-muted)">Copy of {{ copiedFrom() }}</span> }
   </div>
 
   <div class="stage-inputs">
