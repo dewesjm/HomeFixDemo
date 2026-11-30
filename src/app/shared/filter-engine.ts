@@ -4,7 +4,12 @@
    between, greater/less than) are OR'd, the "exclude" ones (does not contain, is not, is not blank)
    must all hold. Different fields are AND'd. */
 
-export type FieldKind = 'text' | 'list' | 'number' | 'date';
+/* range: a Min / Max cell, matched by "includes" a number; quals: a list of qualification codes, picked
+   like a list but read as "requires" (Procedure Lookup) */
+export type FieldKind = 'text' | 'list' | 'number' | 'date' | 'range' | 'quals';
+
+/* kinds whose is / is not conditions pick values from a list */
+export const isPickKind = (kind: FieldKind) => kind === 'list' || kind === 'quals';
 
 /* what the engine needs to know about a field: the row key it reads, its label (chips) and kind */
 export interface MatchField {
@@ -13,7 +18,7 @@ export interface MatchField {
   kind: FieldKind;
 }
 
-export type Op = 'contains' | 'notContains' | 'is' | 'isNot' | 'startsWith' | 'blank' | 'notBlank' | 'between' | 'gt' | 'lt';
+export type Op = 'contains' | 'notContains' | 'is' | 'isNot' | 'startsWith' | 'blank' | 'notBlank' | 'between' | 'gt' | 'lt' | 'includes';
 
 export interface Condition {
   op: Op;
@@ -29,10 +34,21 @@ export const OPS_BY_KIND: Record<FieldKind, Op[]> = {
   list: ['is', 'isNot', 'contains', 'notContains', 'blank', 'notBlank'],
   number: ['between', 'gt', 'lt'],
   date: ['between', 'gt', 'lt'],
+  range: ['includes', 'blank', 'notBlank'],
+  quals: ['is', 'isNot', 'blank', 'notBlank'],
 };
 
 export function opLabel(op: Op, kind: FieldKind): string {
+  if (kind === 'quals') {
+    switch (op) {
+      case 'is': return 'requires';
+      case 'isNot': return 'does not require';
+      case 'blank': return 'requires nothing';
+      case 'notBlank': return 'requires something';
+    }
+  }
   switch (op) {
+    case 'includes': return 'includes';
     case 'contains': return 'contains';
     case 'notContains': return 'does not contain';
     case 'is': return 'is';
@@ -57,7 +73,7 @@ export function newCondition(kind: FieldKind): Condition {
 /* a condition with nothing filled in yet doesn't filter */
 export function isActive(c: Condition, kind: FieldKind): boolean {
   if (needsNoValue(c.op)) return true;
-  if (kind === 'list' && (c.op === 'is' || c.op === 'isNot')) return c.values.length > 0;
+  if (isPickKind(kind) && (c.op === 'is' || c.op === 'isNot')) return c.values.length > 0;
   if (c.op === 'between') return !!c.value || !!c.to;
   return !!c.value.trim();
 }
@@ -80,6 +96,7 @@ const DAY_MS = 24 * 3600 * 1000;
 /* A cell holding several values (e.g. every filler a GWP allows) matches an "include" condition when
    any value does and an "exclude" one when every value does; blank means no values. */
 function matches(c: Condition, kind: FieldKind, cell: unknown): boolean {
+  if (kind === 'range') return rangeMatches(c, cell);
   if (Array.isArray(cell)) {
     if (needsNoValue(c.op)) return matches(c, kind, cell.join(''));
     return isExclude(c.op) ? cell.every(v => matches(c, kind, v)) : cell.some(v => matches(c, kind, v));
@@ -108,11 +125,23 @@ function matches(c: Condition, kind: FieldKind, cell: unknown): boolean {
     case 'notBlank': return !!text;
     case 'is':
     case 'isNot': {
-      const hit = kind === 'list' ? c.values.some(v => v.trim().toLowerCase() === text) : text === typed;
+      const hit = isPickKind(kind) ? c.values.some(v => v.trim().toLowerCase() === text) : text === typed;
       return c.op === 'is' ? hit : !hit;
     }
     default: return false;
   }
+}
+
+/* a Min / Max cell ({ min, max }, either end may be null = open): includes a number when it lies inside */
+function rangeMatches(c: Condition, cell: unknown): boolean {
+  const r = (cell ?? {}) as { min?: number | null; max?: number | null };
+  const min = r.min ?? null, max = r.max ?? null;
+  const set = min !== null || max !== null;
+  if (c.op === 'blank') return !set;
+  if (c.op === 'notBlank') return set;
+  if (c.op !== 'includes' || !set) return false;
+  const n = Number(c.value);
+  return !Number.isNaN(n) && (min === null || min <= n) && (max === null || n <= max);
 }
 
 export function fieldMatches(field: MatchField, conds: Condition[] | undefined, cell: unknown): boolean {
@@ -135,7 +164,8 @@ export function chipLabel(field: MatchField, conds: Condition[]): string {
   const one = (c: Condition) => {
     const label = opLabel(c.op, field.kind);
     if (needsNoValue(c.op)) return label;
-    if (field.kind === 'list' && (c.op === 'is' || c.op === 'isNot')) return `${label} ${c.values.join(', ')}`;
+    if (isPickKind(field.kind) && (c.op === 'is' || c.op === 'isNot')) return `${label} ${c.values.join(', ')}`;
+    if (c.op === 'includes') return `${label} ${c.value.trim()}`;
     if (c.op === 'between') return `${label} ${c.value || '…'} and ${c.to || '…'}`;
     return `${label} "${c.value.trim()}"`;
   };

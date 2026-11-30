@@ -4,15 +4,18 @@
    { ok: false, error, title } with a message saying what's wrong, never throws.
    Reads:  getProcedure(key, options) = everything on a WTN, or only the fields asked for;
            findProcedures(filter, options) = every procedure matching a condition, header only unless fields are asked for;
-           searchProcedures(query) = a list screen's rows: search text, column filters, sort, optional paging;
+           searchProcedures(query) = a list screen's rows: search text, column filters, conditions, sort, optional paging;
+           getProcedureSearchFields() = the fields searchProcedures' conditions can name;
            getProcedurePdf(key, options) = the procedure's official PDF (answers asynchronously).
    findProcedures vs searchProcedures, kept apart on purpose so each stays simple and can grow (and
    scale) on its own:
      findProcedures   = for another system's logic. Filters on any header or section field key (as
                         section-service.ts getProcedureFields lists them), matched by the field's kind; one
                         status; answers structured values tagged by kind. No search text, sort or paging.
-     searchProcedures = for a list screen (Procedure Lookup). Search text, filters on its columns only
-                        (several values per column, any matches), sort, paging and a total; answers flat rows.
+     searchProcedures = for a list screen (Procedure Lookup). Search text, filters on its columns
+                        (several values per column, any matches), stacked conditions on any searchable
+                        field (procedure-search-fields.ts), extra fields as text, sort, paging and a total;
+                        answers flat rows.
    Writes: createProcedure(procedure), updateProcedure(key, changes, revisionNote), updateProcedureFields(key,
            values, revisionNote) (section values only), deleteProcedure(key), importProcedures(rows, revisionNote)
            (many at once, each row saved or refused on its own).
@@ -35,6 +38,7 @@ import {
 } from './procedure-record';
 import { filterProblem, matchesFilter, type ProcedureFilter } from './procedure-filter';
 import { searchProblem, searchRow, searchRows, type ProcedureSearch, type ProcedureSearchRow } from './procedure-search';
+import { matchConditions, searchFields, type ProcedureSearchField } from './procedure-search-fields';
 import { parseFieldInput } from './procedure-field-input';
 import { choiceProblem, procedureSaveProblem } from './procedure-save-checks';
 import { changesProblem, type ProcedureChanges } from './procedure-changes';
@@ -150,16 +154,26 @@ export function findProcedures(filter: ProcedureFilter = {}, options: ReadOption
   return { ok: true, data: { count: found.length, procedures: found } };
 }
 
-/* A list screen's rows (Procedure Lookup): search text, column filters, sort and optional paging
-   (procedure-search.ts). Status is Active unless filtered. Answers the total matched and that page's rows. */
+/* The fields searchProcedures' conditions and fields can name: header fields, then every searchable section
+   field in Admin > Procedure Sections order, each with its kind (how its conditions match), group (section)
+   and fixed choices. */
+export function getProcedureSearchFields(): ServiceResult<{ fields: ProcedureSearchField[] }> {
+  return { ok: true, data: { fields: searchFields(procedureSections()) } };
+}
+
+/* A list screen's rows (Procedure Lookup): search text, column filters, conditions on any searchable
+   field, extra fields as text, sort and optional paging (procedure-search.ts). Status is Active unless filtered. Answers the total matched and that page's rows. */
 export function searchProcedures(
   query: ProcedureSearch = {}
 ): ServiceResult<{ total: number; page?: number; pageSize?: number; procedures: ProcedureSearchRow[] }> {
   const q = query ?? {};
-  const problem = searchProblem(q);
-  if (problem) return fail(problem);
   const sections = procedureSections();
-  const found = searchRows(procedures().map(p => searchRow(p, sections)), q);
+  const searchable = searchFields(sections);
+  const problem = searchProblem(q, searchable);
+  if (problem) return fail(problem);
+  const extra = (q.fields ?? []).map(k => searchable.find(f => f.key === k)!);
+  const matched = matchConditions(procedures(), q.conditions, searchable, sections);
+  const found = searchRows(matched.map(p => searchRow(p, sections, extra)), q);
   if (!q.pageSize) return { ok: true, data: { total: found.length, procedures: found } };
   const page = q.page ?? 1;
   const start = (page - 1) * q.pageSize;

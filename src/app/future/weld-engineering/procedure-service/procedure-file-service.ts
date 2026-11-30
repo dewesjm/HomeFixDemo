@@ -5,6 +5,7 @@ import { xlsxTemplateBase64 } from '../../../shared/spreadsheet-import';
 import { procedureCsvColumns, procedureTemplateHeaders } from '../procedure-files';
 import { procedureSections } from '../procedure-sections';
 import { searchProblem, searchRow, searchRows, type ProcedureSearch } from './procedure-search';
+import { matchConditions, searchFields } from './procedure-search-fields';
 import { fail, type ServiceResult } from './service-result';
 
 const ALL_STATUSES = PROCEDURE_STATUS_OPTIONS.map(o => o.value);
@@ -14,16 +15,18 @@ const ALL_STATUSES = PROCEDURE_STATUS_OPTIONS.map(o => o.value);
    every status is included unless filtered, and every match is exported (no paging). */
 export function exportProcedures(query: ProcedureSearch = {}): ServiceResult<DownloadFile> {
   const q = query ?? {};
-  const problem = searchProblem(q);
+  const sections = procedureSections();
+  const searchable = searchFields(sections);
+  const problem = searchProblem(q, searchable);
   if (problem) return fail(problem);
   if (q.page !== undefined || q.pageSize !== undefined) return fail('Export answers every match; leave out page and pageSize.');
   const filters = { ...q.filters };
   if (!filters.status || !filters.status.length) filters.status = ALL_STATUSES;
-  const sections = procedureSections();
-  const all = procedures();
+  const all = matchConditions(procedures(), q.conditions, searchable, sections);
   const keyOf = (p: { gwp: string; wtn: string }) => `${p.gwp}|${p.wtn}`;
   const byKey = new Map(all.map(p => [keyOf(p), p]));
-  const rows = searchRows(all.map(p => searchRow(p, sections)), { ...q, filters }).map(r => byKey.get(keyOf(r))!);
+  const extra = (q.fields ?? []).map(k => searchable.find(f => f.key === k)!);
+  const rows = searchRows(all.map(p => searchRow(p, sections, extra)), { ...q, filters }).map(r => byKey.get(keyOf(r))!);
   try {
     return { ok: true, data: {
       fileName: 'procedures-export.csv',

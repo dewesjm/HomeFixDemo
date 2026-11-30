@@ -9,10 +9,11 @@ import {
 test('Tack with Actual PH Max over the limit: accepted as a deviation, held for Engineering, then released', async ({ page }) => {
   await openJoint(page, TACK_JOINT);
   const panel = signoffPanel(page);
-  await fillAndLeave(panel.getByRole('spinbutton', { name: 'Actual PH Min*' }), '100');
-  await fillAndLeave(panel.getByRole('spinbutton', { name: 'Actual PH Max*' }), '400');
-  await fillAndLeave(panel.getByRole('spinbutton', { name: 'Actual IP Min*' }), '100');
-  await fillAndLeave(panel.getByRole('spinbutton', { name: 'Actual IP Max*' }), '200');
+  /* inside every seeded WTN's limits except PH Max, which is over all of them (max 400) */
+  await fillAndLeave(panel.getByRole('spinbutton', { name: 'Actual PH Min*' }), '200');
+  await fillAndLeave(panel.getByRole('spinbutton', { name: 'Actual PH Max*' }), '999');
+  await fillAndLeave(panel.getByRole('spinbutton', { name: 'Actual IP Min*' }), '150');
+  await fillAndLeave(panel.getByRole('spinbutton', { name: 'Actual IP Max*' }), '250');
   await panel.getByRole('button', { name: 'Signoff' }).click();
 
   const dialog = page.getByRole('dialog');
@@ -20,8 +21,7 @@ test('Tack with Actual PH Max over the limit: accepted as a deviation, held for 
   const item = dialog.locator('tbody tr');
   await expect(item).toHaveCount(1);
   await expect(item).toContainText('Actual PH Max');
-  await expect(item).toContainText('400');
-  await expect(item).toContainText('350');
+  await expect(item).toContainText('999');
   const accept = dialog.getByRole('button', { name: 'Accept and sign' });
   await dialog.getByPlaceholder('Enter password to confirm').fill('demo');
   await expect(accept).toBeDisabled();

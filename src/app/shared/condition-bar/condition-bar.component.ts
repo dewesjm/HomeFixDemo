@@ -1,5 +1,5 @@
-/* The Advanced Search filter bar both search pages use (Pipe Welding and Weld Planning's Advanced
-   Search): one column per field, each stacking its own conditions, plus the "Add field" tile.
+/* The Advanced Search filter bar the search pages use (Pipe Welding, Structural, Weld Planning's Advanced
+   Search, Procedure Lookup): one column per field, each stacking its own conditions, plus the "Add field" tile.
    Matching is shared/filter-engine.ts; the page owns the values and which fields are in the bar. */
 import { Component, input, output } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -9,7 +9,7 @@ import { MultiselectDropdownComponent } from '../multiselect-dropdown.component'
 import { DateRangeComponent } from '../date-range.component';
 import { TooltipDirective } from '../tooltip.directive';
 import {
-  Condition, FilterValues, MatchField, Op, OPS_BY_KIND, opLabel, isExclude, needsNoValue, newCondition, activeConditions, isoDay
+  Condition, FilterValues, MatchField, Op, OPS_BY_KIND, opLabel, isExclude, isPickKind, needsNoValue, newCondition, activeConditions, isoDay
 } from '../filter-engine';
 
 export interface BarField extends MatchField { label: string }
@@ -72,6 +72,7 @@ export class ConditionBarComponent {
 
   opsFor(f: BarField) { return OPS_BY_KIND[f.kind].map(op => ({ op, label: opLabel(op, f.kind) })); }
   needsNoValue = needsNoValue;
+  isPickKind = isPickKind;
   /* the operator box fits the chosen operator, so short ones (is) leave room for the value */
   opWidth(op: Op, f: BarField): number { return opLabel(op, f.kind).length + 5; }
 

@@ -7,7 +7,7 @@ import { getBaseMaterialCodes, getProcedureFillerMetalTypes, getProcedureFillerM
 import type { FieldDefinition } from '../../../procedure-service/section-service';
 import type { FilterMatch } from '../../../procedure-service/procedure-filter';
 import {
-  getProcedure, getProcedurePdf, findProcedures, searchProcedures, updateProcedureFields, createProcedure, updateProcedure, deleteProcedure, importProcedures,
+  getProcedure, getProcedurePdf, findProcedures, searchProcedures, getProcedureSearchFields, updateProcedureFields, createProcedure, updateProcedure, deleteProcedure, importProcedures,
 } from '../../../procedure-service/procedure-service';
 import type { ProcedureKey } from '../../../procedure-service/procedure-record';
 import type { ProcedureFilter } from '../../../procedure-service/procedure-filter';
@@ -65,7 +65,7 @@ export function procedureServiceOperations(example: ProcedureKey, fields: FieldD
     },
     {
       name: 'exportProcedures',
-      signature: 'exportProcedures({ text?, filters?, sort? })',
+      signature: 'exportProcedures({ text?, filters?, conditions?, sort? })',
       description: 'Downloads the Manage Procedures CSV for every procedure matching a searchProcedures query, in its sort order. Every status unless filtered; no paging.',
       writes: false,
       important: true,
@@ -106,17 +106,27 @@ export function procedureServiceOperations(example: ProcedureKey, fields: FieldD
     },
     {
       name: 'searchProcedures',
-      signature: 'searchProcedures({ text?, filters?, sort?, page?, pageSize? })',
-      description: 'For a list screen (Procedure Lookup): search text, filters on its columns only, sort, and paging when page and pageSize are sent. Answers flat rows and the total matched. To filter on any field, use findProcedures.',
+      signature: 'searchProcedures({ text?, filters?, conditions?, fields?, sort?, page?, pageSize? })',
+      description: 'For a list screen (Procedure Lookup): search text, filters on its columns, stacked conditions on any searchable field (getProcedureSearchFields), extra fields returned as text, sort, and paging when page and pageSize are sent. Answers flat rows and the total matched.',
       writes: false,
       important: true,
       params: [{
         name: 'query', label: 'Query', type: 'json',
-        example: '{ "text": "steel", "filters": { "status": ["active", "draft"] }, "sort": { "by": "gwp", "order": "asc" }, "page": 1, "pageSize": 10 }',
-        help: `Columns: ${SEARCH_COLUMNS.join(', ')}. Status is active unless filtered. Leave blank for every Active procedure.`,
+        example: '{ "conditions": { "grooveAngle": [{ "op": "between", "value": "40", "to": "60" }], "amperageRange": [{ "op": "includes", "value": "150" }], "requiredQuals": [{ "op": "is", "values": ["WELD412"] }] }, "fields": ["grooveAngle", "amperageRange"], "sort": { "by": "grooveAngle", "order": "asc" } }',
+        help: `Columns: ${SEARCH_COLUMNS.join(', ')}. Status is active unless filtered. conditions: field key to a list of { op, value?, to?, values? }; ops by kind: text contains / notContains / is / isNot / startsWith / blank / notBlank, list is / isNot (values) / contains / notContains / blank / notBlank, number and date between (value, to) / gt / lt, range includes / blank / notBlank, qualifications is (requires) / isNot / blank / notBlank. Leave blank for every Active procedure.`,
       }],
       call: a => [(a['query'] ?? {}) as ProcedureSearch],
       fn: searchProcedures,
+    },
+    {
+      name: 'getProcedureSearchFields',
+      signature: 'getProcedureSearchFields()',
+      description: 'The fields searchProcedures\' conditions and fields can name: header fields, then every searchable section field, each with its kind, section and fixed choices. Images and Override Requirements can\'t be searched.',
+      writes: false,
+      important: true,
+      params: [],
+      call: () => [],
+      fn: getProcedureSearchFields,
     },
     {
       name: 'getProcedurePdf',

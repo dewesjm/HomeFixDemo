@@ -22,9 +22,12 @@
           <div class="cond-value">
             @if (needsNoValue(c.op)) {
               <!-- is blank / is not blank take no value -->
-            } @else if (f.kind === 'list' && (c.op === 'is' || c.op === 'isNot')) {
+            } @else if (isPickKind(f.kind) && (c.op === 'is' || c.op === 'isNot')) {
               <app-multiselect-dropdown [options]="optionsFor()(f.key)" placeholder="Pick values"
                 [selected]="c.values" (selectedChange)="updateCondition(f, i, { values: $event })" />
+            } @else if (f.kind === 'range') {
+              <input type="number" class="input input-sm input-bordered w-full" placeholder="Number"
+                     [ngModel]="c.value" (ngModelChange)="updateCondition(f, i, { value: numStr($event) })" />
             } @else if (f.kind === 'number') {
               <div class="flex gap-1">
                 <input type="number" class="input input-sm input-bordered flex-1 min-w-0"

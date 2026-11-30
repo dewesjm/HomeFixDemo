@@ -3,16 +3,26 @@ import { Router } from '@angular/router';
 
 import { ProcedureLookupComponent } from './procedure-lookup.component';
 import { procedures } from '../../../data/procedures';
-import { renameField } from '../procedure-service/section-service';
+import { addField, renameField } from '../procedure-service/section-service';
+import { ConfirmService } from '../../../shared/confirm.service';
+import { STORAGE } from '../../../data/storage-keys';
+import type { Condition } from '../../../shared/filter-engine';
 import { keepProcedureStores, testProcedure, fakeRouter } from '../testing/procedure-test-state';
 
 const steel = testProcedure('LK-1', {
   title: 'Steel pipe', status: 'active', wtn: '01.1-1', effectiveDate: '2026-01-15',
-  extraFields: { baseMetal1Type: '02-CS', baseMetal2Type: '02-CS', fillerMetalTypes: ['mil-70s-3', 'mil-70s-6'] },
+  extraFields: {
+    baseMetal1Type: '02-CS', baseMetal2Type: '02-CS', fillerMetalTypes: ['mil-70s-3', 'mil-70s-6'],
+    grooveAngle: 45, amperageRange: { min: 90, max: 180 }, requiredQuals: { op: 'all', items: ['WELD412'] },
+    travelSpeeds: { rows: [{ pass: 'Root', speed: { min: 3, max: 6 } }] },
+  },
 });
 const alloy = testProcedure('LK-2', {
   title: 'Alloy plate', status: 'draft', wtn: '02.2-1', weldProcess: 'FCAW', effectiveDate: '2026-03-01',
-  extraFields: { baseMetal1Type: '04-AS', baseMetal2Type: '04-AS', fillerMetalTypes: ['mil-80s-50'] },
+  extraFields: {
+    baseMetal1Type: '04-AS', baseMetal2Type: '04-AS', fillerMetalTypes: ['mil-80s-50'],
+    grooveAngle: 70, amperageRange: { min: 200, max: 260 }, requiredQuals: { op: 'any', items: ['WELD427', 'WELD403'] },
+  },
 });
 /* has base metal values saved but its Base Metal section unticked */
 const hidden = testProcedure('LK-3', {
@@ -28,9 +38,10 @@ describe('Procedure Lookup', () => {
 
   beforeEach(() => {
     procedures.set([steel, alloy, hidden]);
+    sessionStorage.removeItem(STORAGE.procedureLookupState);
     router = fakeRouter();
     TestBed.configureTestingModule({});
-    page = TestBed.runInInjectionContext(() => new ProcedureLookupComponent(router));
+    page = TestBed.runInInjectionContext(() => new ProcedureLookupComponent(router, {} as ConfirmService));
     TestBed.flushEffects();
   });
 
@@ -97,13 +108,66 @@ describe('Procedure Lookup', () => {
   });
 
   it('shows filler types by their labels', () => {
-    expect(page.fillerLabels(['mil-70s-3', 'unknown'])).toBe('MIL-70S-3, unknown');
+    const row = page.table.rows().find(r => r.gwp === 'LK-1')!;
+    expect(page.cellText(row, page.field('fillerMetalTypes')!)).toBe('MIL-70S-3, MIL-70S-6');
   });
 
   it('takes column headings from the field definitions, so a renamed field shows its new name', () => {
-    expect(page.label('baseMetal1Type')).toBe('Base Metal 1 Type');
+    expect(page.field('baseMetal1Type')!.label).toBe('Base Metal 1 Type');
     renameField('baseMetal1Type', 'Material A');
-    expect(page.label('baseMetal1Type')).toBe('Material A');
+    expect(page.field('baseMetal1Type')!.label).toBe('Material A');
+  });
+
+  describe('filter bar conditions on any field', () => {
+    const cond = (c: Partial<Condition>): Condition => ({ op: 'is', value: '', to: '', values: [], ...c });
+    const filter = (key: string, ...conds: Partial<Condition>[]) => page.setValues({ [key]: conds.map(cond) });
+
+    it('a number field: between and greater than', () => {
+      filter('grooveAngle', { op: 'between', value: '40', to: '60' });
+      expect(ids()).toEqual(['LK-1']);
+      filter('grooveAngle', { op: 'gt', value: '60' });
+      expect(ids()).toEqual(['LK-2']);
+    });
+
+    it('a Min / Max range: includes a number', () => {
+      filter('amperageRange', { op: 'includes', value: '150' });
+      expect(ids()).toEqual(['LK-1']);
+      filter('amperageRange', { op: 'includes', value: '190' });
+      expect(ids()).toEqual([]);
+    });
+
+    it('Welder Qualifications: requires a qual, nested in any / all', () => {
+      filter('requiredQuals', { op: 'is', values: ['WELD403'] });
+      expect(ids()).toEqual(['LK-2']);
+      filter('requiredQuals', { op: 'blank' });
+      expect(ids()).toEqual(['LK-3']);
+    });
+
+    it('a grid as text: any cell', () => {
+      filter('travelSpeeds', { op: 'contains', value: 'root' });
+      expect(ids()).toEqual(['LK-1']);
+    });
+
+    it('a field added in Admin > Procedure Sections can be searched and shown', () => {
+      const added = addField('sec-gas', { label: 'Purge Time', type: 'number', required: false, options: [] });
+      if (!added.ok) return fail(added.error);
+      const key = added.data.field.key;
+      procedures.update(list => list.map(p => p.gwp === 'LK-2' ? { ...p, extraFields: { ...p.extraFields, [key]: 12 } } : p));
+      expect(page.field(key)!.kind).toBe('number');
+      filter(key, { op: 'gt', value: '10' });
+      expect(ids()).toEqual(['LK-2']);
+      page.columnKeys.set(['gwp', key]);
+      const row = (TestBed.flushEffects(), page.table.rows()[0]);
+      expect(page.cellText(row, page.field(key)!)).toBe('12');
+    });
+
+    it('chips say what each field matches, and Clear all empties the bar', () => {
+      page.filterKeys.set(['amperageRange', 'requiredQuals']);
+      page.setValues({ amperageRange: [cond({ op: 'includes', value: '150' })], requiredQuals: [cond({ values: ['WELD412'] })] });
+      expect(page.activeChips().map(c => c.label)).toEqual(['Amperage (A): includes 150', 'Welder Qualifications: requires WELD412']);
+      page.clear();
+      expect(ids()).toEqual(['LK-1', 'LK-2', 'LK-3']);
+    });
   });
 
   it('opens a procedure\'s detail page', () => {
