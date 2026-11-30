@@ -6,7 +6,7 @@
     <h2 class="section-title m-0">Makeup</h2>
   </div>
 
-  <app-table-toolbar [table]="table" searchPlaceholder="Search by name, ID or title…" [addLabel]="viewer.canManageMakeup() ? 'Add makeup' : ''"
+  <app-table-toolbar [table]="table" searchPlaceholder="Search by ID or name…" [addLabel]="viewer.canManageMakeup() ? 'Add makeup' : ''"
                      (exportCsv)="exportCsv()" (add)="addRow()">
     <label class="label cursor-pointer gap-2">
       <input type="checkbox" class="checkbox checkbox-sm"

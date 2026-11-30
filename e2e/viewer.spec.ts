@@ -180,7 +180,7 @@ test('a new Signoff Type generates a grant that can be saved and renamed', async
 test('Foreman can manage Makeup through Services and Riley can switch capacity', async ({ page }) => {
   await page.goto('/makeup');
   await expect(page.getByRole('heading', { name: 'Makeup' })).toBeVisible();
-  await expect(page.getByRole('row', { name: /Riley Chen/ })).toBeVisible();
+  await expect(page.getByRole('row', { name: /E10238 · Riley Chen/ })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Add makeup' })).toHaveCount(0);
   const avatar = page.getByRole('button', { name: 'User menu' });
   await avatar.click();
@@ -189,9 +189,9 @@ test('Foreman can manage Makeup through Services and Riley can switch capacity',
   await viewAs.selectOption('foreman');
   await page.goto('/makeup');
   await expect(page.getByRole('heading', { name: 'Makeup' })).toBeVisible();
-  await expect(page.getByRole('row', { name: /Casey Merritt/ })).toContainText('Active');
+  await expect(page.getByRole('row', { name: /SAMPLE-001 · Casey Merritt/ })).toContainText('Active');
   await expect(page.getByRole('row', { name: /Drew Palmer/ })).toContainText('Upcoming');
-  const expiredExample = page.getByRole('row', { name: /Jamie Rowan/ });
+  const expiredExample = page.getByRole('row', { name: /SAMPLE-003 · Jamie Rowan/ });
   await expect(expiredExample).toHaveCount(0);
   await page.getByRole('checkbox', { name: /Show inactive/ }).check();
   await expect(expiredExample).toContainText('Inactive');

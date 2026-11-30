@@ -51,7 +51,7 @@ export class MakeupPageComponent {
   personById = new Map<string, Person>(PEOPLE.map(p => [p.id, p]));
   personLabel(id: string): string {
     const p = this.personById.get(id);
-    return p ? `${fullName(p)} · ${p.title}` : id;
+    return p ? `${p.id} · ${fullName(p)}` : id;
   }
 
   /* one row per grant; with no column sorted, Active first, then Upcoming, then Inactive,
@@ -62,7 +62,7 @@ export class MakeupPageComponent {
       (this.viewer.canManageMakeup() && grant.foremanId === this.viewer.person().id));
     return [
       ...this.grants().map(grant => ({ grant, person: this.personLabel(grant.personId), sample: false })),
-      ...examples.map(grant => ({ grant, person: grant.personLabel, sample: true })),
+      ...examples.map(grant => ({ grant, person: grant.personId + ' · ' + grant.personName, sample: true })),
     ].map(({ grant, person, sample }) => ({
       id: grant.id,
       person,
