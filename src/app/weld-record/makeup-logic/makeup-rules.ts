@@ -22,6 +22,20 @@ export function grantStatus(g: MakeupGrant, today = makeupDate()): GrantStatus {
   return g.startDate > today ? 'Upcoming' : 'Active';
 }
 
+type MakeupDates = Pick<MakeupGrant, 'startDate' | 'endDate'>;
+
+export function validateMakeupDates(grant: MakeupDates, existing?: MakeupDates): string | undefined {
+  const { startDate, endDate } = grant;
+  if (!validMakeupDate(startDate) || !validMakeupDate(endDate) || endDate < startDate) {
+    return 'Enter a valid date range with the end on or after the start.';
+  }
+  if (startDate !== existing?.startDate && startDate < makeupDate()) return "Start date can't be in the past.";
+  if (endDate !== existing?.endDate && endDate > makeupLatestDate()) {
+    return "End date can't be more than " + MAKEUP_MAX_DAYS_OUT + ' days out.';
+  }
+  return undefined;
+}
+
 /* the last date makeup can run to: today plus MAKEUP_MAX_DAYS_OUT */
 export function makeupLatestDate(today = new Date()): string {
   const latest = new Date(today.getFullYear(), today.getMonth(), today.getDate() + MAKEUP_MAX_DAYS_OUT);

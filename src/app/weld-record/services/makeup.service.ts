@@ -2,7 +2,7 @@ import { Injectable, computed, inject } from '@angular/core';
 import { makeupGrants, saveMakeupGrants, type MakeupGrant } from '../../data/makeup-grants';
 import { PEOPLE } from '../../data/people';
 import { ViewerService } from '../access-logic/viewer.service';
-import { MAKEUP_MAX_DAYS_OUT, MAKEUP_TITLES, makeupDate, makeupLatestDate, validMakeupDate } from '../makeup-logic/makeup-rules';
+import { MAKEUP_TITLES, validateMakeupDates } from '../makeup-logic/makeup-rules';
 
 @Injectable({ providedIn: 'root' })
 export class MakeupService {
@@ -28,7 +28,7 @@ export class MakeupService {
       id: crypto.randomUUID(), personId, foremanId: this.viewer.person().id,
       startDate, endDate, changedBy: this.viewer.personName(this.viewer.person().id),
     };
-    const problem = this.validate(grant);
+    const problem = validateMakeupDates(grant);
     return problem ? this.failure(problem, 'Wrong value') : this.save([...makeupGrants(), grant], grant.id);
   }
 
@@ -37,7 +37,7 @@ export class MakeupService {
     const existing = this.grants().find(grant => grant.id === id);
     if (!existing) return this.failure('Makeup status not found.', 'Not found');
     const updated = { ...existing, startDate, endDate };
-    const problem = this.validate(updated, existing);
+    const problem = validateMakeupDates(updated, existing);
     return problem ? this.failure(problem, 'Wrong value')
       : this.save(makeupGrants().map(grant => grant.id === id ? updated : grant), id);
   }
@@ -46,18 +46,6 @@ export class MakeupService {
     if (!this.viewer.canManageMakeup()) return this.denied();
     if (!this.grants().some(grant => grant.id === id)) return this.failure('Makeup status not found.', 'Not found');
     return this.save(makeupGrants().filter(grant => grant.id !== id), id);
-  }
-
-  private validate(grant: MakeupGrant, existing?: MakeupGrant): string | undefined {
-    const { startDate, endDate } = grant;
-    if (!validMakeupDate(startDate) || !validMakeupDate(endDate) || endDate < startDate) {
-      return 'Enter a valid date range with the end on or after the start.';
-    }
-    if (startDate !== existing?.startDate && startDate < makeupDate()) return "Start date can't be in the past.";
-    if (endDate !== existing?.endDate && endDate > makeupLatestDate()) {
-      return "End date can't be more than " + MAKEUP_MAX_DAYS_OUT + ' days out.';
-    }
-    return undefined;
   }
 
   private save(grants: MakeupGrant[], id: string) {

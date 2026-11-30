@@ -47,6 +47,7 @@ export const STORAGE = {
   /* one key per image: this prefix + the image id */
   procedureImagePrefix: 'welding:procedure-image:v1:',
   makeup: 'welding:makeup:v4',
+  makeupExamples: 'welding:makeup-examples:v1',
   qualConditions: 'welding:qual-conditions:v8',
   featureToggles: 'welding:feature-toggles:v1',
   stepFieldConfig: 'welding:step-field-config:v19',

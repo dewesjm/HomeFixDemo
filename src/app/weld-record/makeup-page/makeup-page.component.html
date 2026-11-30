@@ -60,10 +60,10 @@
       }
       @for (row of table.sorted(); track row.id) {
         <tr>
-          <td class="font-medium">{{ row.person }} @if (row.sample) { <span class="badge badge-ghost badge-xs">Sample</span> }</td>
+          <td class="font-medium">{{ row.person }}</td>
           <td>{{ row.status }}</td>
           <td>
-            @if (viewer.canManageMakeup() && editingId() === row.id) {
+            @if (canChange(row) && editingId() === row.id) {
               <input type="date" class="input input-bordered input-xs" [attr.min]="today" [attr.max]="latest"
                      [ngModel]="editStart()" (ngModelChange)="editStart.set($event)" />
             } @else {
@@ -71,7 +71,7 @@
             }
           </td>
           <td>
-            @if (viewer.canManageMakeup() && editingId() === row.id) {
+            @if (canChange(row) && editingId() === row.id) {
               <input type="date" class="input input-bordered input-xs" [attr.min]="editStart()" [attr.max]="latest"
                      [ngModel]="editEnd()" (ngModelChange)="editEnd.set($event)" />
             } @else {
@@ -81,14 +81,14 @@
           <td>{{ row.changedBy || '-' }}</td>
           <td>
             <div class="row-tight">
-              @if (viewer.canManageMakeup() && editingId() === row.id) {
+              @if (canChange(row) && editingId() === row.id) {
                 <button type="button" class="btn btn-ghost btn-xs" (click)="confirmEdit(row)" title="Save">
                   <svg lucideCheck class="size-4"></svg>
                 </button>
                 <button type="button" class="btn btn-ghost btn-xs" (click)="cancelEdit()" title="Cancel">
                   <svg lucideX class="size-4"></svg>
                 </button>
-              } @else if (viewer.canManageMakeup() && !row.sample) {
+              } @else if (canChange(row)) {
                 <button type="button" class="btn btn-ghost btn-xs" (click)="startEdit(row)" title="Edit dates">
                   <svg lucidePencil class="size-4"></svg>
                 </button>

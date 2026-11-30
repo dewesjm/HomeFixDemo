@@ -11,18 +11,19 @@ export interface MakeupGrant {
   changedBy: string;
 }
 
-/** Display-only records for the Makeup table. They are separate from saved grants and people. */
-export function makeupExamples(today: string): (MakeupGrant & { personName: string })[] {
+export type MakeupExample = MakeupGrant & { personName: string };
+
+function seedMakeupExamples(today: string): MakeupExample[] {
   const dateAt = (offset: number) => {
     const date = new Date(today + 'T00:00:00');
     date.setDate(date.getDate() + offset);
     return makeupDate(date);
   };
   const samples = [
-    { id: 'makeup-example-active', personId: 'SAMPLE-001', personName: 'Casey Merritt', start: -2, end: 4 },
-    { id: 'makeup-example-upcoming', personId: 'SAMPLE-002', personName: 'Drew Palmer', start: 9, end: 14 },
-    { id: 'makeup-example-expired-recent', personId: 'SAMPLE-003', personName: 'Jamie Rowan', start: -12, end: -5 },
-    { id: 'makeup-example-expired-older', personId: 'SAMPLE-004', personName: 'Taylor Bell', start: -37, end: -29 },
+    { id: 'makeup-example-active', personId: '58142', personName: 'Casey Merritt', start: -2, end: 4 },
+    { id: 'makeup-example-upcoming', personId: '142637', personName: 'Drew Palmer', start: 9, end: 14 },
+    { id: 'makeup-example-expired-recent', personId: '68319', personName: 'Jamie Rowan', start: -12, end: -5 },
+    { id: 'makeup-example-expired-older', personId: '153806', personName: 'Taylor Bell', start: -37, end: -29 },
   ];
   return samples.map(({ id, personId, personName, start, end }) => ({
     id,
@@ -33,6 +34,22 @@ export function makeupExamples(today: string): (MakeupGrant & { personName: stri
     endDate: dateAt(end),
     changedBy: 'Morgan',
   }));
+}
+
+/** These examples are stored separately from the grants used for acting access. */
+export function loadMakeupExamples(today: string): MakeupExample[] {
+  try {
+    const saved = localStorage.getItem(STORAGE.makeupExamples);
+    if (saved !== null) {
+      const rows = JSON.parse(saved);
+      if (Array.isArray(rows)) return rows;
+    }
+  } catch { /* Use the examples when saved demo data cannot be read. */ }
+  return seedMakeupExamples(today);
+}
+
+export function saveMakeupExamples(rows: MakeupExample[]): void {
+  localStorage.setItem(STORAGE.makeupExamples, JSON.stringify(rows));
 }
 
 function load(): MakeupGrant[] {
