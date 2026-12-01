@@ -51,7 +51,7 @@ describe('Admin Repair Codes', () => {
     const stage = stageFromTemplate('pipe', nextRepairStage([], testJob()));
     const field = stageFieldOptions(lookupCatalogField('repairType')!, stage, { job: undefined, stages: [stage], offListUnlocked: false });
     const ctx = { fieldError: () => undefined, fieldWarning: () => '', inputsEditable: () => true, engineeringEntryOnly: () => false,
-      selectedRouting: () => stage.id, assignedLocked: () => false,
+      selectedRouting: () => stage.id, engineeringLocked: () => false,
       stageSelectChange: (_stage: unknown, _field: unknown, value: string) => { stage.inputs['repairType'] = value; },
     } as unknown as SignoffContext;
     const fixture = TestBed.createComponent(DefinitionFieldComponent);

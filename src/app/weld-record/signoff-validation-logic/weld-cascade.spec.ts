@@ -77,6 +77,16 @@ describe('joint-form weld-cascade', () => {
     expect(result.values).toEqual({ fillerMetalType: '', fillerMetalSize: '', fillerMetalMic: '' });
   });
 
+  it("with EWACC asked, unchecking Only Consumable Insert gives Root's filler EWACC's values, its next rule", () => {
+    const fit = stageOf('fit', { signoffInputs: { consumableInsertType: 'mil-70s-6', consumableInsertSize: '1/8' } });
+    const ewacc = { ewaccNumber: '1234', values: { fillerMetalType: ['mil-70s-3'], fillerMetalSize: ['3/32'] } };
+    const on = stageOf('root-weld', { ewacc, inputs: { consumableInsertOnly: 'yes', fillerMetalType: 'mil-70s-6', fillerMetalSize: '1/8' } });
+    const unchecked = { ...on, inputs: { ...on.inputs, consumableInsertOnly: '' } };
+    const result = fillChanges(on, unchecked, [fit, unchecked]);
+    expect(result.released).toEqual(['fillerMetalMic']);
+    expect(result.values).toEqual({ fillerMetalType: 'mil-70s-3', fillerMetalSize: '3/32' });
+  });
+
   describe('a prepopulated field that is never disabled', () => {
     afterEach(() => resetStepFieldConfig('pipe'));
 

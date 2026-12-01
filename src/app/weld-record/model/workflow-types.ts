@@ -54,9 +54,19 @@ export interface WorkflowStage {
   routingFrom?: boolean;
   /* Count of this routing's own rule returning it to itself. */
   repeats?: number;
-  /* the external system sent no GWP/WTN/filler/PH/IP for this welding step, so they're typed in
-     by hand (engineering override, ENGINEERING_ENTRY_KEYS). Set by WeldAssignmentService. */
+  /* EWACC sent no GWP/WTN/filler/PH/IP for this welding step, so they're typed in by hand
+     (engineering override, ENGINEERING_ENTRY_KEYS). Set by WeldAssignmentService. */
   engineeringEntry?: boolean;
+  /* what EWACC sent for this step when the joint page last opened it (WeldAssignmentService); its
+     Prepopulated from EWACC rules read it */
+  ewacc?: EwaccAssignment;
+}
+
+/* what EWACC sends for one welding step (ewacc-service/): its assignment number, and each field's
+   values, one or a few the person picks from */
+export interface EwaccAssignment {
+  ewaccNumber: string;
+  values: Record<string, string[]>;
 }
 
 export interface Reference {

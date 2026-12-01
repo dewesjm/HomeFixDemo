@@ -11,7 +11,6 @@ import { JobWorkflow, StageResult, WorkflowStage } from '../model/workflow-types
 import { RoutingService } from '../services/routing.service';
 import { SignoffService } from '../services/signoff.service';
 import { WeldAssignmentService } from '../services/weld-assignment.service';
-import { isAssignedStage } from '../weld-assignment-logic/weld-assignment-rules';
 import { show } from '../signoff-forms-logic/stage-display';
 import { fillChanges } from '../signoff-forms-logic/field-fill';
 import { REQUIREMENT_KEYS, hiddenFieldsWithValues } from './stage-form';
@@ -124,30 +123,27 @@ export class SignoffFormEditsService {
   }
 
   /* Fields prepopulated from another value (Admin > Signoff Type Forms, field-fill.ts) after a
-     change on the step: copied in when their rule starts holding or its source changes, blanked when
-     it stops. Blanked ones get the external system's values back, unless a Foreman Override or
-     engineering override has the step. */
+     change on the step: copied in when a rule starts holding or its source changes, blanked when none
+     holds any more (e.g. Root's filler takes EWACC's values again, its next rule, once "Only
+     Consumable Insert used as filler" is unchecked). */
   private applyFills(before: WorkflowStage) {
     if (!this.src) return;
     const { job, wf } = this.src;
     const stages = wf().stages;
     const after = stages.find(s => s.id === before.id);
     if (!after) return;
-    const { values, released } = fillChanges(before, after, stages);
+    const { values } = fillChanges(before, after, stages);
     const changes = Object.entries(values).flatMap(([key, value]) => {
       const field = formInputFields(after).find(f => f.key === key);
       return field ? [{ field, value }] : [];
     });
     if (changes.length) this.wfService.setStageInputs(job, after.id, changes);
-    if (released.length && isAssignedStage(after) && !this.overrides.offListUnlocked(after) && !after.engineeringEntry) {
-      this.weldAssignment.apply(job, after.id);
-    }
   }
 
   /* ── Type, SAT/UNSAT and the sign-off fields ── */
 
   /* Type: the form clears and loads the new Type's definition (typeChange), the change is recorded
-     in History, and a welding form gets its assignment */
+     in History, and a form that uses EWACC asks it again */
   setType(stage: WorkflowStage, value: string) {
     if (!this.src || value === stage.signoffType || !stage.typeOptions?.some(o => o.value === value)) return;
     const { job } = this.src;
@@ -155,7 +151,7 @@ export class SignoffFormEditsService {
     const patch = typeChange(stage, value);
     const name = stage.typeOptions?.find(o => o.value === value)?.label ?? value;
     this.signoffService.updateStageSignoff(job, stage.id, patch, { action: `${stage.label} - Type changed to ${name}` });
-    if (isAssignedStage({ ...stage, ...patch })) this.weldAssignment.apply(job, stage.id);
+    this.weldAssignment.apply(job, stage.id);
   }
 
   /* "ID is accessible" changed: a picked Type the new answer doesn't allow (Attribute Code Exceptions) is cleared */

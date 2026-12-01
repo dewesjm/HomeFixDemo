@@ -20,9 +20,11 @@ describe('applyOpenCondition', () => {
   });
 
   it('a fill with no source field removes that rule', () => {
-    const out = applyOpenCondition([{ key: 'wtn', fills: [{ from: 'wtn', fieldKey: 'weldProcess', when: { all: [] } }] }],
-      open({ condKey: 'wtn', condKind: 'fill', fillStepId: WTN }));
+    const out = applyOpenCondition([{ key: 'weldPosition', fills: [{ from: 'wtn', fieldKey: 'weldProcess', when: { all: [] } }] }],
+      open({ condKey: 'weldPosition', condKind: 'fill', fillStepId: WTN }));
     expect(out[0].fills).toBeUndefined();
+    /* over a catalog default, an empty list says "not prepopulated" */
+    expect(applyOpenCondition([{ key: 'wtn' }], open({ condKey: 'wtn', condKind: 'fill', fillStepId: '' }))[0].fills).toEqual([]);
   });
 
   it('adds a rule one past the last, replaces one in place, and moves one up', () => {

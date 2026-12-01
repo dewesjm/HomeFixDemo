@@ -7,7 +7,7 @@ import { FormField } from '../catalogs/field-catalog';
 import { Job } from '../../data/jobs';
 import { WorkflowStage } from '../model/workflow-types';
 import { ACTUAL_REQUIREMENT, SHOW_WELD_OVERRIDES } from '../signoff-forms-logic/weld-fields';
-import { isFilledByRule } from '../signoff-forms-logic/field-fill';
+import { ewaccChoices, hasEwaccRule, isFilledByRule } from '../signoff-forms-logic/field-fill';
 import { rtDegreeRequired } from '../signoff-forms-logic/rt-degree-minimum';
 import { evaluateCondition, conditionClauses } from '../conditions-logic/form-conditions';
 import { buildConditionContext } from '../signoff-forms-logic/condition-context';
@@ -16,7 +16,6 @@ import { effectiveShowIf } from '../signoff-forms-logic/field-rules';
 import { definedFields } from '../signoff-forms-logic/shown-fields';
 import { inspectionProcedureOptions } from '../../data/inspection-procedures';
 import { defectCodeOptions } from '../../data/defect-codes';
-import { ASSIGNED_KEYS } from '../weld-assignment-logic/weld-assignment-rules';
 import {
   getGwpOptions, getAllGwpOptions, getWtnOptions, getGwpDescription,
   getWtnDescription, getProcedureOverride, getFillerMetalTypeOptions, getFillerMetalSizeOptions,
@@ -26,7 +25,8 @@ import {
 export interface StageFormContext {
   job: Job | undefined;
   stages: WorkflowStage[];
-  /* a Foreman Override on this step opens GWP and Filler Metal Type/Size to their full lists */
+  /* a Foreman Override on this step opens the fields EWACC fills (GWP, WTN, Filler Metal Type/Size)
+     to their full lists */
   offListUnlocked: boolean;
   /* the joint's Fabrication values (Revised Joint Design decides whether an insert is needed) */
   fab?: Record<string, string>;
@@ -74,10 +74,17 @@ function withSavedValue(offered: Option[], saved: string, all: Option[] = []): O
   return [...offered, all.find(o => o.value === saved) ?? { label: saved, value: saved }];
 }
 
-/* A field with its runtime options and label. GWP is filtered to the GWPs qualified for this job's
-   base metal pair (Material Type 1/2), WTN to the selected GWP, and Filler Metal Type/Size to the
-   WTN that GWP+WTN matches. */
+/* A field with its runtime options and label. While a Prepopulated from EWACC rule fills it, a
+   droplist offers only EWACC's values (unless a Foreman Override opens the full list). */
 export function stageFieldOptions(f: FormField, stage: WorkflowStage, ctx: StageFormContext): FormField {
+  const field = baseFieldOptions(f, stage, ctx);
+  const choices = ctx.offListUnlocked || !field.options ? undefined : ewaccChoices(stage, f.key);
+  return choices ? { ...field, options: choices.map(v => field.options!.find(o => o.value === v) ?? { label: v, value: v }) } : field;
+}
+
+/* GWP is filtered to the GWPs qualified for this job's base metal pair (Material Type 1/2), WTN to the
+   selected GWP, and Filler Metal Type/Size to the WTN that GWP+WTN matches. */
+function baseFieldOptions(f: FormField, stage: WorkflowStage, ctx: StageFormContext): FormField {
   const job = ctx.job;
   const lists = adminLists(f, stage);
   if (lists) return { ...f, options: withSavedValue(lists.offered, stage.inputs[f.key] ?? '', lists.all) };
@@ -85,8 +92,9 @@ export function stageFieldOptions(f: FormField, stage: WorkflowStage, ctx: Stage
     const required = rtDegreeRequired(job, stage);
     return required ? { ...f, label: `${f.label} (Required: ${required})` } : f;
   }
-  /* engineering override: typed by hand, no list (a filler prepopulated from Consumable Insert keeps its droplist below) */
-  if (stage.engineeringEntry && ASSIGNED_KEYS.has(f.key) && !isFilledByRule(stage, f.key)) {
+  /* engineering override: a field EWACC would fill is typed by hand, no list (a filler prepopulated
+     from Consumable Insert keeps its droplist below) */
+  if (stage.engineeringEntry && hasEwaccRule(stage, f.key) && !isFilledByRule(stage, f.key)) {
     return { ...f, type: 'text', options: undefined, description: '' };
   }
   /* typed PH/IP requirements take a number or NC, so they're text boxes */
@@ -106,8 +114,9 @@ export function stageFieldOptions(f: FormField, stage: WorkflowStage, ctx: Stage
     return { ...f, options: getWtnOptions(gwp, job?.materialType1 ?? '', job?.materialType2 ?? ''), description: wtn ? getWtnDescription(gwp, wtn) : '' };
   }
   if (f.key === 'fillerMetalType' || f.key === 'fillerMetalSize') {
-    /* Prepopulated (e.g. from Fit's Consumable Insert) or opened by a Foreman Override: the full
-       option set, so a copied value always has a matching <option> */
+    /* Prepopulated (from Fit's Consumable Insert, or EWACC, whose values stageFieldOptions picks
+       out of this list) or opened by a Foreman Override: the full option set, so a copied value
+       always has a matching <option> */
     if (isFilledByRule(stage, f.key) || ctx.offListUnlocked) {
       return { ...f, options: f.key === 'fillerMetalType' ? getProcedureFillerMetalTypes() : getProcedureFillerMetalSizes() };
     }

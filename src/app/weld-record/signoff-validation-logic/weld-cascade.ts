@@ -1,12 +1,12 @@
 /* What else changes on a welding step when one of its values changes: GWP clears what it drove, and a
    WTN clears a filler choice it doesn't allow. Weld Process, PH/IP and NC actuals follow by
-   their Prepopulated from rules (field-fill.ts, applied after the change); a field prepopulated right
-   now is left alone here. */
+   their Prepopulated from rules (field-fill.ts, applied after the change); a field a rule copies a
+   value into right now (not EWACC's) is left alone here. */
 import { formInputFields } from '../signoff-forms-logic/form-fields';
 import { FormField } from '../catalogs/field-catalog';
 import { WorkflowStage } from '../model/workflow-types';
 import { SHOW_WELD_OVERRIDES } from '../signoff-forms-logic/weld-fields';
-import { isFilledByRule } from '../signoff-forms-logic/field-fill';
+import { isCopiedByRule } from '../signoff-forms-logic/field-fill';
 import {
   hasProcedure, getProcedureOverride, getFillerMetalTypeOptions, getFillerMetalSizeOptions,
 } from '../../future/weld-engineering/procedure-service/procedure-usage';
@@ -20,7 +20,7 @@ export function selectChangeCascade(stage: WorkflowStage, field: FormField, valu
   const changes: FieldChange[] = [{ field, value }];
   const setIfPresent = (key: string, val: string) => {
     const f = formInputFields(stage).find(ff => ff.key === key);
-    if (f && !isFilledByRule(stage, key)) changes.push({ field: f, value: val });
+    if (f && !isCopiedByRule(stage, key)) changes.push({ field: f, value: val });
   };
   let matchedProc = false;
   if (field.key === 'weldProcedure') {

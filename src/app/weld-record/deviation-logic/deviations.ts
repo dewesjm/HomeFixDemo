@@ -9,7 +9,7 @@ import { formInputFields } from '../signoff-forms-logic/form-fields';
 import { WorkflowStage } from '../model/workflow-types';
 import { DeviationItem } from '../model/deviation';
 import { ACTUAL_REQUIREMENT } from '../signoff-forms-logic/weld-fields';
-import { isFilledByRule } from '../signoff-forms-logic/field-fill';
+import { isCopiedByRule } from '../signoff-forms-logic/field-fill';
 import { labelFor } from '../signoff-forms-logic/stage-display';
 import { QualGroup, missingText, requirementText } from '../qualifications-logic/qual-requirements';
 import {
@@ -80,7 +80,7 @@ export function detectDeviations(stage: WorkflowStage, visibleKeys: ReadonlySet<
   for (const key of FILLER_KEYS) {
     const value = stage.inputs[key] ?? '';
     const f = formInputFields(stage).find(ff => ff.key === key);
-    if (!value || !f || !visibleKeys.has(key) || isFilledByRule(stage, key)) continue;
+    if (!value || !f || !visibleKeys.has(key) || isCopiedByRule(stage, key)) continue;
     const allowed = key === 'fillerMetalType' ? getFillerMetalTypeOptions(gwp, wtn) : getFillerMetalSizeOptions(gwp, wtn);
     if (allowed.some(o => o.value === value)) continue;
     const all = key === 'fillerMetalType' ? getProcedureFillerMetalTypes() : getProcedureFillerMetalSizes();

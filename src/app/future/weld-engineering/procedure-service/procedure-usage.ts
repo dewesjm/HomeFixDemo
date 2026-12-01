@@ -139,8 +139,8 @@ export function getRequiredQuals(gwp: string, wtn: string): ProcedureQualificati
 }
 
 /* Filler Metal Type/Size cascade: the options the GWP+WTN pair's procedure allows, empty when it
-   matches none. On the weld record the external-system mock (weld-record/weld-assignment-logic/
-   weld-assignment-mock.ts) picks one of these; a Foreman Override opens the full lists. */
+   matches none. On the weld record the EWACC mock (weld-record/ewacc-service/) picks from these; a
+   Foreman Override opens the full lists. */
 export function getFillerMetalTypeOptions(gwp: string, wtn: string): { label: string; value: string }[] {
   const p = getProcedure(gwp, wtn);
   return p ? getProcedureFillerMetalTypes().filter(o => list(p, 'fillerMetalTypes').includes(o.value)) : [];

@@ -44,7 +44,10 @@ export interface SignoffContext {
   engineeringOverrideAvailable: (stage: WorkflowStage) => boolean;
   engineeringOverride: (stage: WorkflowStage) => void;
   removeForemanOverride: (stage: WorkflowStage, index: number) => void;
-  assignedLocked: (stage: WorkflowStage, fieldKey: string) => boolean;
+  /* a value saved on an earlier visit to an engineering override step, locked until a reason is given again */
+  engineeringLocked: (stage: WorkflowStage, fieldKey: string) => boolean;
+  /* a Foreman Override has the step: EWACC's fields offer their full lists */
+  offListUnlocked: (stage: WorkflowStage) => boolean;
 
   // Actions
   stageInputBlur: (stage: WorkflowStage, field: FormField, value: string) => void;

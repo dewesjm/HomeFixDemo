@@ -104,7 +104,7 @@ export class JointPageComponent implements OnDestroy {
     }
   }
 
-  /* the external system's GWP/WTN/filler go on before the snapshot, so they aren't an unsaved edit */
+  /* EWACC's values go on before the snapshot, so they aren't an unsaved edit */
   private assignAndSnapshot(): LoadedJoint {
     if (this.job) this.weldAssignment.applyAll(this.job);
     return captureLoaded(this.wf!());
@@ -296,7 +296,8 @@ export class JointPageComponent implements OnDestroy {
         if (this.viewer.canEnterEngineeringValues()) ov.engineeringOverrideClick(s);
       },
       removeForemanOverride: (s, i) => ov.removeForemanOverride(s, i),
-      assignedLocked: (s, k) => ov.assignedLocked(s, k),
+      engineeringLocked: (s, k) => ov.engineeringLocked(s, k),
+      offListUnlocked: (s) => ov.offListUnlocked(s),
       stageInputBlur: (s, f, v) => edits.stageInputBlur(s, f, v),
       stageSelectChange: (s, f, v) => edits.stageSelectChange(s, f, v),
       blurSignoffField: (s, f, v) => edits.setSignoffInput(s, f, v),

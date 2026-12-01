@@ -1,5 +1,6 @@
-/* Admin > Services: try the calls made to Weld Record and see each response. The calls are
-   defined in joint-service/ and reference-data-service/. The rules/ folder lists them for the shared tester. */
+/* Admin > Services: try the calls made to Weld Record, and the call it makes to EWACC (marked
+   External), and see each response. The calls are defined in joint-service/, reference-data-service/
+   and ewacc-service/. The rules/ folder lists them for the shared tester. */
 import { Component, computed, inject } from '@angular/core';
 
 import { MakeupService } from '../../services/makeup.service';
@@ -15,6 +16,7 @@ import { JointSignoffService } from '../../joint-service/joint-signoff.service';
 import { referenceDataServiceOperations } from './rules/reference-data-service-operations';
 import { offlineServiceOperations } from './rules/offline-service-operations';
 import { OfflinePreparationService } from '../../offline-logic/offline-preparation.service';
+import { ewaccServiceOperations } from './rules/ewacc-service-operations';
 
 @Component({
   selector: 'app-admin-services',
@@ -25,7 +27,8 @@ import { OfflinePreparationService } from '../../offline-logic/offline-preparati
       <h2 class="section-title">Services</h2>
       <p class="text-sm mb-sm">
         Run Weld Record demo calls and see their inputs and responses. Use these examples as a
-        design reference for the production services.
+        design reference for the production services. External calls are ones Weld Record makes to
+        another system.
       </p>
       @if (operations().length) {
         <app-service-tester-panel [operations]="operations()" />
@@ -54,6 +57,7 @@ export class AdminServicesComponent {
     ...jointRecordOperations(this.edits, this.example),
     ...offlineServiceOperations(this.offline, this.example),
     ...referenceDataServiceOperations,
+    ...ewaccServiceOperations({ hull: this.example?.hull, drawing: this.example?.drawing, joint: this.example?.joint }),
   ];
 
   readonly operations = computed(() => {

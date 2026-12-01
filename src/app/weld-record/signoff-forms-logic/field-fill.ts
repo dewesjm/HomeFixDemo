@@ -1,5 +1,6 @@
 /* Fields prepopulated from another value (a field's "Prepopulated from" rules, Admin > Signoff Type
-   Forms; tried in order, the first that holds fills the field): Weld Process and PH/IP from the WTN, an actual set to NC by its requirement, Root's
+   Forms; tried in order, the first that holds fills the field): GWP, WTN and Filler Metal Type/Size
+   from EWACC, Weld Process and PH/IP from the WTN, an actual set to NC by its requirement, Root's
    filler from Fit's Consumable Insert while "Only Consumable Insert used as filler" is checked.
    Whether the field can then be typed into is its separate Disabled when rule (field-locks.ts). */
 import { formInputFields } from './form-fields';
@@ -12,25 +13,46 @@ import { fieldActivation } from './signoff-type-form-rules';
 import { effectiveFills } from './field-rules';
 import { getWtnFillValue } from '../../future/weld-engineering/procedure-service/procedure-usage';
 
-/* the field's first fill rule that holds right now on this step */
+/* the field's first fill rule that holds right now on this step. An EWACC rule holds only once EWACC
+   has answered for the step (stage.ewacc, set when the joint page opens). */
 export function activeFill(stage: WorkflowStage, key: string): FieldFill | undefined {
   if (!formInputFields(stage).some(f => f.key === key)) return undefined;
   const ctx = stepOnlyContext(stage);
-  return effectiveFills(fieldActivation(stage, key)).find(fill => evaluateCondition(fill.when, ctx));
+  return effectiveFills(fieldActivation(stage, key))
+    .find(fill => (fill.from !== 'ewacc' || !!stage.ewacc) && evaluateCondition(fill.when, ctx));
 }
 
-/* prepopulated right now, so the external system doesn't set it and a GWP change doesn't clear it */
+/* prepopulated right now */
 export function isFilledByRule(stage: WorkflowStage, key: string): boolean {
   return !!activeFill(stage, key);
+}
+
+/* prepopulated right now by a rule that copies a value, not EWACC's (whose values a person picks
+   among, or under a Foreman Override replaces): a GWP or WTN change leaves it alone (weld-cascade.ts),
+   and it's never off-list (deviations.ts) */
+export function isCopiedByRule(stage: WorkflowStage, key: string): boolean {
+  const fill = activeFill(stage, key);
+  return !!fill && fill.from !== 'ewacc';
 }
 
 function filledKeys(stage: WorkflowStage): string[] {
   return formInputFields(stage).map(f => f.key).filter(k => isFilledByRule(stage, k));
 }
 
-/* the value a fill brings in; undefined leaves the field alone (a step or field with nothing
-   recorded). The WTN always sets its values, blank when GWP+WTN matches no procedure. */
-function fillValue(fill: FieldFill, stage: WorkflowStage, stages: WorkflowStage[]): string | undefined {
+/* EWACC's value for field `key`: its one value, or with several the one already picked (blank until
+   then); blank when it sent none; undefined (leave the field alone) before EWACC has been asked */
+function ewaccValue(fill: FieldFill, stage: WorkflowStage, key: string): string | undefined {
+  if (!stage.ewacc) return undefined;
+  const values = stage.ewacc.values[fill.fieldKey] ?? [];
+  if (values.length === 1) return values[0];
+  const picked = stage.inputs[key] ?? '';
+  return values.includes(picked) ? picked : '';
+}
+
+/* the value a fill brings in to field `key`; undefined leaves the field alone (a step or field with
+   nothing recorded). The WTN always sets its values, blank when GWP+WTN matches no procedure. */
+function fillValue(fill: FieldFill, stage: WorkflowStage, stages: WorkflowStage[], key: string): string | undefined {
+  if (fill.from === 'ewacc') return ewaccValue(fill, stage, key);
   if (fill.from === 'wtn') return getWtnFillValue(stage.inputs['weldProcedure'] ?? '', stage.inputs['wtn'] ?? '', fill.fieldKey);
   if (fill.from === 'thisStep') return stage.inputs[fill.fieldKey] || undefined;
   const src = stages.find(s => s.id === fill.stepId);
@@ -45,9 +67,9 @@ function passValues(before: WorkflowStage, stage: WorkflowStage, stages: Workflo
   const values: Record<string, string> = {};
   for (const key of filledKeys(stage)) {
     const fill = activeFill(stage, key)!;
-    const value = fillValue(fill, stage, stages);
+    const value = fillValue(fill, stage, stages, key);
     const held = activeFill(before, key);
-    const unchanged = !isDisabledByOwnRule(stage, key) && !!held && JSON.stringify(held) === JSON.stringify(fill) && fillValue(held, before, stages) === value;
+    const unchanged = !isDisabledByOwnRule(stage, key) && !!held && JSON.stringify(held) === JSON.stringify(fill) && fillValue(held, before, stages, key) === value;
     if (!unchanged && value !== undefined && value !== (stage.inputs[key] ?? '')) values[key] = value;
   }
   return values;
@@ -75,7 +97,37 @@ export function fillChanges(before: WorkflowStage, after: WorkflowStage, stages:
   return { values, released };
 }
 
-/* the step with its fills applied, e.g. after the external system or an engineering override set its values */
+/* the step uses EWACC: one of its fields has a Prepopulated from EWACC rule (whether or not it holds now) */
+export function usesEwacc(stage: WorkflowStage): boolean {
+  return formInputFields(stage).some(f => effectiveFills(fieldActivation(stage, f.key)).some(fill => fill.from === 'ewacc'));
+}
+
+/* the field has a Prepopulated from EWACC rule, whether or not it holds now (typed by hand under an
+   engineering override) */
+export function hasEwaccRule(stage: WorkflowStage, key: string): boolean {
+  return effectiveFills(fieldActivation(stage, key)).some(fill => fill.from === 'ewacc');
+}
+
+/* the values EWACC sent for the field while its EWACC rule is the one filling it; the field's
+   droplist offers only these. undefined when no EWACC rule fills it or EWACC hasn't been asked. */
+export function ewaccChoices(stage: WorkflowStage, key: string): string[] | undefined {
+  const fill = activeFill(stage, key);
+  return fill?.from === 'ewacc' && stage.ewacc ? stage.ewacc.values[fill.fieldKey] ?? [] : undefined;
+}
+
+/* what EWACC's rules put in right now, over whatever the fields hold (e.g. a pick from the full
+   list under a Foreman Override) */
+export function ewaccInputs(stage: WorkflowStage): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const f of formInputFields(stage)) {
+    const fill = activeFill(stage, f.key);
+    const value = fill?.from === 'ewacc' ? ewaccValue(fill, stage, f.key) : undefined;
+    if (value !== undefined) out[f.key] = value;
+  }
+  return out;
+}
+
+/* the step with its fills applied, e.g. after EWACC or an engineering override set its values */
 export function withFills(before: WorkflowStage, after: WorkflowStage, stages: WorkflowStage[]): WorkflowStage {
   const { values } = fillChanges(before, after, stages);
   return Object.keys(values).length ? { ...after, inputs: { ...after.inputs, ...values } } : after;

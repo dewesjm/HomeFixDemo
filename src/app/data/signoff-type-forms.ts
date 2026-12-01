@@ -10,6 +10,7 @@ import type { JointType } from './jobs';
 import { ET_TYPE, WELD_BUILDUP_TYPE } from './signoff-types';
 import { FieldCondition } from '../weld-record/conditions-logic/form-conditions';
 import { type FieldFill } from '../weld-record/catalogs/field-catalog';
+import { ENGINEERING_OVERRIDE_KEY } from '../weld-record/signoff-forms-logic/stage-property-keys';
 import { FILLER_KEYS } from '../weld-record/signoff-forms-logic/weld-fields';
 
 /* One activated field within a step; absent conditions fall back to the catalog defaults */
@@ -126,6 +127,26 @@ function weldFields(beforeFiller: FieldActivation[] = [], atEnd: FieldActivation
 }
 const WELD_FIELDS = weldFields();
 
+/* Root's filler follows Fit's Consumable Insert, and can't be typed, while "Only Consumable Insert
+   used as filler" is checked (the checkbox is only on Root); otherwise Type/Size come from EWACC, as
+   on every welding Type (the catalog's rule, repeated here as the second rule) */
+const insertOnly: FieldCondition = { all: [{ source: 'field', key: 'consumableInsertOnly', equals: 'yes' }] };
+const engineeringOverrideOff: FieldCondition = { all: [{ source: 'stageProperty', key: ENGINEERING_OVERRIDE_KEY, equals: '' }] };
+const fromInsert = (insertKey: string, ewaccKey?: string): Partial<FieldActivation> => ({
+  fills: [
+    { stepId: 'fit', fieldKey: insertKey, when: insertOnly },
+    ...(ewaccKey ? [{ from: 'ewacc' as const, fieldKey: ewaccKey, when: engineeringOverrideOff }] : []),
+  ],
+  disabledIf: insertOnly,
+});
+const ROOT_FILLER: Record<string, Partial<FieldActivation>> = {
+  fillerMetalType: fromInsert('consumableInsertType', 'fillerMetalType'),
+  fillerMetalSize: fromInsert('consumableInsertSize', 'fillerMetalSize'),
+  fillerMetalMic: fromInsert('consumableInsertId'),
+};
+const ROOT_FIELDS = weldFields([{ key: 'consumableInsertOnly' }], [box('performed5x'), { key: 'performed5x', showIf: ndtRootInspection, width: 400 }])
+  .map(f => ROOT_FILLER[f.key] ? { ...f, ...ROOT_FILLER[f.key] } : f);
+
 const NDT_COMMON_FIELDS: FieldActivation[] = [
   { key: 'procedureUsed' },
   { key: 'hasProbationary' }, same('probationaryInspector'), same('oversightInspector'),
@@ -176,7 +197,7 @@ export const DEFAULT_TYPE_DEFINITIONS: TypeDefinition[] = ([
   weldType('deferred-tack', TACK_FIELDS),
   { typeId: 'fitup-insp', fields: FITUP_INSP_FIELDS, verifyAgainst: 'fabrication' },
   { typeId: 'fitup-release', fields: [COMMENTS] },
-  weldType('root', weldFields([{ key: 'consumableInsertOnly' }], [box('performed5x'), { key: 'performed5x', showIf: ndtRootInspection, width: 400 }])),
+  weldType('root', ROOT_FIELDS),
   ...NDT_TYPES,
   weldType('interim'),
   weldType('final-weld'),

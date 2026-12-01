@@ -43,6 +43,8 @@ export interface ServiceOperation {
   writes: boolean;
   /* the system's main calls: starred and listed first (importantFirst) */
   important?: boolean;
+  /* a call to another system that this system makes (e.g. Weld Record calling EWACC), not one it answers */
+  external?: boolean;
   params: OperationParam[];
   /* the named inputs as the call's arguments, in order */
   call(inputs: Record<string, unknown>): unknown[];

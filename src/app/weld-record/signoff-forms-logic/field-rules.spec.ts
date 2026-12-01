@@ -82,15 +82,16 @@ describe('field rules', () => {
   it('prepopulate rules: catalog default for the filler, stored only when they differ, empty when cleared', () => {
     const label = (id: string) => id === 'fit' ? 'Fit' : id;
     expect(fillRuleTexts({ key: 'fillerMetalType' }, label))
-      .toEqual(["Prepopulated from Fit's Consumable Insert Type when Only Consumable Insert used as filler is Yes"]);
-    expect(fillRuleTexts({ key: 'wtn' }, label)).toEqual(['Not prepopulated']);
+      .toEqual(["Prepopulated from EWACC's Filler Metal Type when Engineering override is off"]);
+    expect(fillRuleTexts({ key: 'weldProcedure' }, label)).toEqual(["Prepopulated from EWACC's GWP when Engineering override is off"]);
+    expect(fillRuleTexts({ key: 'fillerMetalMic' }, label)).toEqual(['Not prepopulated']);
     const def = defaultFills('fillerMetalType');
     expect(fillsToStore('fillerMetalType', def.map(f => ({ ...f })))).toBeUndefined();
     expect(fillsToStore('fillerMetalType', [])).toEqual([]);
     expect(effectiveFills({ key: 'fillerMetalType', fills: [] })).toEqual([]);
-    expect(fillsToStore('wtn', [])).toBeUndefined();
+    expect(fillsToStore('fillerMetalMic', [])).toBeUndefined();
     const always = { stepId: 'fit', fieldKey: 'deferTack', when: { all: [] } };
-    expect(fillsToStore('wtn', [always])).toEqual([always]);
+    expect(fillsToStore('fillerMetalMic', [always])).toEqual([always]);
     expect(fillRuleTexts({ key: 'wtn', fills: [always] }, label)).toEqual(["Always prepopulated from Fit's Defer Tack"]);
     const onOverride = { ...always, when: { all: [{ source: 'stageProperty' as const, key: 'engineeringEntry', equals: 'yes' }] } };
     expect(fillRuleTexts({ key: 'wtn', fills: [onOverride] }, label)).toEqual(["Prepopulated from Fit's Defer Tack when Engineering override is on"]);

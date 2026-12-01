@@ -1,7 +1,7 @@
 /* Admin → Signoff Type Forms: one definition per Type (Admin > Signoff Types), plus
    Excavation NDT's own (one shared by every round). A row expands to one line per field, its rules
    stacked as Conditions | Behaviors; editing picks any field from the catalog and sets when it shows,
-   when it's prepopulated (from a routing step, this step or the WTN; several rules are tried in
+   when it's prepopulated (from a routing step, this step, the WTN or EWACC; several rules are tried in
    order, the first that holds wins), when it's disabled, and when it's
    required (Never / Always / When). The dialog's Layout list sets each field's and heading's line
    number (which also places Inspection Results) and the fields' widths, and a definition with
@@ -56,9 +56,10 @@ import { fieldRuleLines } from '../../signoff-forms-logic/field-rule-lines';
 import type { FieldRuleLine } from '../../signoff-forms-logic/field-rule-lines';
 import type { RequiredMode } from '../../signoff-forms-logic/field-rules';
 import { WTN_FILL_FIELDS } from '../../../future/weld-engineering/procedure-service/procedure-usage';
+import { EWACC_FIELDS } from '../../ewacc-service/ewacc-service';
 import { WorkGroup, conditionToWork } from './rules/condition-work';
 import { StepFieldChoice } from './condition-group-editor.component';
-import { CondKind, OpenCondition, THIS_STEP, WTN, applyOpenCondition, copyActivation, fillChoices, fillSourceId, moveFillUp } from './rules/definition-edits';
+import { CondKind, EWACC, OpenCondition, THIS_STEP, WTN, applyOpenCondition, copyActivation, fillChoices, fillSourceId, moveFillUp } from './rules/definition-edits';
 import { FieldConditionEditorComponent } from './field-condition-editor.component';
 import { DefinitionLayoutListComponent } from './definition-layout-list.component';
 import { withNewField } from '../../signoff-forms-logic/definition-layout';
@@ -395,20 +396,21 @@ export class AdminSignoffTypeFormsComponent {
     });
   }
 
-  /* a source's fields: the WTN's values, this step's other fields, or the fields of every Type that step offers */
+  /* a source's fields: the WTN's values, what EWACC returns, this step's other fields, or the fields of every Type that step offers */
   private fillSourceFields(sourceId: string, e: EditState): { key: string; label: string }[] {
     if (sourceId === WTN) return WTN_FILL_FIELDS.map(f => ({ key: f.key, label: f.label }));
+    if (sourceId === EWACC) return EWACC_FIELDS.map(f => ({ key: f.key, label: f.label }));
     const acts = sourceId === THIS_STEP ? e.fieldActivations.filter(a => a.key !== e.condKey)
       : (signoffTypeOptions(this.jointType, sourceId) ?? []).flatMap(o => this.rows().find(r => r.typeId === o.value)?.fieldActivations ?? getActivationForStep({ jointType: this.jointType, typeId: o.value }).fields);
     const keys = [...new Set(definitionFields(acts).map(a => a.key))];
     return keys.map(key => ({ key, label: lookupCatalogField(key)?.label ?? key }));
   }
 
-  /* everything a field can be prepopulated from, as one list: this step, the WTN, then the routing steps */
+  /* everything a field can be prepopulated from, as one list: this step, the WTN, EWACC, then the routing steps */
   fillChoiceList = computed(() => {
     const e = this.editing();
     if (!e) return [];
-    const sources = [{ stepId: THIS_STEP, stepLabel: 'This signoff' }, { stepId: WTN, stepLabel: 'WTN' }, ...this.routingSteps]
+    const sources = [{ stepId: THIS_STEP, stepLabel: 'This signoff' }, { stepId: WTN, stepLabel: 'WTN' }, { stepId: EWACC, stepLabel: 'EWACC' }, ...this.routingSteps]
       .map(s => ({ ...s, fields: this.fillSourceFields(s.stepId, e) }));
     return fillChoices(sources, { stepId: e.fillStepId, key: e.fillFieldKey }, key => lookupCatalogField(key)?.label ?? key);
   });

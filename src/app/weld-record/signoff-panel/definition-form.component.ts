@@ -22,7 +22,7 @@ import { SignoffHistoryComponent } from './signoff-history.component';
 import { SignoffTypeComponent } from './signoff-type.component';
 import { StageDecisionComponent } from './stage-decision.component';
 import { VerifyGridComponent } from './verify-grid.component';
-import { ewaccNumber } from '../weld-assignment-logic/weld-assignment-mock';
+import { ewaccChoices } from '../signoff-forms-logic/field-fill';
 
 /* what a key on the form draws: a step field, a sign-off field (Comments is one), Weld Build-Up's
    Affected Item, Inspection Results, the verify grid's rows, the joint's Signoff History, Type, or the
@@ -49,8 +49,10 @@ type Cell = { kind: 'stage'; field: FormField } | { kind: 'signoff'; field: Form
             @if (part.kind === 'heading') {
               <div class="font-semibold text-sm -mb-1">{{ part.text }}</div>
             } @else {
-              @if (part.keys.includes('weldProcedure') && showsPrepopulatedNote()) {
-                <div class="text-sm italic -mb-1"><span class="font-semibold">Demo Only -</span> Prepopulated from eWACC #{{ ewacc() }}</div>
+              @if (prepopulatedNoteKey(); as noteKey) {
+                @if (part.keys.includes(noteKey)) {
+                  <div class="text-sm italic -mb-1"><span class="font-semibold">Demo Only -</span> Prepopulated from eWACC #{{ st.ewacc?.ewaccNumber }}</div>
+                }
               }
               <!-- fields on a line share its width, a field with a width up to that much; a checkbox
                    takes only what it needs, level with the boxes beside it -->
@@ -120,15 +122,13 @@ export class DefinitionFormComponent {
     return drawnFieldRule(this.stage(), buildConditionContext(this.stage(), this.ctx().job, wf.stages, wf.fabricationData), key);
   }
 
-  /* demo only: says where the welding step's GWP/WTN/filler came from while the external system's
-     values are in place (not on an engineering entry step, under a Foreman Override, or once signed) */
-  showsPrepopulatedNote(): boolean {
+  /* demo only: says where the step's values came from while a Prepopulated from EWACC rule fills a
+     field (not on an engineering override step, under a Foreman Override, or once signed). The note
+     goes above the line of the first such field; '' = no note. */
+  prepopulatedNoteKey(): string {
     const st = this.stage();
-    return !st.signed && !st.engineeringEntry && !!st.inputs['weldProcedure'] && this.ctx().assignedLocked(st, 'weldProcedure');
-  }
-
-  ewacc(): string {
-    return ewaccNumber(this.ctx().job, this.stage());
+    if (st.signed || !st.ewacc || this.ctx().offListUnlocked(st)) return '';
+    return getActivationForStep(st).fields.map(a => a.key).find(k => ewaccChoices(st, k) !== undefined) ?? '';
   }
 
   referencesDisabled(): boolean {

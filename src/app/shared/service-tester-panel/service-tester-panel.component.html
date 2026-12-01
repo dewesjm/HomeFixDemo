@@ -4,7 +4,7 @@
     <select class="select select-sm select-bordered" style="max-width: 24rem"
             [ngModel]="selected()?.name" (ngModelChange)="selectedName.set($event)">
       @for (op of listed(); track op.name) {
-        <option [value]="op.name">{{ op.important ? '★ ' : '' }}{{ op.name }} ({{ op.writes ? 'Write' : 'Read' }})</option>
+        <option [value]="op.name">{{ op.important ? '★ ' : '' }}{{ op.name }} ({{ op.writes ? 'Write' : 'Read' }}{{ op.external ? ', External' : '' }})</option>
       }
     </select>
   </label>
@@ -14,6 +14,7 @@
       @if (op.important) { <span class="text-warning" title="Main call" aria-label="Main call">★ </span> }
       <code class="text-sm">{{ op.signature }}</code>
       @if (op.writes) { <span class="badge badge-warning badge-sm" style="margin-left: 0.5rem">Changes data</span> }
+      @if (op.external) { <span class="badge badge-info badge-sm" style="margin-left: 0.5rem">External</span> }
       <p class="text-sm" style="margin-top: 0.25rem">{{ op.description }}</p>
     </div>
 

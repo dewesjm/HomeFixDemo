@@ -19,13 +19,14 @@ export interface OpenCondition {
   condKind: CondKind;
   condGroup: WorkGroup;
   fillIndex: number;
-  fillStepId: string;     /* a step id, THIS_STEP or WTN; '' = no source, the rule is removed */
+  fillStepId: string;     /* a step id, THIS_STEP, WTN or EWACC; '' = no source, the rule is removed */
   fillFieldKey: string;
 }
 
-/* the fill source picker's entries for this same step and the WTN, beside the other steps' ids */
+/* the fill source picker's entries for this same step, the WTN and EWACC, beside the other steps' ids */
 export const THIS_STEP = '@this-step';
 export const WTN = '@wtn';
+export const EWACC = '@ewacc';
 
 const copyCondition = (c?: FieldCondition): FieldCondition | undefined => c ? structuredClone(c) : undefined;
 const copyFill = (f: FieldFill): FieldFill => ({ ...f, when: copyCondition(f.when)! });
@@ -33,9 +34,10 @@ export const copyActivation = (f: FieldActivation): FieldActivation =>
   ({ ...f, showIf: copyCondition(f.showIf), disabledIf: copyCondition(f.disabledIf), requiredIf: copyCondition(f.requiredIf), fills: f.fills?.map(copyFill) });
 
 /* a fill's source as the picker's value, and back */
-export const fillSourceId = (f: FieldFill | undefined) => !f ? '' : f.from === 'wtn' ? WTN : f.from === 'thisStep' ? THIS_STEP : f.stepId;
+export const fillSourceId = (f: FieldFill | undefined) => !f ? '' : f.from === 'wtn' ? WTN : f.from === 'ewacc' ? EWACC : f.from === 'thisStep' ? THIS_STEP : f.stepId;
 function fillFromSource(sourceId: string, fieldKey: string, when: FieldCondition): FieldFill {
   if (sourceId === WTN) return { from: 'wtn', fieldKey, when };
+  if (sourceId === EWACC) return { from: 'ewacc', fieldKey, when };
   if (sourceId === THIS_STEP) return { from: 'thisStep', fieldKey, when };
   return { stepId: sourceId, fieldKey, when };
 }

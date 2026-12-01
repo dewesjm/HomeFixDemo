@@ -9,7 +9,6 @@ import { JobWorkflow, WorkflowStage } from '../model/workflow-types';
 import { DeviationItem } from '../model/deviation';
 import { ACTUAL_REQUIREMENT, ENGINEERING_ENTRY_KEYS } from '../signoff-forms-logic/weld-fields';
 import { displayValue } from '../signoff-forms-logic/stage-display';
-import { ASSIGNED_KEYS } from '../weld-assignment-logic/weld-assignment-rules';
 import { detectDeviations, isActualOutOfRange, BaseMetals } from '../deviation-logic/deviations';
 import { conditionRequirements, heldQuals } from '../qualifications-logic/qual-conditions';
 import { ConfirmService } from '../../shared/confirm.service';
@@ -48,7 +47,8 @@ export class JointOverridesService {
 
   /* ── Foreman Override ── */
 
-  /* a Foreman Override lets GWP (and so WTN) and Filler Metal Type/Size be picked from the full lists */
+  /* a Foreman Override lets the fields EWACC fills (GWP, WTN, Filler Metal Type/Size) be picked from
+     the full lists instead of EWACC's values */
   offListUnlocked(stage: WorkflowStage): boolean {
     return (this.reported()[stage.id] ?? []).length > 0;
   }
@@ -73,15 +73,8 @@ export class JointOverridesService {
   removeForemanOverride(stage: WorkflowStage, index: number) {
     this.reported.update(r => ({ ...r, [stage.id]: (r[stage.id] ?? []).filter((_, i) => i !== index) }));
     if (this.offListUnlocked(stage) || !this.src) return;
-    /* last override removed: back to the external system's values */
+    /* last override removed: back to EWACC's values */
     this.weldAssignment.apply(this.src.job, stage.id);
-  }
-
-  /* GWP, WTN and Filler Metal Type/Size come from the external system; only a Foreman Override,
-     or the system sending nothing (engineering override), opens them */
-  assignedLocked(stage: WorkflowStage, key: string): boolean {
-    if (stage.engineeringEntry) return this.engineeringLocked(stage, key);
-    return ASSIGNED_KEYS.has(key) && !this.offListUnlocked(stage);
   }
 
   fieldWarning(stage: WorkflowStage, key: string): string {
@@ -128,8 +121,8 @@ export class JointOverridesService {
   /* ── Engineering override ── */
 
   /* a value saved on an earlier visit is locked until a reason is given again */
-  private engineeringLocked(stage: WorkflowStage, key: string): boolean {
-    return ENGINEERING_ENTRY_KEYS.has(key) && !this.engineeringReason()[stage.id]
+  engineeringLocked(stage: WorkflowStage, key: string): boolean {
+    return !!stage.engineeringEntry && ENGINEERING_ENTRY_KEYS.has(key) && !this.engineeringReason()[stage.id]
       && !!this.src?.loaded.stages[stage.id]?.inputs[key];
   }
 

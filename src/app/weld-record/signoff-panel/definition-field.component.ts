@@ -38,12 +38,12 @@ export class DefinitionFieldComponent {
     return this.signoff() ? '' : this.ctx().fieldWarning(this.stage(), this.field().key);
   }
 
-  /* disabled by its rules, or set by the external system until an override opens it */
+  /* disabled by its rules, or an engineering override value saved on an earlier visit */
   disabled(): boolean {
     const st = this.stage(), f = this.field();
     if (this.signoff()) return !this.ctx().editable(st) || !!f.disabled;
     return !this.ctx().inputsEditable(st, this.ctx().selectedRouting()) || !!f.disabled
-      || isFieldLocked(st, f) || this.ctx().assignedLocked(st, f.key)
+      || isFieldLocked(st, f) || this.ctx().engineeringLocked(st, f.key)
       || (this.ctx().engineeringEntryOnly(st) && !ENGINEERING_ENTRY_KEYS.has(f.key));
   }
 

@@ -201,9 +201,9 @@ export function builtInShowCondition(key: string): string | undefined {
   return BUILT_IN_SHOW_CONDITION[key];
 }
 
-/* e.g. "Fit's Consumable Insert Type", "WTN's PH Min" */
+/* e.g. "Fit's Consumable Insert Type", "WTN's PH Min", "EWACC's GWP" */
 export function fillSourceText(fill: FieldFill, stepLabel: (stepId: string) => string): string {
-  const source = fill.from === 'wtn' ? 'WTN' : fill.from === 'thisStep' ? 'this signoff' : stepLabel(fill.stepId);
+  const source = fill.from === 'wtn' ? 'WTN' : fill.from === 'ewacc' ? 'EWACC' : fill.from === 'thisStep' ? 'this signoff' : stepLabel(fill.stepId);
   return `${source}'s ${labelOf(fill.fieldKey)}`;
 }
 

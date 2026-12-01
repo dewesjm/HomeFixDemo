@@ -66,9 +66,9 @@ type FieldType = 'text' | 'number' | 'select' | 'checkbox' | 'radio';
    and whether an engineering override has it), or its source changes while it holds, the field
    copies the source's value; it's blanked when `when` stops holding. Whether it can be typed into
    is its separate Disabled when rule. The source is another step's recorded value, a field on this
-   same step, or the WTN. */
+   same step, the WTN, or what EWACC sent for the step (ewacc-service/). */
 export type FieldFill = { fieldKey: string; when: FieldCondition }
-  & ({ from?: 'step'; stepId: string } | { from: 'thisStep' } | { from: 'wtn' });
+  & ({ from?: 'step'; stepId: string } | { from: 'thisStep' } | { from: 'wtn' } | { from: 'ewacc' });
 
 /* an input a signoff form can show */
 interface CatalogField {
@@ -255,14 +255,12 @@ const showIfHasProbationary: FieldCondition = { all: [{ source: 'field', key: 'h
 const showIfPartial: FieldCondition = { all: [{ source: 'field', key: 'partial', equals: 'yes' }] };
 const showIfTitanium: FieldCondition = { all: [{ source: 'jointDetail', key: 'material.titanium', equals: 'Yes' }] };
 const showIfUnsat: FieldCondition = { all: [{ source: 'field', key: 'result', equals: 'unsat' }] };
-/* Root's filler follows Fit's Consumable Insert while "Only Consumable Insert used as filler" is checked
-   (the checkbox is only on Root, so the rule never holds on other steps) */
-const insertOnly: FieldCondition = { all: [{ source: 'field', key: 'consumableInsertOnly', equals: 'yes' }] };
-const fillFromFit = (fieldKey: string): FieldFill => ({ stepId: 'fit', fieldKey, when: insertOnly });
-/* Weld Process and the PH/IP requirements come from the WTN, except under an engineering
-   override (no WTN on file, the values are typed) */
+/* Weld Process and the PH/IP requirements come from the WTN, and GWP, WTN and Filler Metal Type/Size
+   from EWACC, except under an engineering override (EWACC sent nothing, the values are typed). Root's
+   own rule for its filler (Fit's Consumable Insert) is on its definition (data/signoff-type-forms.ts). */
 const ENGINEERING_OVERRIDE_OFF: FieldCondition = { all: [{ source: 'stageProperty', key: ENGINEERING_OVERRIDE_KEY, equals: '' }] };
 const fillFromWtn = (fieldKey: string): FieldFill => ({ from: 'wtn', fieldKey, when: ENGINEERING_OVERRIDE_OFF });
+const fillFromEwacc = (fieldKey: string): FieldFill => ({ from: 'ewacc', fieldKey, when: ENGINEERING_OVERRIDE_OFF });
 /* an actual is NC while its requirement is NC */
 const ifNc = (requirement: string): FieldCondition => ({ all: [{ source: 'field', key: requirement, equals: 'NC' }] });
 const ncFrom = (requirement: string): FieldFill => ({ from: 'thisStep', fieldKey: requirement, when: ifNc(requirement) });
@@ -286,8 +284,8 @@ const BACKING_RING_OPTIONS = [
 
 const SIGNOFF_FORM_ROWS: SignoffFormRow[] = [
   /* ── Welding ── */
-  { key: 'weldProcedure', label: 'GWP', type: 'select', defaultRequired: true },
-  { key: 'wtn', label: 'WTN', type: 'select', defaultRequired: true },
+  { key: 'weldProcedure', label: 'GWP', type: 'select', defaultRequired: true, defaultFills: [fillFromEwacc('weldProcedure')] },
+  { key: 'wtn', label: 'WTN', type: 'select', defaultRequired: true, defaultFills: [fillFromEwacc('wtn')] },
   { key: 'weldProcess', label: 'Weld Process', type: 'select', defaultRequired: true, defaultFills: [fillFromWtn('weldProcess')],
     defaultDisabledIf: ENGINEERING_OVERRIDE_OFF,
     options: [{ label: 'SMAW', value: 'smaw' }, { label: 'GMAW', value: 'gmaw' },
@@ -312,11 +310,10 @@ const SIGNOFF_FORM_ROWS: SignoffFormRow[] = [
   { key: 'weldPosition', label: 'Weld Position', type: 'select', defaultRequired: true, defaultShowIf: showIfNuclear,
     get options() { return weldPositionOptions(true); } },
   { key: 'fillerMetalType', label: 'Filler Metal Type', type: 'select', defaultRequired: true,
-    defaultFills: [fillFromFit('consumableInsertType')], defaultDisabledIf: insertOnly },
+    defaultFills: [fillFromEwacc('fillerMetalType')] },
   { key: 'fillerMetalSize', label: 'Filler Metal Size', type: 'select', defaultRequired: true,
-    defaultFills: [fillFromFit('consumableInsertSize')], defaultDisabledIf: insertOnly },
-  { key: 'fillerMetalMic', label: 'Filler Metal MIC', type: 'text', defaultRequired: true,
-    defaultFills: [fillFromFit('consumableInsertId')], defaultDisabledIf: insertOnly },
+    defaultFills: [fillFromEwacc('fillerMetalSize')] },
+  { key: 'fillerMetalMic', label: 'Filler Metal MIC', type: 'text', defaultRequired: true },
   { key: 'consumableInsertOnly', label: 'Only Consumable Insert used as filler', type: 'checkbox' },
   /* The stored key is shared by the Root VT/5X question; wording follows NDT Root. */
   { key: 'performed5x', label: 'Did you perform the required Root inspection and was it successful?', type: 'select',
