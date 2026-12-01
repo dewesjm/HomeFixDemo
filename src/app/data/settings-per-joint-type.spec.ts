@@ -1,5 +1,5 @@
-/* The four per-joint-type settings tables: Structural has its own, starting from Pipe's rows for its steps plus
-   ET, and saving one joint type's table leaves the other's alone. */
+/* The four per-joint-type settings tables: Structural has its own, starting from Pipe's rows for its steps with
+   ET on the MT/PT routings, and saving one joint type's table leaves the other's alone. */
 import { loadRoutingSettings } from './routing-settings';
 import { getSignoffTypes, setSignoffTypes } from './signoff-types';
 import { getSignoffTypeRoutingRows, setSignoffTypeRoutingRows } from './signoff-type-routing';
@@ -20,16 +20,19 @@ describe('settings per joint type', () => {
     localStorage.clear();
   });
 
-  it("Structural starts from Pipe's rows for its steps, plus ET; Pipe keeps its starting rows", () => {
+  it("Structural starts from Pipe's rows for its steps, with ET/MT/PT; Pipe keeps its starting rows", () => {
     localStorage.clear();
-    const ids = loadRoutingSettings('structural').map(s => s.id);
-    expect(ids).toEqual(['fit', 'fitup-insp', 'root-weld', 'root-ndt-vt5x', 'root-ndt-mtpt', 'root-ndt-et', 'root-ndt-utrt',
-      'final-weld', 'final-ndt-vt5x', 'final-ndt-mtpt', 'final-ndt-et', 'final-ndt-utrt', 'review-o63', 'review-o04', 'sold',
+    const rows = loadRoutingSettings('structural');
+    expect(rows.map(s => s.id)).toEqual(['fit', 'fitup-insp', 'root-weld', 'root-ndt-vt5x', 'root-ndt-mtpt', 'root-ndt-utrt',
+      'final-weld', 'final-ndt-vt5x', 'final-ndt-mtpt', 'final-ndt-utrt', 'review-o63', 'review-o04', 'sold',
       'repair', 'excavation-ndt', 'engineering-hold']);
+    expect(rows.find(s => s.id === 'root-ndt-mtpt')?.label).toBe('Root NDT ET/MT/PT');
+    expect(loadRoutingSettings('pipe').find(s => s.id === 'root-ndt-mtpt')?.label).toBe('Root NDT MT/PT');
     const types = getSignoffTypes('structural').map(t => t.value);
     expect(types).toContain('et');
     for (const left of ['pre-fit', 'tack', 'deferred-tack', 'fitup-release', 'interim']) expect(types).not.toContain(left);
-    expect(getSignoffTypeRoutingRows('structural').find(r => r.stepId === 'final-ndt-et')?.types).toEqual([{ type: 'et' }]);
+    expect(getSignoffTypeRoutingRows('structural').find(r => r.stepId === 'final-ndt-mtpt')?.types.map(t => t.type)).toEqual(['mt', 'pt', 'et']);
+    expect(getSignoffTypeRoutingRows('pipe').find(r => r.stepId === 'final-ndt-mtpt')?.types.map(t => t.type)).toEqual(['mt', 'pt']);
     const forms = getStepFieldConfig('structural');
     expect(forms.find(d => d.typeId === 'fit')?.fields.some(f => f.key === 'deferTack')).toBeFalse();
     expect(forms.find(d => d.typeId === 'review-o63')?.fields.some(f => f.key === 'verifyPipeSize')).toBeFalse();
@@ -49,11 +52,11 @@ describe('settings per joint type', () => {
     expect(getStepFieldConfig('pipe').some(d => d.typeId === 'vt')).toBeTrue();
   });
 
-  it('a structural joint gets its routings from the Structural table: no NQC rows, ET when asked for', () => {
+  it('a structural joint gets its routings from the Structural table: no NQC rows', () => {
     localStorage.clear();
-    const structural = buildStages(testJob({ jointType: 'structural', etFinal: 'Yes' }));
+    const structural = buildStages(testJob({ jointType: 'structural', ndtFinal: 'MT' }));
     expect(structural.map(s => s.id)).toEqual(['fit', 'fitup-insp', 'root-weld', 'root-ndt-vt5x', 'final-weld', 'final-ndt-vt5x',
-      'final-ndt-et', 'review-o63', 'sold']);
+      'final-ndt-mtpt', 'review-o63', 'sold']);
     expect(structural.every(s => s.jointType === 'structural')).toBeTrue();
     expect(buildStages(testJob({ jointType: 'structural', nInd: '1' })).map(s => s.id)).toContain('fitup-insp');
     const pipe = buildStages(testJob());
@@ -61,10 +64,10 @@ describe('settings per joint type', () => {
     expect(pipe.every(s => s.jointType === 'pipe')).toBeTrue();
   });
 
-  it('every sample structural joint seeds a workflow, some with ET and some partway through', () => {
+  it('every sample structural joint seeds a workflow, some with ET/MT/PT and some partway through', () => {
     localStorage.clear();
     const flows = STRUCTURAL_JOINTS.map(j => seededWorkflow(j));
-    expect(flows.some(wf => wf.stages.some(s => s.id.endsWith('-ndt-et')))).toBeTrue();
+    expect(flows.some(wf => wf.stages.some(s => s.id.endsWith('-ndt-mtpt')))).toBeTrue();
     expect(flows.some(wf => wf.stages.some(s => s.signed))).toBeTrue();
     expect(flows.every(wf => wf.stages.every(s => !s.id.startsWith('nqc-')))).toBeTrue();
   });

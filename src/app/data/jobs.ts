@@ -53,7 +53,7 @@ export interface Job {
   ndtEach: string;
   ndtFinal: string;
   ut: string;
-  /* Structural only, blank on pipe joints: Yes adds that phase's ET routing */
+  /* Structural only, blank on pipe joints: shown and searchable, no routing rule reads them yet */
   etRoot: string;
   etFinal: string;
   /* additional data (show more) */

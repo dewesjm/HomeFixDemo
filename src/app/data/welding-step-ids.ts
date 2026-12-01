@@ -30,9 +30,9 @@ export const repairIdForExcavation = (excavationId: string) => `repair${roundSuf
 /* round number after the first, e.g. "Repair 2" */
 export const roundLabel = (label: string, id: string) => roundSuffix(id) ? `${label} ${roundSuffix(id).slice(1)}` : label;
 
-/* Structural's NDT routings per phase, in order: Pipe's three method pairs plus ET (its own routing,
-   after MT/PT). Structural has no Layer. */
-export const STRUCTURAL_PHASE_NDT_KINDS = ['vt5x', 'mtpt', 'et', 'utrt'] as const;
+/* Structural's NDT routings per phase, in order: Pipe's three method pairs, with ET as a third Type on
+   the MT/PT routing (named ET/MT/PT). Structural has no Layer. */
+export const STRUCTURAL_PHASE_NDT_KINDS = ['vt5x', 'mtpt', 'utrt'] as const;
 export const STRUCTURAL_PHASES = ['root', 'final'] as const;
 const structuralNdt = (phase: string) => STRUCTURAL_PHASE_NDT_KINDS.map(k => `${phase}-ndt-${k}`);
 

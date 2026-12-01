@@ -2,7 +2,7 @@
    default Type, when each Type is enabled, and the Type source and exceptions for Excavation NDT. The
    starting rows, load and save (localStorage). The rules that read them are in
    weld-record/signoff-forms-logic/signoff-type-routing-rules.ts. One table per joint type: Pipe
-   starts from the seed rows, Structural from Pipe's for its steps plus an ET row per phase. */
+   starts from the seed rows, Structural from Pipe's for its steps with ET added to each MT/PT row. */
 import { settingsKey } from './storage-keys';
 import type { JointType } from './jobs';
 import { TypeException } from '../weld-record/signoff-forms-logic/type-exceptions';
@@ -76,12 +76,12 @@ const SEED_ROWS: SignoffTypeRoutingRow[] = [
 let version = 0;
 export const signoffTypeRoutingVersion = () => version * 1000 + signoffTypesVersion();
 
-/* Structural: Pipe's rows for its steps, Repair and the regular Excavation NDT, with ET's row after
-   each phase's MT/PT (no default, like the other NDT rows) */
+/* Structural: Pipe's rows for its steps, Repair and the regular Excavation NDT, with Type ET added to
+   each phase's MT/PT (ET/MT/PT) routing after MT and PT, always enabled (no conditions yet) */
 const STRUCTURAL_SEED_ROWS = SEED_ROWS
   .filter(r => [...STRUCTURAL_STEP_IDS, REPAIR_TYPE_ROW, EXCAVATION_TYPE_ROW].includes(r.stepId))
-  .flatMap(r => STRUCTURAL_PHASES.some(p => r.stepId === `${p}-ndt-mtpt`)
-    ? [r, { stepId: r.stepId.replace('mtpt', 'et'), types: [{ type: ET_TYPE }] }] : [r]);
+  .map(r => STRUCTURAL_PHASES.some(p => r.stepId === `${p}-ndt-mtpt`)
+    ? { ...r, types: [...r.types, { type: ET_TYPE }] } : r);
 
 function seedRows(jointType: JointType): SignoffTypeRoutingRow[] {
   return jointType === 'pipe' ? SEED_ROWS : STRUCTURAL_SEED_ROWS;
