@@ -1,12 +1,13 @@
 /* A field's rules on a step as Condition | Behaviors lines, for the expanded step rows on
    Admin > Signoff Type Forms. Rules with the same condition share a line; a field with no
-   conditions reads "Always | Show"; a Required with its own error message quotes it. Never-required, never-disabled and not-prepopulated add no line. */
+   conditions reads "Always | Show"; a Required with its own error message quotes it; several
+   Prepopulated from rules say their order. Never-required, never-disabled and not-prepopulated add no line. */
 import { FieldActivation } from '../../data/signoff-type-forms';
 import { lookupCatalogField } from '../catalogs/field-catalog';
 import { FieldCondition, hasClauses } from '../conditions-logic/form-conditions';
 import {
-  builtInShowCondition, conditionText, effectiveShowIf, effectiveFill, effectiveDisabledIf, effectiveRequired,
-  effectiveRequiredIf, hasFixedRules, isAlwaysReadOnly, fillSourceText,
+  builtInShowCondition, conditionText, effectiveShowIf, effectiveFills, effectiveDisabledIf, effectiveRequired,
+  effectiveRequiredIf, hasFixedRules, isAlwaysReadOnly, fillSourceText, fillOrdinal,
 } from './field-rules';
 
 export interface FieldRuleLine {
@@ -34,8 +35,10 @@ export function fieldRuleLines(act: FieldActivation, stepLabel: (stepId: string)
     const required = FIXED_REQUIRED_BEHAVIOR[act.key];
     if (required) rules.push([ALWAYS, required]);
   } else {
-    const fill = isAlwaysReadOnly(act.key) ? undefined : effectiveFill(act);
-    if (fill) rules.push([whenText(fill.when), `Prepopulated from ${fillSourceText(fill, stepLabel)}`]);
+    /* several Prepopulated from rules say their place in the order (the first that holds wins) */
+    const fills = isAlwaysReadOnly(act.key) ? [] : effectiveFills(act);
+    fills.forEach((fill, i) => rules.push([whenText(fill.when),
+      `Prepopulated from ${fillSourceText(fill, stepLabel)}${fills.length > 1 ? ` (${fillOrdinal(i)} rule)` : ''}`]));
     if (lookupCatalogField(act.key)?.disabled) rules.push([ALWAYS, 'Disabled']);
     else {
       const disabled = effectiveDisabledIf(act);

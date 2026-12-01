@@ -1,8 +1,8 @@
-import { FillSource, OpenCondition, THIS_STEP, WTN, applyOpenCondition, fillChoiceId, fillChoices, fillSourceId } from './definition-edits';
+import { FillSource, OpenCondition, THIS_STEP, WTN, applyOpenCondition, fillChoiceId, fillChoices, fillSourceId, moveFillUp } from './definition-edits';
 import { conditionToWork } from './condition-work';
 
 const open = (o: Partial<OpenCondition>): OpenCondition =>
-  ({ condKey: null, condKind: 'show', condGroup: conditionToWork(undefined), fillStepId: '', fillFieldKey: '', ...o });
+  ({ condKey: null, condKind: 'show', condGroup: conditionToWork(undefined), fillIndex: 0, fillStepId: '', fillFieldKey: '', ...o });
 
 describe('applyOpenCondition', () => {
   const clause = { source: 'field' as const, key: 'wtn', equals: 'x' };
@@ -19,10 +19,21 @@ describe('applyOpenCondition', () => {
     expect(out[1].showIf).toEqual({ all: [clause] });
   });
 
-  it('a fill with no source field means not prepopulated', () => {
-    const out = applyOpenCondition([{ key: 'weldProcess', fill: { from: 'wtn', fieldKey: 'weldProcess', when: { all: [] } } }],
-      open({ condKey: 'weldProcess', condKind: 'fill', fillStepId: WTN }));
-    expect(out[0].fill?.fieldKey).not.toBe('weldProcess');
+  it('a fill with no source field removes that rule', () => {
+    const out = applyOpenCondition([{ key: 'wtn', fills: [{ from: 'wtn', fieldKey: 'weldProcess', when: { all: [] } }] }],
+      open({ condKey: 'wtn', condKind: 'fill', fillStepId: WTN }));
+    expect(out[0].fills).toBeUndefined();
+  });
+
+  it('adds a rule one past the last, replaces one in place, and moves one up', () => {
+    const wtn = { from: 'wtn' as const, fieldKey: 'phMin', when: { all: [] } };
+    const added = applyOpenCondition([{ key: 'wtn', fills: [wtn] }],
+      open({ condKey: 'wtn', condKind: 'fill', fillIndex: 1, fillStepId: 'fit', fillFieldKey: 'deferTack' }));
+    expect(added[0].fills?.map(f => f.fieldKey)).toEqual(['phMin', 'deferTack']);
+    const replaced = applyOpenCondition(added,
+      open({ condKey: 'wtn', condKind: 'fill', fillIndex: 0, fillStepId: THIS_STEP, fillFieldKey: 'weldColor' }));
+    expect(replaced[0].fills?.map(f => f.fieldKey)).toEqual(['weldColor', 'deferTack']);
+    expect(moveFillUp(replaced, 'wtn', 1)[0].fills?.map(f => f.fieldKey)).toEqual(['deferTack', 'weldColor']);
   });
 
   it('maps fill sources to the picker and back', () => {

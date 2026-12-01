@@ -1,6 +1,6 @@
 import { ConditionContext, FieldCondition, evaluateCondition } from '../conditions-logic/form-conditions';
 import { conditionText, effectiveShowIf, showIfToStore, showRuleText, disabledRuleText, effectiveRequired, disabledIfToStore, requiredToStore,
-  defaultFill, effectiveFill, fillToStore, fillRuleText, requiredRuleText, requiredIfToStore, effectiveRequiredIf,
+  defaultFills, effectiveFills, fillsToStore, fillRuleTexts, requiredRuleText, requiredIfToStore, effectiveRequiredIf,
   requiredMode, withRequiredMode, withRequiredMessage, standardRequiredMessage } from './field-rules';
 
 describe('field rules', () => {
@@ -13,10 +13,10 @@ describe('field rules', () => {
 
   it('describes the WTN and NC prepopulate and disabled rules, and required rules', () => {
     const label = (id: string) => id;
-    expect(fillRuleText({ key: 'weldProcess' }, label))
-      .toBe('Prepopulated from WTN\'s Weld Process when Engineering override is off');
-    expect(fillRuleText({ key: 'actualPhMin' }, label)).toBe('Prepopulated from this signoff\'s PH Min when PH Min is NC');
-    expect(fillRuleText({ key: 'actualPhMax' }, label)).toBe('Prepopulated from this signoff\'s PH Max when PH Max is NC');
+    expect(fillRuleTexts({ key: 'weldProcess' }, label))
+      .toEqual(['Prepopulated from WTN\'s Weld Process when Engineering override is off']);
+    expect(fillRuleTexts({ key: 'actualPhMin' }, label)).toEqual(['Prepopulated from this signoff\'s PH Min when PH Min is NC']);
+    expect(fillRuleTexts({ key: 'actualPhMax' }, label)).toEqual(['Prepopulated from this signoff\'s PH Max when PH Max is NC']);
     expect(disabledRuleText({ key: 'weldProcess' })).toBe('Disabled when Engineering override is off');
     expect(disabledRuleText({ key: 'actualPhMin' })).toBe('Disabled when PH Min is NC');
     expect(disabledRuleText({ key: 'wtn' })).toBe('Never disabled');
@@ -79,21 +79,29 @@ describe('field rules', () => {
     expect(standardRequiredMessage('oversightInspector', 'Oversight Inspector')).toBe('Oversight Inspector is required');
   });
 
-  it('prepopulate rule: catalog default for the filler, stored only when it differs, null when cleared', () => {
+  it('prepopulate rules: catalog default for the filler, stored only when they differ, empty when cleared', () => {
     const label = (id: string) => id === 'fit' ? 'Fit' : id;
-    expect(fillRuleText({ key: 'fillerMetalType' }, label))
-      .toBe('Prepopulated from Fit\'s Consumable Insert Type when Only Consumable Insert used as filler is Yes');
-    expect(fillRuleText({ key: 'wtn' }, label)).toBe('Not prepopulated');
-    const def = defaultFill('fillerMetalType');
-    expect(fillToStore('fillerMetalType', def && { ...def })).toBeUndefined();
-    expect(fillToStore('fillerMetalType', undefined)).toBeNull();
-    expect(effectiveFill({ key: 'fillerMetalType', fill: null })).toBeUndefined();
-    expect(fillToStore('wtn', undefined)).toBeUndefined();
+    expect(fillRuleTexts({ key: 'fillerMetalType' }, label))
+      .toEqual(["Prepopulated from Fit's Consumable Insert Type when Only Consumable Insert used as filler is Yes"]);
+    expect(fillRuleTexts({ key: 'wtn' }, label)).toEqual(['Not prepopulated']);
+    const def = defaultFills('fillerMetalType');
+    expect(fillsToStore('fillerMetalType', def.map(f => ({ ...f })))).toBeUndefined();
+    expect(fillsToStore('fillerMetalType', [])).toEqual([]);
+    expect(effectiveFills({ key: 'fillerMetalType', fills: [] })).toEqual([]);
+    expect(fillsToStore('wtn', [])).toBeUndefined();
     const always = { stepId: 'fit', fieldKey: 'deferTack', when: { all: [] } };
-    expect(fillToStore('wtn', always)).toEqual(always);
-    expect(fillRuleText({ key: 'wtn', fill: always }, label)).toBe('Always prepopulated from Fit\'s Defer Tack');
+    expect(fillsToStore('wtn', [always])).toEqual([always]);
+    expect(fillRuleTexts({ key: 'wtn', fills: [always] }, label)).toEqual(["Always prepopulated from Fit's Defer Tack"]);
     const onOverride = { ...always, when: { all: [{ source: 'stageProperty' as const, key: 'engineeringEntry', equals: 'yes' }] } };
-    expect(fillRuleText({ key: 'wtn', fill: onOverride }, label)).toBe('Prepopulated from Fit\'s Defer Tack when Engineering override is on');
+    expect(fillRuleTexts({ key: 'wtn', fills: [onOverride] }, label)).toEqual(["Prepopulated from Fit's Defer Tack when Engineering override is on"]);
+  });
+
+  it('several prepopulate rules are numbered in the order they are tried', () => {
+    const label = (id: string) => id === 'fit' ? 'Fit' : id;
+    const always = { stepId: 'fit', fieldKey: 'deferTack', when: { all: [] } };
+    const wtn = { from: 'wtn' as const, fieldKey: 'phMin', when: { all: [] } };
+    expect(fillRuleTexts({ key: 'wtn', fills: [always, wtn] }, label))
+      .toEqual(["1st: Always prepopulated from Fit's Defer Tack", "2nd: Always prepopulated from WTN's PH Min"]);
   });
 
   it('insert and ring fields show by a joint design rule, Weld Position only when N Ind. is 1', () => {

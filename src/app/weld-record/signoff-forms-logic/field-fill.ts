@@ -1,5 +1,5 @@
-/* Fields prepopulated from another value (a field's "Prepopulated from" rule, Admin > Signoff Type
-   Forms): Weld Process and PH/IP from the WTN, an actual set to NC by its requirement, Root's
+/* Fields prepopulated from another value (a field's "Prepopulated from" rules, Admin > Signoff Type
+   Forms; tried in order, the first that holds fills the field): Weld Process and PH/IP from the WTN, an actual set to NC by its requirement, Root's
    filler from Fit's Consumable Insert while "Only Consumable Insert used as filler" is checked.
    Whether the field can then be typed into is its separate Disabled when rule (field-locks.ts). */
 import { formInputFields } from './form-fields';
@@ -9,14 +9,14 @@ import { evaluateCondition } from '../conditions-logic/form-conditions';
 import { stepOnlyContext } from './condition-context';
 import { isDisabledByOwnRule } from './field-locks';
 import { fieldActivation } from './signoff-type-form-rules';
-import { effectiveFill } from './field-rules';
+import { effectiveFills } from './field-rules';
 import { getWtnFillValue } from '../../future/weld-engineering/procedure-service/procedure-usage';
 
-/* the field's fill rule when it holds right now on this step */
-function activeFill(stage: WorkflowStage, key: string): FieldFill | undefined {
+/* the field's first fill rule that holds right now on this step */
+export function activeFill(stage: WorkflowStage, key: string): FieldFill | undefined {
   if (!formInputFields(stage).some(f => f.key === key)) return undefined;
-  const fill = effectiveFill(fieldActivation(stage, key));
-  return fill && evaluateCondition(fill.when, stepOnlyContext(stage)) ? fill : undefined;
+  const ctx = stepOnlyContext(stage);
+  return effectiveFills(fieldActivation(stage, key)).find(fill => evaluateCondition(fill.when, ctx));
 }
 
 /* prepopulated right now, so the external system doesn't set it and a GWP change doesn't clear it */

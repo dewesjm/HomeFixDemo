@@ -74,7 +74,7 @@ export function getActivationForStep(step: StepRef): TypeDefinition {
   const fields = definition.fields.filter(f => f.key !== 'idAccessible');
   const at = Math.max(0, fields.findIndex(f => f.key === TYPE_KEY));
   const line = fields[at]?.line ?? 1;
-  fields.splice(at, 0, { key: 'idAccessible', required: true, showIf: { all: [] }, fill: null, line });
+  fields.splice(at, 0, { key: 'idAccessible', required: true, showIf: { all: [] }, fills: [], line });
   return { ...definition, fields: fields.map((f, i) => i > at && f.line !== undefined && f.line >= line ? { ...f, line: f.line + 1 } : f) };
 }
 

@@ -136,8 +136,9 @@
               @if (isAnyCondOpen(f.key)) {
                 <app-field-condition-editor [kind]="e.condKind" [group]="e.condGroup" [stepFields]="condStepFields()"
                                             [fillStepId]="e.fillStepId" [fillFieldKey]="e.fillFieldKey"
-                                            [fillChoices]="fillChoiceList()"
-                                            (groupChange)="setCondGroup($event)" (fillSourceChange)="setFillSource($event)" />
+                                            [fillChoices]="fillChoiceList()" [fillIndex]="e.fillIndex" [fillCount]="fillCount(f.key)"
+                                            (groupChange)="setCondGroup($event)" (fillSourceChange)="setFillSource($event)"
+                                            (moveUp)="moveFillUp()" />
               }
             </div>
           } @empty {
@@ -191,8 +192,15 @@
     } @else {
       <ng-container *ngTemplateOutlet="condButton; context: { key, kind: 'show', text: condLabel(key) }"></ng-container>
     }
+    <!-- one button per Prepopulated from rule, in the order they're tried; "Not prepopulated" and
+         "Add another" open a new rule -->
     @if (canFill(key)) {
-      <ng-container *ngTemplateOutlet="condButton; context: { key, kind: 'fill', text: fillLabel(key) }"></ng-container>
+      @for (text of fillLabels(key); track $index) {
+        <ng-container *ngTemplateOutlet="condButton; context: { key, kind: 'fill', text, index: $index }"></ng-container>
+      }
+      @if (fillCount(key)) {
+        <ng-container *ngTemplateOutlet="condButton; context: { key, kind: 'fill', text: 'Add another Prepopulated from rule', index: fillCount(key) }"></ng-container>
+      }
     }
     @if (!isFixed(key)) {
       @if (isReadOnly(key)) {
@@ -238,12 +246,13 @@
   </div>
 </ng-template>
 
-<!-- a rule that opens its condition editor; bordered unless it sits inside Required's box -->
-<ng-template #condButton let-key="key" let-kind="kind" let-text="text" let-inBox="inBox">
+<!-- a rule that opens its condition editor; bordered unless it sits inside Required's box; `index`
+     says which Prepopulated from rule -->
+<ng-template #condButton let-key="key" let-kind="kind" let-text="text" let-inBox="inBox" let-index="index">
   <button type="button" class="btn btn-ghost btn-xs gap-1 h-auto min-h-6 py-1 justify-end text-right"
           [class]="inBox ? '' : '!border-base-300 rounded-box'"
-          (click)="toggleCondEditor(key, kind)">
-    @if (isCondOpen(key, kind)) {
+          (click)="toggleCondEditor(key, kind, index ?? 0)">
+    @if (isCondOpen(key, kind, index ?? 0)) {
       <svg lucideChevronDown class="size-3 shrink-0"></svg>
     } @else {
       <svg lucideChevronRight class="size-3 shrink-0"></svg>

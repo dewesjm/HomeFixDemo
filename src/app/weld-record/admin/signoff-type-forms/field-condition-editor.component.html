@@ -1,8 +1,12 @@
 <div class="ml-5 mb-2 bg-base-200 rounded-box p-2 text-sm">
   @if (kind() === 'fill') {
-    <div class="text-xs font-semibold mb-1">Prepopulated from (Nothing = not prepopulated)</div>
+    <div class="text-xs font-semibold mb-1">Prepopulated from (Nothing = remove this rule)</div>
+    <div class="text-xs mb-1">Rules are tried in order; the first that holds fills the field.</div>
     <div class="flex flex-wrap items-center gap-1 mb-2">
       <app-choice-select name="Prepopulated from" [choices]="fillChoices()" [value]="selectedChoiceId()" (picked)="pick($event)" />
+      @if (fillIndex() > 0 && fillIndex() < fillCount()) {
+        <button type="button" class="btn btn-xs" (click)="moveUp.emit()">Move up</button>
+      }
     </div>
     <div class="text-xs font-semibold mb-1">when this form's fields match (no clauses = always)</div>
   } @else {

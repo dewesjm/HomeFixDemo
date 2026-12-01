@@ -40,13 +40,14 @@ export function effectiveDisabledIf(act: FieldActivation): FieldCondition | unde
   return hasClauses(cond) ? cond : undefined;
 }
 
-export function defaultFill(key: string): FieldFill | undefined {
-  return lookupCatalogField(key)?.defaultFill;
+export function defaultFills(key: string): FieldFill[] {
+  return lookupCatalogField(key)?.defaultFills ?? [];
 }
 
-/* A null fill is an explicit "not prepopulated", overriding a catalog default */
-export function effectiveFill(act: FieldActivation): FieldFill | undefined {
-  return act.fill === null ? undefined : act.fill ?? defaultFill(act.key);
+/* the field's Prepopulated from rules in the order they're tried (the first that holds fills it);
+   an empty list is an explicit "not prepopulated", overriding a catalog default */
+export function effectiveFills(act: FieldActivation): FieldFill[] {
+  return act.fills ?? defaultFills(act.key);
 }
 
 export function effectiveRequired(act: FieldActivation): boolean {
@@ -89,11 +90,11 @@ export function requiredIfToStore(key: string, cond: FieldCondition): FieldCondi
   return conditionToStore(defaultRequiredIf(key), cond);
 }
 
-/* the fill to store: none when it matches the default, null when cleared over a default */
-export function fillToStore(key: string, fill: FieldFill | undefined): FieldFill | null | undefined {
-  const def = defaultFill(key);
-  if (JSON.stringify(fill) === JSON.stringify(def)) return undefined;
-  return fill ?? (def ? null : undefined);
+/* the rules to store: none when they match the default, an empty list when cleared over a default */
+export function fillsToStore(key: string, fills: FieldFill[]): FieldFill[] | undefined {
+  const def = defaultFills(key);
+  if (JSON.stringify(fills) === JSON.stringify(def)) return undefined;
+  return fills;
 }
 
 /* the required flag to store: none when it matches the catalog default */
@@ -206,14 +207,25 @@ export function fillSourceText(fill: FieldFill, stepLabel: (stepId: string) => s
   return `${source}'s ${labelOf(fill.fieldKey)}`;
 }
 
-/* e.g. "Prepopulated from Fit's Consumable Insert Type when Only Consumable Insert used as filler
-   is Yes", "Prepopulated from WTN's PH Min when Engineering override is off"; "Not
-   prepopulated" when it never is */
-export function fillRuleText(act: FieldActivation, stepLabel: (stepId: string) => string): string {
-  const fill = effectiveFill(act);
-  if (!fill) return 'Not prepopulated';
+/* "1st", "2nd", ... : a rule's place in the order, shown when a field has more than one */
+export function fillOrdinal(index: number): string {
+  const n = index + 1;
+  return n === 1 ? '1st' : n === 2 ? '2nd' : n === 3 ? '3rd' : `${n}th`;
+}
+
+/* one rule, e.g. "Prepopulated from Fit's Consumable Insert Type when Only Consumable Insert used as
+   filler is Yes", "Always prepopulated from WTN's PH Min"; with `index` of several, "1st: ..." */
+export function oneFillText(fill: FieldFill, stepLabel: (stepId: string) => string, index?: number): string {
   const from = fillSourceText(fill, stepLabel);
-  return hasClauses(fill.when) ? `Prepopulated from ${from} when ${conditionText(fill.when)}` : `Always prepopulated from ${from}`;
+  const text = hasClauses(fill.when) ? `Prepopulated from ${from} when ${conditionText(fill.when)}` : `Always prepopulated from ${from}`;
+  return index === undefined ? text : `${fillOrdinal(index)}: ${text}`;
+}
+
+/* each rule's text in order (numbered when there are several), or "Not prepopulated" */
+export function fillRuleTexts(act: FieldActivation, stepLabel: (stepId: string) => string): string[] {
+  const fills = effectiveFills(act);
+  if (!fills.length) return ['Not prepopulated'];
+  return fills.map((f, i) => oneFillText(f, stepLabel, fills.length > 1 ? i : undefined));
 }
 
 /* e.g. "Required when either part requires material traceability", "Always required", "Never required" */

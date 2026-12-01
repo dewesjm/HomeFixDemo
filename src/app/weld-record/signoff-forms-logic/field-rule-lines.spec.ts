@@ -24,7 +24,7 @@ describe('field rule lines', () => {
   });
 
   it('follows the step\'s own settings over the catalog', () => {
-    expect(fieldRuleLines({ key: 'actualPhMin', required: false, disabledIf: { all: [] }, fill: null }, label))
+    expect(fieldRuleLines({ key: 'actualPhMin', required: false, disabledIf: { all: [] }, fills: [] }, label))
       .toEqual([{ condition: 'Always', behaviors: ['Show'] }]);
   });
 

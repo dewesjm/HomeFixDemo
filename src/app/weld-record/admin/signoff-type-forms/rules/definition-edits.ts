@@ -1,8 +1,9 @@
 /* Admin > Signoff Type Forms's edits to a definition's field list that aren't layout: the
    condition editor's working copy written back to the field it's open on (Show when, Disabled when,
-   Required when, Prepopulated from), and the fill source picker's values. */
+   Required when, one of its Prepopulated from rules), the fill source picker's values, and moving a
+   Prepopulated from rule up the order. */
 import { FieldActivation } from '../../../../data/signoff-type-forms';
-import { disabledIfToStore, fillToStore, requiredIfToStore, showIfToStore } from '../../../signoff-forms-logic/field-rules';
+import { disabledIfToStore, effectiveFills, fillsToStore, requiredIfToStore, showIfToStore } from '../../../signoff-forms-logic/field-rules';
 import type { FieldCondition } from '../../../conditions-logic/form-conditions';
 import type { FieldFill } from '../../../catalogs/field-catalog';
 import { WorkGroup, workToCondition } from './condition-work';
@@ -11,12 +12,14 @@ import type { Choice } from '../choice-select.component';
 /* which of a field's conditions the editor is changing */
 export type CondKind = 'show' | 'disabled' | 'fill' | 'required';
 
-/* the condition editor open on one field: its working copy, and for Prepopulated from its source */
+/* the condition editor open on one field: its working copy, and for Prepopulated from which rule
+   (its place in the order; one past the last = a new rule) and its source */
 export interface OpenCondition {
   condKey: string | null;
   condKind: CondKind;
   condGroup: WorkGroup;
-  fillStepId: string;     /* a step id, THIS_STEP or WTN; '' = not prepopulated */
+  fillIndex: number;
+  fillStepId: string;     /* a step id, THIS_STEP or WTN; '' = no source, the rule is removed */
   fillFieldKey: string;
 }
 
@@ -25,9 +28,9 @@ export const THIS_STEP = '@this-step';
 export const WTN = '@wtn';
 
 const copyCondition = (c?: FieldCondition): FieldCondition | undefined => c ? structuredClone(c) : undefined;
-const copyFill = (f: FieldFill | null | undefined) => f ? { ...f, when: copyCondition(f.when)! } : f;
+const copyFill = (f: FieldFill): FieldFill => ({ ...f, when: copyCondition(f.when)! });
 export const copyActivation = (f: FieldActivation): FieldActivation =>
-  ({ ...f, showIf: copyCondition(f.showIf), disabledIf: copyCondition(f.disabledIf), requiredIf: copyCondition(f.requiredIf), fill: copyFill(f.fill) });
+  ({ ...f, showIf: copyCondition(f.showIf), disabledIf: copyCondition(f.disabledIf), requiredIf: copyCondition(f.requiredIf), fills: f.fills?.map(copyFill) });
 
 /* a fill's source as the picker's value, and back */
 export const fillSourceId = (f: FieldFill | undefined) => !f ? '' : f.from === 'wtn' ? WTN : f.from === 'thisStep' ? THIS_STEP : f.stepId;
@@ -61,19 +64,29 @@ export function fillChoices(sources: FillSource[], selected: { stepId: string; k
   return [entry(selected.stepId, selected.key, `${source}: ${fieldLabel(selected.key)}`), ...choices];
 }
 
+/* the field with its Prepopulated from rules replaced; rules the same as the catalog default are left off */
+function withFills(a: FieldActivation, fills: FieldFill[]): FieldActivation {
+  const stored = fillsToStore(a.key, fills);
+  const { fills: _old, ...rest } = a;
+  return stored === undefined ? rest : { ...rest, fills: stored };
+}
+
 /* the fields with the open editor's condition written to its field; a condition the same as the
-   catalog default is left off, and a fill with no source or field = not prepopulated */
+   catalog default is left off. A Prepopulated from rule with no source or field is removed (a new
+   one isn't added). */
 export function applyOpenCondition(acts: FieldActivation[], o: OpenCondition): FieldActivation[] {
   const key = o.condKey;
   if (!key) return acts;
   const cond = workToCondition(o.condGroup);
   if (o.condKind === 'fill') {
     const fill = o.fillStepId && o.fillFieldKey ? fillFromSource(o.fillStepId, o.fillFieldKey, cond) : undefined;
-    const stored = fillToStore(key, fill);
     return acts.map(a => {
       if (a.key !== key) return a;
-      const { fill: _old, ...rest } = a;
-      return stored === undefined ? rest : { ...rest, fill: stored };
+      const fills = [...effectiveFills(a)];
+      const at = Math.min(o.fillIndex, fills.length);
+      if (fill) fills[at] = fill;
+      else fills.splice(at, 1);
+      return withFills(a, fills);
     });
   }
   const prop = o.condKind === 'show' ? 'showIf' : o.condKind === 'disabled' ? 'disabledIf' : 'requiredIf';
@@ -83,5 +96,15 @@ export function applyOpenCondition(acts: FieldActivation[], o: OpenCondition): F
     if (a.key !== key) return a;
     const { [prop]: _old, ...rest } = a;
     return condition ? { ...rest, [prop]: condition } : rest;
+  });
+}
+
+/* the field's Prepopulated from rule at `index` swapped with the one before it */
+export function moveFillUp(acts: FieldActivation[], key: string, index: number): FieldActivation[] {
+  return acts.map(a => {
+    const fills = [...effectiveFills(a)];
+    if (a.key !== key || index < 1 || index >= fills.length) return a;
+    [fills[index - 1], fills[index]] = [fills[index], fills[index - 1]];
+    return withFills(a, fills);
   });
 }

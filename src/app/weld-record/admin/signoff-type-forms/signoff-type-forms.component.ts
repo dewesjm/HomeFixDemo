@@ -1,7 +1,8 @@
 /* Admin → Signoff Type Forms: one definition per Type (Admin > Signoff Types), plus
    Excavation NDT's own (one shared by every round). A row expands to one line per field, its rules
    stacked as Conditions | Behaviors; editing picks any field from the catalog and sets when it shows,
-   when it's prepopulated (from a routing step, this step or the WTN), when it's disabled, and when it's
+   when it's prepopulated (from a routing step, this step or the WTN; several rules are tried in
+   order, the first that holds wins), when it's disabled, and when it's
    required (Never / Always / When). The dialog's Layout list sets each field's and heading's line
    number (which also places Inspection Results) and the fields' widths, and a definition with
    verify-grid rows says what they're checked against. Conditions are AND/OR groups
@@ -44,9 +45,8 @@ import {
   disabledRuleText,
   hasBuiltInShowRule,
   hasFixedRules,
-  defaultFill,
-  effectiveFill,
-  fillRuleText,
+  effectiveFills,
+  fillRuleTexts,
 } from '../../signoff-forms-logic/field-rules';
 import { signoffTypeOptions } from '../../signoff-forms-logic/signoff-type-routing-rules';
 import { getSignoffTypes } from '../../../data/signoff-types';
@@ -58,7 +58,7 @@ import type { RequiredMode } from '../../signoff-forms-logic/field-rules';
 import { WTN_FILL_FIELDS } from '../../../future/weld-engineering/procedure-service/procedure-usage';
 import { WorkGroup, conditionToWork } from './rules/condition-work';
 import { StepFieldChoice } from './condition-group-editor.component';
-import { CondKind, OpenCondition, THIS_STEP, WTN, applyOpenCondition, copyActivation, fillChoices, fillSourceId } from './rules/definition-edits';
+import { CondKind, OpenCondition, THIS_STEP, WTN, applyOpenCondition, copyActivation, fillChoices, fillSourceId, moveFillUp } from './rules/definition-edits';
 import { FieldConditionEditorComponent } from './field-condition-editor.component';
 import { DefinitionLayoutListComponent } from './definition-layout-list.component';
 import { withNewField } from '../../signoff-forms-logic/definition-layout';
@@ -193,7 +193,7 @@ export class AdminSignoffTypeFormsComponent {
     this.fieldSearch.set('');
     this.editing.set({
       uid: null, typeId: '', typeLabel: '', fieldActivations: [], condKey: null, condKind: 'show', condGroup: conditionToWork(undefined),
-      fillStepId: '', fillFieldKey: '',
+      fillIndex: 0, fillStepId: '', fillFieldKey: '',
     });
   }
 
@@ -208,6 +208,7 @@ export class AdminSignoffTypeFormsComponent {
       condKey: null,
       condKind: 'show',
       condGroup: conditionToWork(undefined),
+      fillIndex: 0,
       fillStepId: '',
       fillFieldKey: '',
     });
@@ -376,8 +377,22 @@ export class AdminSignoffTypeFormsComponent {
     return !hasFixedRules(key) && !isAlwaysReadOnly(key) && !drawnByOwnForm({ jointType: this.jointType, typeId: this.editing()?.typeId ?? '' }, key);
   }
 
-  fillLabel(key: string): string {
-    return fillRuleText(this.activation(key), id => this.stepLabel(id));
+  /* each Prepopulated from rule's text in order, or "Not prepopulated" (which opens a new rule) */
+  fillLabels(key: string): string[] {
+    return fillRuleTexts(this.activation(key), id => this.stepLabel(id));
+  }
+
+  fillCount(key: string): number {
+    return effectiveFills(this.activation(key)).length;
+  }
+
+  /* the open Prepopulated from rule moves one place earlier in the order, and stays open */
+  moveFillUp() {
+    this.editing.update(e => {
+      if (!e?.condKey || e.condKind !== 'fill' || e.fillIndex < 1) return e;
+      const applied = applyOpenCondition(e.fieldActivations, e);
+      return { ...e, fieldActivations: moveFillUp(applied, e.condKey, e.fillIndex), fillIndex: e.fillIndex - 1 };
+    });
   }
 
   /* a source's fields: the WTN's values, this step's other fields, or the fields of every Type that step offers */
@@ -418,27 +433,30 @@ export class AdminSignoffTypeFormsComponent {
     });
   }
 
-  isCondOpen(key: string, kind: CondKind = 'show'): boolean {
+  /* `index`: which Prepopulated from rule */
+  isCondOpen(key: string, kind: CondKind = 'show', index = 0): boolean {
     const e = this.editing();
-    return !!e && e.condKey === key && e.condKind === kind;
+    return !!e && e.condKey === key && e.condKind === kind && (kind !== 'fill' || e.fillIndex === index);
   }
 
   isAnyCondOpen(key: string): boolean {
     return this.editing()?.condKey === key;
   }
 
-  toggleCondEditor(key: string, kind: CondKind = 'show') {
+  /* `index`: which Prepopulated from rule; one past the last opens a new one */
+  toggleCondEditor(key: string, kind: CondKind = 'show', index = 0) {
+    const open = this.isCondOpen(key, kind, index);
     this.editing.update(e => {
       if (!e) return e;
       /* closing, or opening another: apply the open editor's clauses first */
       const fieldActivations = applyOpenCondition(e.fieldActivations, e);
-      if (e.condKey === key && e.condKind === kind) return { ...e, fieldActivations, condKey: null };
-      const act = fieldActivations.find(a => a.key === key);
-      const fill = act ? effectiveFill(act) : defaultFill(key);
+      if (open) return { ...e, fieldActivations, condKey: null };
+      const act = fieldActivations.find(a => a.key === key) ?? { key };
+      const fill = kind === 'fill' ? effectiveFills(act)[index] : undefined;
       const current = kind === 'show' ? (act?.showIf ?? defaultShowIf(key))
         : kind === 'disabled' ? (act?.disabledIf ?? defaultDisabledIf(key))
         : kind === 'required' ? (act?.requiredIf ?? defaultRequiredIf(key)) : fill?.when;
-      return { ...e, fieldActivations, condKey: key, condKind: kind, condGroup: conditionToWork(current), fillStepId: fillSourceId(fill), fillFieldKey: fill?.fieldKey ?? '' };
+      return { ...e, fieldActivations, condKey: key, condKind: kind, condGroup: conditionToWork(current), fillIndex: index, fillStepId: fillSourceId(fill), fillFieldKey: fill?.fieldKey ?? '' };
     });
   }
 

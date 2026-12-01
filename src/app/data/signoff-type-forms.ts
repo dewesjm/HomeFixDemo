@@ -17,8 +17,9 @@ export interface FieldActivation {
   key: string;
   showIf?: FieldCondition;
   disabledIf?: FieldCondition;
-  /* Prepopulated from; null = not prepopulated, overriding a catalog default */
-  fill?: FieldFill | null;
+  /* Prepopulated from rules, tried in order (the first that holds fills the field); an empty list =
+     not prepopulated, overriding a catalog default */
+  fills?: FieldFill[];
   required?: boolean;
   /* required only while this holds; an empty condition = always, overriding a catalog default */
   requiredIf?: FieldCondition;

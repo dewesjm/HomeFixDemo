@@ -83,7 +83,8 @@ interface CatalogField {
   defaultShowIf?: FieldCondition;
   /* conditionally disabled (e.g. Actual PH Min when PH Min is NC) */
   defaultDisabledIf?: FieldCondition;
-  defaultFill?: FieldFill;
+  /* Prepopulated from rules, tried in order */
+  defaultFills?: FieldFill[];
   /* always read-only */
   disabled?: boolean;
   defaultRequired?: boolean;
@@ -287,35 +288,35 @@ const SIGNOFF_FORM_ROWS: SignoffFormRow[] = [
   /* ── Welding ── */
   { key: 'weldProcedure', label: 'GWP', type: 'select', defaultRequired: true },
   { key: 'wtn', label: 'WTN', type: 'select', defaultRequired: true },
-  { key: 'weldProcess', label: 'Weld Process', type: 'select', defaultRequired: true, defaultFill: fillFromWtn('weldProcess'),
+  { key: 'weldProcess', label: 'Weld Process', type: 'select', defaultRequired: true, defaultFills: [fillFromWtn('weldProcess')],
     defaultDisabledIf: ENGINEERING_OVERRIDE_OFF,
     options: [{ label: 'SMAW', value: 'smaw' }, { label: 'GMAW', value: 'gmaw' },
       { label: 'GTAW', value: 'gtaw' }, { label: 'FCAW', value: 'fcaw' }] },
   { key: 'qualificationCheck', label: 'Qualification Check', type: 'text' },
-  { key: 'phMin', label: 'PH Min', type: 'number', allowsNc: true, defaultFill: fillFromWtn('phMin'),
+  { key: 'phMin', label: 'PH Min', type: 'number', allowsNc: true, defaultFills: [fillFromWtn('phMin')],
     defaultDisabledIf: ENGINEERING_OVERRIDE_OFF },
-  { key: 'phMax', label: 'PH Max', type: 'number', allowsNc: true, defaultFill: fillFromWtn('phMax'),
+  { key: 'phMax', label: 'PH Max', type: 'number', allowsNc: true, defaultFills: [fillFromWtn('phMax')],
     defaultDisabledIf: ENGINEERING_OVERRIDE_OFF },
-  { key: 'ipMin', label: 'IP Min', type: 'number', allowsNc: true, defaultFill: fillFromWtn('ipMin'),
+  { key: 'ipMin', label: 'IP Min', type: 'number', allowsNc: true, defaultFills: [fillFromWtn('ipMin')],
     defaultDisabledIf: ENGINEERING_OVERRIDE_OFF },
-  { key: 'ipMax', label: 'IP Max', type: 'number', allowsNc: true, defaultFill: fillFromWtn('ipMax'),
+  { key: 'ipMax', label: 'IP Max', type: 'number', allowsNc: true, defaultFills: [fillFromWtn('ipMax')],
     defaultDisabledIf: ENGINEERING_OVERRIDE_OFF },
   { key: 'actualPhMin', label: 'Actual PH Min', type: 'number', allowsNc: true, defaultRequired: true,
-    minField: 'phMin', maxField: 'phMax', defaultFill: ncFrom('phMin'), defaultDisabledIf: ifNc('phMin') },
+    minField: 'phMin', maxField: 'phMax', defaultFills: [ncFrom('phMin')], defaultDisabledIf: ifNc('phMin') },
   { key: 'actualPhMax', label: 'Actual PH Max', type: 'number', allowsNc: true, defaultRequired: true,
-    minField: 'phMin', maxField: 'phMax', defaultFill: ncFrom('phMax'), defaultDisabledIf: ifNc('phMax') },
+    minField: 'phMin', maxField: 'phMax', defaultFills: [ncFrom('phMax')], defaultDisabledIf: ifNc('phMax') },
   { key: 'actualIpMin', label: 'Actual IP Min', type: 'number', allowsNc: true, defaultRequired: true,
-    minField: 'ipMin', maxField: 'ipMax', defaultFill: ncFrom('ipMin'), defaultDisabledIf: ifNc('ipMin') },
+    minField: 'ipMin', maxField: 'ipMax', defaultFills: [ncFrom('ipMin')], defaultDisabledIf: ifNc('ipMin') },
   { key: 'actualIpMax', label: 'Actual IP Max', type: 'number', allowsNc: true, defaultRequired: true,
-    minField: 'ipMin', maxField: 'ipMax', defaultFill: ncFrom('ipMax'), defaultDisabledIf: ifNc('ipMax') },
+    minField: 'ipMin', maxField: 'ipMax', defaultFills: [ncFrom('ipMax')], defaultDisabledIf: ifNc('ipMax') },
   { key: 'weldPosition', label: 'Weld Position', type: 'select', defaultRequired: true, defaultShowIf: showIfNuclear,
     get options() { return weldPositionOptions(true); } },
   { key: 'fillerMetalType', label: 'Filler Metal Type', type: 'select', defaultRequired: true,
-    defaultFill: fillFromFit('consumableInsertType'), defaultDisabledIf: insertOnly },
+    defaultFills: [fillFromFit('consumableInsertType')], defaultDisabledIf: insertOnly },
   { key: 'fillerMetalSize', label: 'Filler Metal Size', type: 'select', defaultRequired: true,
-    defaultFill: fillFromFit('consumableInsertSize'), defaultDisabledIf: insertOnly },
+    defaultFills: [fillFromFit('consumableInsertSize')], defaultDisabledIf: insertOnly },
   { key: 'fillerMetalMic', label: 'Filler Metal MIC', type: 'text', defaultRequired: true,
-    defaultFill: fillFromFit('consumableInsertId'), defaultDisabledIf: insertOnly },
+    defaultFills: [fillFromFit('consumableInsertId')], defaultDisabledIf: insertOnly },
   { key: 'consumableInsertOnly', label: 'Only Consumable Insert used as filler', type: 'checkbox' },
   /* The stored key is shared by the Root VT/5X question; wording follows NDT Root. */
   { key: 'performed5x', label: 'Did you perform the required Root inspection and was it successful?', type: 'select',
