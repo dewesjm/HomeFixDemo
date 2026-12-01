@@ -118,8 +118,9 @@ function weldFields(beforeFiller: FieldActivation[] = [], atEnd: FieldActivation
     box('preheat', 'Preheat/Interpass'),
     heading('requirements', 'Requirements'), { key: 'phMin', width: 150 }, same('phMax', 150), same('ipMin', 150), same('ipMax', 150),
     heading('actuals', 'Actuals'), { key: 'actualPhMin', width: 150 }, same('actualPhMax', 150), same('actualIpMin', 150), same('actualIpMax', 150),
-    box('position'), { key: 'weldPosition', width: 200 },
+    box('position'),
     ...['overridePhMin', 'overridePhMax', 'overrideIpMin', 'overrideIpMax', 'overrideNote'].map(key => ({ key })),
+    { key: 'weldPosition', width: 200 },
     ...atEnd,
   ];
 }
