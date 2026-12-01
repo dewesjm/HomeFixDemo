@@ -167,7 +167,6 @@ const JOINT_DETAILS: RuleEntry[] = inSection('Joint Details', [
   text('mcl3', 'MCL 3', MCL_POOL), text('materialType3', 'Material Type 3'), text('item3', 'Material 3 Item'),
   text('thickness1', 'Material 1 Thickness', PLATE_THICKNESSES), text('thickness2', 'Material 2 Thickness', PLATE_THICKNESSES),
   text('thickness3', 'Material 3 Thickness', PLATE_THICKNESSES),
-  text('etRoot', NDT_LABELS.etRoot, YES_NO), text('etFinal', NDT_LABELS.etFinal, YES_NO),
   { key: 'ut', label: NDT_LABELS.ut, values: ['X', '-'], get: jointDetailsUt },
   { key: 'vt', label: NDT_LABELS.vt, values: ['X'], get: jointDetailsVt },
   text('order', 'Order'), text('workPackage', 'Work Package'), text('workPermit', 'Work Permit'), text('waff', 'WAFF'),

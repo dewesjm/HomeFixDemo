@@ -22,7 +22,7 @@ const APP_VERSION_KEY = STORAGE.appVersion;
 // IMPORTANT: Bump this version whenever you change stage definitions, field names,
 // or any data model that is persisted in localStorage. The app auto-clears stale
 // caches when this version changes.
-const CURRENT_VERSION = '2.10.84';
+const CURRENT_VERSION = '2.10.85';
 
 /* a joint's workflow key: type + id (the type says which joint set the saved workflow belongs to) */
 const workflowKey = (job: Pick<Job, 'jointType' | 'id'>) => `${job.jointType}|${job.id}`;

@@ -1,7 +1,7 @@
 /* Structural Welding's search: its fields, the rows it searches, and saved views (localStorage).
    Same model as Pipe Welding (pipe-welding-page/filter-schema.ts), matched by shared/filter-engine.ts.
    The joint's own fields as Structural's Joint Details has them (no Pipe Size or Wall Thickness; a third
-   material, a thickness per material and ET) plus the joint's current Routing; no Fabrication or step
+   material and a thickness per material) plus the joint's current Routing; no Fabrication or step
    answers yet. */
 import { STORAGE } from '../../../data/storage-keys';
 import type { Job } from '../../../data/jobs';
@@ -34,8 +34,6 @@ const STRUCTURAL_ONLY: Record<string, JointFieldEntry[]> = {
     { key: 'thickness3', label: 'Material 3 Thickness', group: 'Welding', kind: 'list' },
   ],
   vt: [
-    { key: 'etRoot', label: NDT_LABELS.etRoot, group: 'NDT', kind: 'list' },
-    { key: 'etFinal', label: NDT_LABELS.etFinal, group: 'NDT', kind: 'list' },
   ],
 };
 

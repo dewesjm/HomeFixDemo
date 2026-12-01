@@ -53,9 +53,6 @@ export interface Job {
   ndtEach: string;
   ndtFinal: string;
   ut: string;
-  /* Structural only, blank on pipe joints: shown and searchable, no routing rule reads them yet */
-  etRoot: string;
-  etFinal: string;
   /* additional data (show more) */
   order: string;
   workPackage: string;
@@ -277,7 +274,6 @@ export function generateJobs(count = 480, { seed, idOffset, jointType }: JobSeed
       ndtEach: ((v: string) => ndtEachBlank ? '' : v)(pick(NDT_EACH_VALUES)),   /* always picks, so later seeded values don't shift */
       ndtFinal,
       ut: pick(NDT_RESULTS),
-      etRoot: '', etFinal: '',
       order: `${i % 2 === 0 ? '2' : '5'}${String(i * 7919 % 100000000).padStart(8, '0')}`,
       workPackage: workPackageFor(hull, i),
       workPermit: i % 4 === 0 ? `WP-${2000 + i}` : '',
@@ -306,10 +302,9 @@ export function generateJobs(count = 480, { seed, idOffset, jointType }: JobSeed
 }
 
 /* a structural joint's own values, from their own draws so the shared ones don't shift: no pipe size or
-   wall thickness, a thickness per material, a third material on about a quarter, ET on some */
+   wall thickness, a thickness per material, a third material on about a quarter */
 function structuralValues(rand: () => number) {
   const pick = <T>(arr: T[]): T => arr[Math.floor(rand() * arr.length)];
-  const yesNo = (chance: number) => rand() < chance ? 'Yes' : 'No';
   return (job: Job) => {
     const third = rand() < 0.25;
     Object.assign(job, {
@@ -317,8 +312,8 @@ function structuralValues(rand: () => number) {
       thickness1: pick(PLATE_THICKNESSES), thickness2: pick(PLATE_THICKNESSES),
       mcl3: third ? pick(MCL_POOL) : '', materialType3: third ? pick(getBaseMaterialCodes()) : '',
       item3: third ? pick(JOINING_ITEMS) : '', thickness3: third ? pick(PLATE_THICKNESSES) : '',
-      etRoot: yesNo(0.2), etFinal: yesNo(0.3),
     });
+    rand(); rand();   /* the draws of removed fields, so later seeded values don't shift */
   };
 }
 

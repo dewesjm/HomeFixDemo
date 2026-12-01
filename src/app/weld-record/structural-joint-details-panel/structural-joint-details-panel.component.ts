@@ -1,5 +1,5 @@
 /* The joint page's read-only Joint details panel for a structural joint: the joint, its three
-   materials, its NDT (Pipe's fields plus ET) and its attribute codes. */
+   materials, its NDT (Pipe's fields) and its attribute codes. */
 import { Component, input, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { LucideInfo, LucideChevronDown, LucideChevronUp } from '@lucide/angular';
