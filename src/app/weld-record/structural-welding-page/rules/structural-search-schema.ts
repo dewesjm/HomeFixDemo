@@ -7,7 +7,6 @@ import { STORAGE } from '../../../data/storage-keys';
 import type { Job } from '../../../data/jobs';
 import { FilterValues, MatchField } from '../../../shared/filter-engine';
 import { JOINT_FIELD_CATALOG, type JointFieldEntry } from '../../catalogs/joint-fields';
-import { NDT_LABELS } from '../../../data/ndt-labels';
 import { jointDetailsUt, jointDetailsVt } from '../../joint-details-logic/joint-details-values';
 import { currentRoutingLabel } from '../../routing-logic/current-routing';
 import type { JobWorkflow } from '../../model/workflow-types';
