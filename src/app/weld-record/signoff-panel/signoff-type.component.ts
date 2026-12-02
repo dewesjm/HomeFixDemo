@@ -5,6 +5,7 @@ import { Component, input } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { WorkflowStage } from '../model/workflow-types';
 import { SignoffContext } from './signoff-context';
+import { lookupCatalogField } from '../catalogs/field-catalog';
 import { typesForAccessibleAnswer } from '../attribute-codes-logic/exception-effects';
 
 @Component({
@@ -14,7 +15,7 @@ import { typesForAccessibleAnswer } from '../attribute-codes-logic/exception-eff
   template: `
     @let st = stage();
     <label class="stage-field">
-      <span class="stage-field-label">Type@if (ctx().inspectionTypeRequired(st)) { <span class="text-error">*</span> }</span>
+      <span class="stage-field-label">{{ label() }}@if (ctx().inspectionTypeRequired(st)) { <span class="text-error">*</span> }</span>
       <select class="select select-bordered w-full" [class.select-error]="!!ctx().fieldError(st.id, '__inspectionType')"
               [disabled]="!canChoose()" [ngModel]="st.inspectionType" (ngModelChange)="ctx().setType(st, $event)">
         @if (ctx().inspectionTypeRequired(st)) {
@@ -34,6 +35,8 @@ import { typesForAccessibleAnswer } from '../attribute-codes-logic/exception-eff
 })
 export class SignoffTypeComponent {
   ctx = input.required<SignoffContext>();
+  /* its name from Admin > Signoff Form Fields */
+  label = () => lookupCatalogField('type')?.label ?? 'Type';
   stage = input.required<WorkflowStage>();
   canChoose = () => this.options().some(option => this.ctx().canChooseType(this.stage(), option.value));
   /* only the Types this viewer may sign on this routing; someone who can sign none still sees the

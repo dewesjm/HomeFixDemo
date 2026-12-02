@@ -12,7 +12,7 @@ import { LayoutSection, layoutSections } from '../signoff-forms-logic/definition
 import { WorkflowStage } from '../model/workflow-types';
 import { buildConditionContext } from '../signoff-forms-logic/condition-context';
 import { drawnFieldRule } from '../signoff-forms-logic/shown-fields';
-import { isVerifyRow } from '../catalogs/field-catalog';
+import { isVerifyRow, lookupCatalogField } from '../catalogs/field-catalog';
 import { showsType } from '../signoff-forms-logic/stage-rules';
 import { ReferencesPanelComponent } from '../references-panel/references-panel.component';
 import { AffectedItemComponent } from './affected-item.component';
@@ -70,7 +70,7 @@ type Cell = { kind: 'stage'; field: FormField } | { kind: 'signoff'; field: Form
                   } @else if (cell.kind === 'history') {
                     <app-signoff-history class="w-full" [ctx]="ctx()" />
                   } @else if (cell.kind === 'references') {
-                    <app-references-panel class="w-full" [card]="true" [references]="ctx().references()" [disabled]="ctx().jobComplete() || referencesDisabled()"
+                    <app-references-panel class="w-full" [card]="true" [title]="referencesLabel()" [references]="ctx().references()" [disabled]="ctx().jobComplete() || referencesDisabled()"
                                     (add)="ctx().addReferences($event); ctx().clearFieldError(st.id, 'references')" (remove)="ctx().removeReference($event)" />
                     @if (ctx().fieldError(st.id, 'references'); as err) { <div class="field-error w-full">{{ err }}</div> }
                   } @else if (cell.kind === 'type') {
@@ -129,6 +129,11 @@ export class DefinitionFormComponent {
     const st = this.stage();
     if (st.signed || !st.ewacc || this.ctx().offListUnlocked(st)) return '';
     return getActivationForStep(st).fields.map(a => a.key).find(k => ewaccChoices(st, k) !== undefined) ?? '';
+  }
+
+  /* the References field's label (Admin > Signoff Form Fields) */
+  referencesLabel(): string {
+    return lookupCatalogField('references')?.label ?? 'References';
   }
 
   referencesDisabled(): boolean {

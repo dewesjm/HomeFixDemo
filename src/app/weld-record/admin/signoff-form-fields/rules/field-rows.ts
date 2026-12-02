@@ -15,10 +15,15 @@ export interface SignoffFormFieldRow {
 
 const labelOf = (key: string) => lookupCatalogField(key)?.label ?? key;
 
-/* a number checked against two other fields (Actual PH Min: between PH Min and PH Max), and its unit */
-export function fieldFormat(f: Pick<SignoffFormEntry, 'type' | 'unit' | 'minField' | 'maxField'>): string {
+/* a Text field's max length; a number's decimals, lowest/highest allowed, the two fields it must
+   fall between (Actual PH Min: between PH Min and PH Max), and its unit */
+export function fieldFormat(f: Pick<SignoffFormEntry, 'type' | 'unit' | 'minField' | 'maxField' | 'maxLength' | 'decimals' | 'min' | 'max'>): string {
+  if (f.type === 'text') return f.maxLength ? `Max length ${f.maxLength}` : '';
   if (f.type !== 'number') return '';
   const parts: string[] = [];
+  if (f.decimals !== undefined) parts.push(`${f.decimals} ${f.decimals === 1 ? 'decimal' : 'decimals'}`);
+  if (f.min !== undefined) parts.push(`At least ${f.min}`);
+  if (f.max !== undefined) parts.push(`At most ${f.max}`);
   if (f.minField && f.maxField) parts.push(`Between ${labelOf(f.minField)} and ${labelOf(f.maxField)}`);
   if (f.unit) parts.push(f.unit);
   return parts.join(', ');

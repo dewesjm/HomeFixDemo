@@ -5,6 +5,7 @@ import { WorkflowStage } from '../model/workflow-types';
 import { drawnFieldRule } from '../signoff-forms-logic/shown-fields';
 import { buildConditionContext } from '../signoff-forms-logic/condition-context';
 import { SignoffContext } from './signoff-context';
+import { lookupCatalogField } from '../catalogs/field-catalog';
 
 @Component({
   selector: 'app-affected-item',
@@ -13,7 +14,7 @@ import { SignoffContext } from './signoff-context';
   template: `
     @let st = stage();
     <div class="flex flex-col gap-1 mb-sm">
-      <span class="stage-field-label">Affected Item@if (rule('affectedItem').required) {<span class="text-error">*</span>}</span>
+      <span class="stage-field-label">{{ label() }}@if (rule('affectedItem').required) {<span class="text-error">*</span>}</span>
       @for (it of affectedItemSlots; track it.key) {
         @if (ctx().job[it.key]) {
           <div class="flex flex-wrap items-center gap-x-4 gap-y-1">
@@ -47,6 +48,8 @@ import { SignoffContext } from './signoff-context';
 })
 export class AffectedItemComponent {
   ctx = input.required<SignoffContext>();
+  /* its name from Admin > Signoff Form Fields */
+  label = () => lookupCatalogField('affectedItem')?.label ?? 'Affected Item';
   stage = input.required<WorkflowStage>();
 
   /* the two joint members a weld build-up can affect, with their MIC (fabricationData key), the

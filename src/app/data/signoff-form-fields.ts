@@ -28,6 +28,12 @@ export interface SignoffFormField {
   /* Numeric values may also hold the procedure's NC (no control) value. */
   allowsNc?: boolean;
   unit?: string;
+  /* Format: a Text field's most characters; a Number field's decimal places (0-4) and lowest and
+     highest values allowed. Saved by admin, checked on the forms from Phase 4 (docs/Tasks.md). */
+  maxLength?: number;
+  decimals?: number;
+  min?: number;
+  max?: number;
   placeholder?: string;
   /* the choices typed into this list; a list from an admin table or system is attached by the catalog */
   options?: FieldOption[];
@@ -247,8 +253,10 @@ const DEFAULT_SIGNOFF_FORM_FIELDS: SignoffFormField[] = [
 
 /* ── Storage ── */
 
-/* read-only for now: nothing saves the table yet, so the starting rows are what's read */
 let cache: SignoffFormField[] | undefined;
+/* bumped on every save, so caches built from the fields' labels and rules rebuild */
+let version = 0;
+export const signoffFormFieldsVersion = () => version;
 
 export function getSignoffFormFields(): SignoffFormField[] {
   if (cache) return cache;
@@ -261,4 +269,22 @@ export function getSignoffFormFields(): SignoffFormField[] {
     cache = structuredClone(DEFAULT_SIGNOFF_FORM_FIELDS);
   }
   return cache;
+}
+
+/* replaces the table; the catalog (formFields()) rebuilds from the new array */
+export function setSignoffFormFields(rows: SignoffFormField[]): void {
+  version++;
+  cache = rows;
+  localStorage.setItem(STORAGE.signoffFormFields, JSON.stringify(rows));
+}
+
+export function resetSignoffFormFields(): void {
+  version++;
+  cache = undefined;
+  localStorage.removeItem(STORAGE.signoffFormFields);
+}
+
+/* a field's starting row (undefined for a field added in admin) */
+export function startingSignoffFormField(key: string): SignoffFormField | undefined {
+  return DEFAULT_SIGNOFF_FORM_FIELDS.find(f => f.key === key);
 }

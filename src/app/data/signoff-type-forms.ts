@@ -5,6 +5,7 @@
    save (localStorage). The rules that read them are in
    weld-record/signoff-forms-logic/signoff-type-form-rules.ts. */
 import { repairCodesVersion } from './repair-codes';
+import { signoffFormFieldsVersion } from './signoff-form-fields';
 import { settingsKey } from './storage-keys';
 import type { JointType } from './jobs';
 import { ET_TYPE, WELD_BUILDUP_TYPE } from './signoff-types';
@@ -228,7 +229,8 @@ export function defaultTypeDefinitions(jointType: JointType): TypeDefinition[] {
 }
 
 let version = 0;
-export const stepFieldConfigVersion = () => version + repairCodesVersion() * 1_000_000;
+/* also changes when Admin > Signoff Form Fields saves (labels and default rules) */
+export const stepFieldConfigVersion = () => version + repairCodesVersion() * 1_000_000 + signoffFormFieldsVersion() * 1_000_000_000;
 
 const _cache = new Map<JointType, TypeDefinition[]>();
 

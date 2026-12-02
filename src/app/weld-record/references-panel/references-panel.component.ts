@@ -16,6 +16,8 @@ export class ReferencesPanelComponent {
   disabled = input<boolean>(false);
   /* drawn as a box inside the sign-off form rather than as a panel of its own */
   card = input<boolean>(false);
+  /* the heading; on a sign-off form, the References field's label (Admin > Signoff Form Fields) */
+  title = input('References');
   add = output<FileList>();
   remove = output<string>();
 }

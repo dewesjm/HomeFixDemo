@@ -4,6 +4,7 @@ import { Component, computed, effect, input } from '@angular/core';
 import { HistoryTableComponent } from '../history-page/history-table.component';
 import { HistoryTableState } from '../history-page/history-table-state';
 import { SignoffContext } from './signoff-context';
+import { lookupCatalogField } from '../catalogs/field-catalog';
 
 @Component({
   selector: 'app-signoff-history',
@@ -12,7 +13,7 @@ import { SignoffContext } from './signoff-context';
   host: { class: 'block' },
   template: `
     <div class="flex items-center justify-between mb-1">
-      <div class="font-semibold text-sm">Signoff History</div>
+      <div class="font-semibold text-sm">{{ label() }}</div>
       @if (table.expandableKeys().length) {
         <button type="button" class="btn btn-ghost btn-xs" (click)="table.toggleAll()">
           @if (table.allExpanded()) { Collapse all } @else { Expand all }
@@ -25,6 +26,8 @@ import { SignoffContext } from './signoff-context';
 })
 export class SignoffHistoryComponent {
   ctx = input.required<SignoffContext>();
+  /* its name from Admin > Signoff Form Fields */
+  label = () => lookupCatalogField('signoffHistory')?.label ?? 'Signoff History';
 
   table = new HistoryTableState();
   emptyText = computed(() => this.table.hasRows() ? 'No activity matches your filters.' : 'No signoff history yet.');
