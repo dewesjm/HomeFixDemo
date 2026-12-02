@@ -1,4 +1,4 @@
-/* A field's effective rules on a step (its own setting, else the catalog default) and their
+/* A field's rules on a step (as its Type's form sets them) and their
    plain-language text for Admin > Signoff Type Forms */
 import { FieldCondition, FormConditionClause, ConditionContext, conditionOp, conditionTerms, evaluateCondition, hasClauses, isConditionGroup } from '../conditions-logic/form-conditions';
 import { jointOrFabricationField } from '../catalogs/field-choices';
@@ -20,48 +20,28 @@ const EXTRA_LABELS: Record<string, string> = {
   inspectionType: 'Type', result: 'Result', nInd: 'N Ind.',
 };
 
-export function defaultShowIf(key: string): FieldCondition | undefined {
-  return lookupCatalogField(key)?.defaultShowIf;
-}
-
-/* An empty showIf ({ all: [] }) is an explicit "always", overriding a catalog default */
+/* An empty condition ({ all: [] }) is the same as none: always shown */
 export function effectiveShowIf(act: FieldActivation): FieldCondition | undefined {
-  const cond = act.showIf ?? defaultShowIf(act.key);
-  return hasClauses(cond) ? cond : undefined;
+  return hasClauses(act.showIf) ? act.showIf : undefined;
 }
 
-export function defaultDisabledIf(key: string): FieldCondition | undefined {
-  return lookupCatalogField(key)?.defaultDisabledIf;
-}
-
-/* An empty disabledIf ({ all: [] }) is an explicit "never disabled", overriding a catalog default */
+/* An empty condition is the same as none: never disabled */
 export function effectiveDisabledIf(act: FieldActivation): FieldCondition | undefined {
-  const cond = act.disabledIf ?? defaultDisabledIf(act.key);
-  return hasClauses(cond) ? cond : undefined;
+  return hasClauses(act.disabledIf) ? act.disabledIf : undefined;
 }
 
-export function defaultFills(key: string): FieldFill[] {
-  return lookupCatalogField(key)?.defaultFills ?? [];
-}
-
-/* the field's Prepopulated from rules in the order they're tried (the first that holds fills it);
-   an empty list is an explicit "not prepopulated", overriding a catalog default */
+/* the field's Prepopulated from rules in the order they're tried (the first that holds fills it) */
 export function effectiveFills(act: FieldActivation): FieldFill[] {
-  return act.fills ?? defaultFills(act.key);
+  return act.fills ?? [];
 }
 
 export function effectiveRequired(act: FieldActivation): boolean {
-  return act.required ?? lookupCatalogField(act.key)?.defaultRequired ?? false;
+  return !!act.required;
 }
 
-export function defaultRequiredIf(key: string): FieldCondition | undefined {
-  return lookupCatalogField(key)?.defaultRequiredIf;
-}
-
-/* An empty requiredIf ({ all: [] }) is an explicit "always required", overriding a catalog default */
+/* An empty condition is the same as none: always required (when Required is on) */
 export function effectiveRequiredIf(act: FieldActivation): FieldCondition | undefined {
-  const cond = act.requiredIf ?? defaultRequiredIf(act.key);
-  return hasClauses(cond) ? cond : undefined;
+  return hasClauses(act.requiredIf) ? act.requiredIf : undefined;
 }
 
 /* required on this step right now: Required is on and its "only when" condition holds */
@@ -70,36 +50,14 @@ export function isRequiredNow(act: FieldActivation, ctx: ConditionContext): bool
   return effectiveRequired(act) && (!cond || evaluateCondition(cond, ctx));
 }
 
-/* The condition to store for an edited one: none when it matches the default, an explicit empty
-   condition when cleared over a default, otherwise the condition */
-function conditionToStore(def: FieldCondition | undefined, cond: FieldCondition): FieldCondition | undefined {
-  if (def && JSON.stringify(def) === JSON.stringify(cond)) return undefined;
-  if (!hasClauses(cond)) return def ? { all: [] } : undefined;
-  return cond;
+/* the condition to store for an edited one: none when it has no clauses */
+export function conditionToStore(cond: FieldCondition): FieldCondition | undefined {
+  return hasClauses(cond) ? cond : undefined;
 }
 
-export function showIfToStore(key: string, cond: FieldCondition): FieldCondition | undefined {
-  return conditionToStore(defaultShowIf(key), cond);
-}
-
-export function disabledIfToStore(key: string, cond: FieldCondition): FieldCondition | undefined {
-  return conditionToStore(defaultDisabledIf(key), cond);
-}
-
-export function requiredIfToStore(key: string, cond: FieldCondition): FieldCondition | undefined {
-  return conditionToStore(defaultRequiredIf(key), cond);
-}
-
-/* the rules to store: none when they match the default, an empty list when cleared over a default */
-export function fillsToStore(key: string, fills: FieldFill[]): FieldFill[] | undefined {
-  const def = defaultFills(key);
-  if (JSON.stringify(fills) === JSON.stringify(def)) return undefined;
-  return fills;
-}
-
-/* the required flag to store: none when it matches the catalog default */
-export function requiredToStore(key: string, required: boolean): boolean | undefined {
-  return required === (lookupCatalogField(key)?.defaultRequired ?? false) ? undefined : required;
+/* the rules to store: none when the list is empty */
+export function fillsToStore(fills: FieldFill[]): FieldFill[] | undefined {
+  return fills.length ? fills : undefined;
 }
 
 /* the Required droplist: Never, Always, or When a condition holds */
@@ -110,16 +68,14 @@ export function requiredMode(act: FieldActivation): RequiredMode {
   return effectiveRequiredIf(act) ? 'when' : 'always';
 }
 
-/* the activation with Required set to a mode; When keeps the current condition, or the catalog
-   default when there is none, and the condition editor sets the rest */
+/* the activation with Required set to a mode; When keeps the current condition, and the condition
+   editor sets the rest */
 export function withRequiredMode(act: FieldActivation, mode: RequiredMode): FieldActivation {
   const { required: _r, requiredIf: _ri, requiredMessage, ...rest } = act;
-  const required = requiredToStore(act.key, mode !== 'never');
-  const requiredIf = mode === 'always' ? requiredIfToStore(act.key, { all: [] })
-    : mode === 'when' && effectiveRequiredIf(act) ? act.requiredIf : undefined;
+  const requiredIf = mode === 'when' ? effectiveRequiredIf(act) : undefined;
   return {
     ...rest,
-    ...(required === undefined ? {} : { required }),
+    ...(mode === 'never' ? {} : { required: true }),
     ...(requiredIf === undefined ? {} : { requiredIf }),
     ...(mode === 'never' || !requiredMessage ? {} : { requiredMessage }),
   };

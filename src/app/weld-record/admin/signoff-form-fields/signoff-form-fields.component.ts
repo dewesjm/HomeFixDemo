@@ -1,43 +1,28 @@
-/* Admin > Signoff Form Fields: every field a signoff form can show, with its default rules. Edit
-   changes a field's label, format, typed-in choices and default rules (Show when, Prepopulated from,
-   Disabled when, Required), within what that field allows (rules/field-edits.ts); its key and type
-   stay fixed. Add field makes a new one (its Type picked once, its key made from the label on Save);
-   an added field can be made Inactive, never deleted. The rules use Signoff Type Forms' condition
-   editor. Saved to data/signoff-form-fields.ts. */
-import { Component, computed, inject, signal } from '@angular/core';
-import { NgTemplateOutlet } from '@angular/common';
+/* Admin > Signoff Form Fields: every field a signoff form can show. Edit changes a field's label,
+   format and typed-in choices, within what that field allows (signoff-forms-logic/form-field-edits.ts);
+   its key and type stay fixed. Add field makes a new one (its Type picked once, its key made from the
+   label on Save); an added field can be made Inactive, never deleted. A field's rules are set per form
+   on Signoff Type Forms. Saved to data/signoff-form-fields.ts. */
+import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { LucideCheck, LucideChevronDown, LucideChevronRight, LucidePencil, LucidePlus, LucideTrash2 } from '@lucide/angular';
+import { LucideCheck, LucidePencil, LucidePlus, LucideTrash2 } from '@lucide/angular';
 
-import { catalogFieldTypeLabel, formFields, lookupCatalogField } from '../../catalogs/field-catalog';
-import { formFieldValues } from '../../catalogs/field-choices';
+import { catalogFieldTypeLabel, formFields } from '../../catalogs/field-catalog';
 import { FieldOption, getSignoffFormFields, SignoffFormField } from '../../../data/signoff-form-fields';
-import { disabledRuleText, fillRuleTexts, requiredRuleText, showRuleText } from '../../signoff-forms-logic/field-rules';
-import type { RequiredMode } from '../../signoff-forms-logic/field-rules';
-import { WTN_FILL_FIELDS } from '../../../future/weld-engineering/procedure-service/procedure-usage';
-import { EWACC_FIELDS } from '../../ewacc-service/ewacc-service';
 import { ToastService } from '../../../shared/toast.service';
 import { TableState } from '../../../shared/table-state';
 import { TableToolbarComponent } from '../../../shared/table-toolbar.component';
 import { SortHeaderComponent } from '../../../shared/sort-header.component';
 import { downloadCsv } from '../../../shared/export-csv';
-import { FieldConditionEditorComponent } from '../signoff-type-forms/field-condition-editor.component';
-import { StepFieldChoice } from '../signoff-type-forms/condition-group-editor.component';
-import { WorkGroup, conditionToWork } from '../signoff-type-forms/rules/condition-work';
-import { CondKind, EWACC, OpenCondition, THIS_STEP, WTN, fillChoices, fillSourceId } from '../signoff-type-forms/rules/definition-edits';
 import { SignoffFormFieldRow, signoffFormFieldRow } from './rules/field-rows';
 import {
-  applyOpenRule, asActivation, canSetActive, defaultRequiredMode, formatNumber, moveDefaultFillUp, NEW_FIELD_KEY, NEW_FIELD_TYPES,
-  NewFieldType, newField, newFieldType, withDefaultRequiredMode, withNewOption,
+  canSetActive, formatNumber, NEW_FIELD_KEY, NEW_FIELD_TYPES, NewFieldType, newField, newFieldType, withNewOption,
 } from './rules/field-edits';
-import {
-  canEditDisabledRule, canEditFills, canEditLabel, canEditOtherRules, canEditShowRule, hasNumberFormat, hasTextFormat, hasTypedOptions,
-  isStartingOption,
-} from '../../signoff-forms-logic/form-field-edits';
+import { canEditLabel, hasNumberFormat, hasTextFormat, hasTypedOptions, isStartingOption } from '../../signoff-forms-logic/form-field-edits';
 import { saveSignoffFormField } from '../../reference-data-service/reference-data-service';
 
-/* the dialog's working copy of one field, with the condition editor open on at most one of its rules */
-interface EditState extends OpenCondition {
+/* the dialog's working copy of one field */
+interface EditState {
   row: SignoffFormField;
   newOption: string;
   /* a field being added (Add field), not yet saved */
@@ -48,8 +33,7 @@ interface EditState extends OpenCondition {
   selector: 'app-admin-signoff-form-fields',
   standalone: true,
   imports: [
-    NgTemplateOutlet, FormsModule, TableToolbarComponent, SortHeaderComponent, FieldConditionEditorComponent,
-    LucidePencil, LucideCheck, LucidePlus, LucideTrash2, LucideChevronDown, LucideChevronRight,
+    FormsModule, TableToolbarComponent, SortHeaderComponent, LucidePencil, LucideCheck, LucidePlus, LucideTrash2,
   ],
   templateUrl: './signoff-form-fields.component.html'
 })
@@ -63,10 +47,6 @@ export class AdminSignoffFormFieldsComponent {
   readonly hasTextFormat = hasTextFormat;
   readonly hasNumberFormat = hasNumberFormat;
   readonly hasTypedOptions = hasTypedOptions;
-  readonly canEditShowRule = canEditShowRule;
-  readonly canEditOtherRules = canEditOtherRules;
-  readonly canEditDisabledRule = canEditDisabledRule;
-  readonly canEditFills = canEditFills;
   readonly typeLabel = catalogFieldTypeLabel;
   readonly canSetActive = canSetActive;
   readonly newFieldTypes = NEW_FIELD_TYPES;
@@ -85,27 +65,16 @@ export class AdminSignoffFormFieldsComponent {
   openEdit(key: string) {
     const row = getSignoffFormFields().find(f => f.key === key);
     if (!row) return;
-    this.editing.set({
-      row: structuredClone(row), newOption: '', isNew: false,
-      condKey: null, condKind: 'show', condGroup: conditionToWork(undefined), fillIndex: 0, fillStepId: '', fillFieldKey: '',
-    });
+    this.editing.set({ row: structuredClone(row), newOption: '', isNew: false });
   }
 
   openAdd() {
-    this.editing.set({
-      row: newField('', 'Text'), newOption: '', isNew: true,
-      condKey: null, condKind: 'show', condGroup: conditionToWork(undefined), fillIndex: 0, fillStepId: '', fillFieldKey: '',
-    });
+    this.editing.set({ row: newField('', 'Text'), newOption: '', isNew: true });
   }
 
-  /* a new field's Type: its choices and Format start over, its label and rules are kept */
+  /* a new field's Type: its choices and Format start over, its label and Active are kept */
   setNewType(type: NewFieldType) {
-    this.editing.update(e => {
-      if (!e) return e;
-      const { key: _key, label: _label, type: _type, options: _options, personSearch: _person, maxLength: _len,
-        decimals: _dec, min: _min, max: _max, unit: _unit, ...rules } = applyOpenRule(e.row, e);
-      return { ...e, condKey: null, row: { ...newField(e.row.label, type), ...rules } };
-    });
+    this.editing.update(e => e && { ...e, row: { ...newField(e.row.label, type), ...(e.row.inactive ? { inactive: true } : {}) } });
   }
 
   setActive(active: boolean) {
@@ -123,7 +92,7 @@ export class AdminSignoffFormFieldsComponent {
   saveEdit() {
     const e = this.editing();
     if (!e) return;
-    const { key, ...row } = applyOpenRule(e.row, e);
+    const { key, ...row } = e.row;
     const result = saveSignoffFormField(e.isNew ? row : { key, ...row });
     if (!result.ok) {
       this.toast.add({ severity: 'warn', summary: result.error, life: 3000 });
@@ -185,106 +154,6 @@ export class AdminSignoffFormFieldsComponent {
     this.editing.set({ ...e, newOption: '', row: { ...e.row, options: withNewOption(e.row.options ?? [], e.newOption) } });
   }
 
-  /* ── Default rules ── */
-
-  showLabel(row: SignoffFormField): string {
-    return showRuleText(asActivation(row));
-  }
-
-  disabledLabel(row: SignoffFormField): string {
-    return disabledRuleText(asActivation(row));
-  }
-
-  requiredLabel(row: SignoffFormField): string {
-    return requiredRuleText(asActivation(row));
-  }
-
-  /* each Prepopulated from rule's text in order, or "Not prepopulated" (which opens a new rule) */
-  fillLabels(row: SignoffFormField): string[] {
-    return fillRuleTexts(asActivation(row), id => id);
-  }
-
-  fillCount(row: SignoffFormField): number {
-    return row.defaultFills?.length ?? 0;
-  }
-
-  /* While its condition editor is open the droplist stays on When, even before a clause is added */
-  requiredMode(row: SignoffFormField): RequiredMode {
-    return this.isCondOpen('required') ? 'when' : defaultRequiredMode(row);
-  }
-
-  setRequiredMode(mode: RequiredMode) {
-    this.editing.update(e => {
-      if (!e) return e;
-      const editingRequired = e.condKey !== null && e.condKind === 'required';
-      if (mode === 'when' && editingRequired) return e;
-      const row = withDefaultRequiredMode(applyOpenRule(e.row, e), mode);
-      if (mode !== 'when') return { ...e, row, condKey: editingRequired ? null : e.condKey };
-      return { ...e, row, condKey: row.key, condKind: 'required', condGroup: conditionToWork(row.defaultRequiredIf) };
-    });
-  }
-
-  isCondOpen(kind: CondKind, index = 0): boolean {
-    const e = this.editing();
-    return !!e && e.condKey !== null && e.condKind === kind && (kind !== 'fill' || e.fillIndex === index);
-  }
-
-  /* `index`: which Prepopulated from rule; one past the last opens a new one */
-  toggleCondEditor(kind: CondKind, index = 0) {
-    const open = this.isCondOpen(kind, index);
-    this.editing.update(e => {
-      if (!e) return e;
-      /* closing, or opening another: apply the open editor's clauses first */
-      const row = applyOpenRule(e.row, e);
-      if (open) return { ...e, row, condKey: null };
-      const fill = kind === 'fill' ? row.defaultFills?.[index] : undefined;
-      const current = kind === 'show' ? row.defaultShowIf : kind === 'disabled' ? row.defaultDisabledIf
-        : kind === 'required' ? row.defaultRequiredIf : fill?.when;
-      return { ...e, row, condKey: row.key, condKind: kind, condGroup: conditionToWork(current), fillIndex: index,
-        fillStepId: fillSourceId(fill), fillFieldKey: fill?.fieldKey ?? '' };
-    });
-  }
-
-  setCondGroup(group: WorkGroup) {
-    this.editing.update(e => e && { ...e, condGroup: group });
-  }
-
-  setFillSource(pick: { fillStepId: string; fillFieldKey: string }) {
-    this.editing.update(e => e && { ...e, ...pick });
-  }
-
-  moveFillUp() {
-    this.editing.update(e => {
-      if (!e || e.condKind !== 'fill' || e.fillIndex < 1) return e;
-      return { ...e, row: moveDefaultFillUp(applyOpenRule(e.row, e), e.fillIndex), fillIndex: e.fillIndex - 1 };
-    });
-  }
-
-  /* the fields a default rule's "This step field" can test: Inspection Results, then every other
-     ordinary form field (the field's own form isn't known here) */
-  private otherFields = computed(() => {
-    const key = this.editing()?.row.key;
-    return formFields().filter(f => f.key !== key && !f.inactive && !f.ownComponent && !f.signoffValue);
-  });
-
-  condStepFields = computed((): StepFieldChoice[] => [
-    { key: 'result', label: 'Inspection Results (SAT/UNSAT)', values: [{ value: 'sat', label: 'SAT' }, { value: 'unsat', label: 'UNSAT' }] },
-    ...this.otherFields().map(f => ({ key: f.key, label: f.label, values: formFieldValues(f), yesNo: f.type === 'checkbox' })),
-  ]);
-
-  /* a default rule can copy from this signoff, the WTN or EWACC (routing steps differ by joint type,
-     so step sources are set per form on Signoff Type Forms) */
-  fillChoiceList = computed(() => {
-    const e = this.editing();
-    if (!e) return [];
-    const sources = [
-      { stepId: THIS_STEP, stepLabel: 'This signoff', fields: this.otherFields().map(f => ({ key: f.key, label: f.label })) },
-      { stepId: WTN, stepLabel: 'WTN', fields: WTN_FILL_FIELDS.map(f => ({ key: f.key, label: f.label })) },
-      { stepId: EWACC, stepLabel: 'EWACC', fields: EWACC_FIELDS.map(f => ({ key: f.key, label: f.label })) },
-    ];
-    return fillChoices(sources, { stepId: e.fillStepId, key: e.fillFieldKey }, key => lookupCatalogField(key)?.label ?? key);
-  });
-
   /* ── Export ── */
 
   exportCsv() {
@@ -294,7 +163,6 @@ export class AdminSignoffFormFieldsComponent {
       { header: 'Type', value: r => r.typeLabel },
       { header: 'Options from', value: r => r.optionsFrom },
       { header: 'Format', value: r => r.format },
-      { header: 'Default rules', value: r => r.rules.join('; ') },
       { header: 'Active', value: r => r.active },
     ], this.table.sorted());
   }

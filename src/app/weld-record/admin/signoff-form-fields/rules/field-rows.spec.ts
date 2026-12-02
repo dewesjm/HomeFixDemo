@@ -9,12 +9,11 @@ describe('Signoff Form Fields rows', () => {
     expect(new Set(keys).size).toBe(keys.length);
   });
 
-  it('shows Type, Options from, Format and default rules', () => {
+  it('shows Type, Options from and Format', () => {
     const row = signoffFormFieldRow(lookupCatalogField('actualPhMin')!);
     expect(row.typeLabel).toBe('Number or NC');
     expect(row.optionsFrom).toBe('');
     expect(row.format).toBe('Between PH Min and PH Max');
-    expect(row.rules).toEqual(['Always: Show, Required', "PH Min is NC: Prepopulated from this signoff's PH Min, Disabled"]);
 
     expect(signoffFormFieldRow(lookupCatalogField('weldPosition')!).optionsFrom).toBe('Navwald');
     expect(signoffFormFieldRow(lookupCatalogField('weldProcess')!).optionsFrom).toBe('Typed list');

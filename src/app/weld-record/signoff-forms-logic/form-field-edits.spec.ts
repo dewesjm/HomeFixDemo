@@ -1,6 +1,6 @@
 import { getSignoffFormFields, isAddedSignoffFormField, SignoffFormField } from '../../data/signoff-form-fields';
 import {
-  canEditFills, canEditLabel, fieldProblem, hasNumberFormat, hasTextFormat, hasTypedOptions, savedFormFields,
+  canEditLabel, fieldProblem, hasNumberFormat, hasTextFormat, hasTypedOptions, savedFormFields,
 } from './form-field-edits';
 
 /* the starting rows only: the table is cached, so other specs' added fields may be in it */
@@ -29,8 +29,6 @@ describe('Signoff Form Fields: what admin may change', () => {
     expect(hasTextFormat(field('oversightInspector'))).toBe(false);
     expect(canEditLabel(field('decision'))).toBe(false);
     expect(canEditLabel(field('references'))).toBe(true);
-    expect(canEditFills(field('references'))).toBe(false);
-    expect(canEditFills(field('phMin'))).toBe(true);
   });
 
   it('refuses a blank label or a lowest above the highest', () => {

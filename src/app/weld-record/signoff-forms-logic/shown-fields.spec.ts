@@ -90,7 +90,7 @@ describe('shown-fields visibleSignoffFields', () => {
     const both = fitJob({ jointDesign: 'C-65' });
     setStepFieldConfig('pipe', DEFAULT_TYPE_DEFINITIONS.map(a => a.typeId === 'fit' ? { ...a, fields: [
       { key: 'consumableInsertType', required: false },
-      { key: 'consumableInsertSize', disabledIf: { all: [{ source: 'jointDetail', key: 'material.titanium', equals: 'No' }] } },
+      { key: 'consumableInsertSize', required: true, disabledIf: { all: [{ source: 'jointDetail', key: 'material.titanium', equals: 'No' }] } },
       { key: 'deferTack' },
     ] as FieldActivation[] } : a));
     const shown = visibleSignoffFields(fitOf(both), both, {});

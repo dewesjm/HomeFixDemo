@@ -10,7 +10,7 @@ import type { JointType } from '../../data/jobs';
 function formFields(step: StepRef): FormField[] {
   return getActivationForStep(step).fields.flatMap(a => {
     const cat = lookupCatalogField(a.key);
-    return cat && !cat.inactive ? [{ ...cat, required: a.required ?? !!cat.defaultRequired }] : [];
+    return cat && !cat.inactive ? [{ ...cat, required: !!a.required }] : [];
   });
 }
 function ownValue(step: StepRef, field: FormField): boolean {

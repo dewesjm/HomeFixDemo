@@ -213,7 +213,7 @@ describe('joint-form stage-form', () => {
   it('finds dependent fields left holding a value after their trigger changed', () => {
     const stage = stageOf(job(), 'tack', { inputs: { phMin: 'NC', actualPhMin: 'NC' } });
     const def = DEFAULT_TYPE_DEFINITIONS.find(d => d.typeId === 'tack')!;
-    setStepFieldConfig('pipe', [{ ...def, fields: [...def.fields, { key: 'portionInspected' }] }]);
+    setStepFieldConfig('pipe', [{ ...def, fields: [...def.fields, { key: 'portionInspected', showIf: { all: [{ source: 'field', key: 'partial', equals: 'yes' }] } }] }]);
     try {
       const current = { ...stage, inputs: { partial: '', portionInspected: 'left over' } };
       expect(hiddenFieldsWithValues(current).map(f => f.key)).toContain('portionInspected');

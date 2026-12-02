@@ -1,7 +1,6 @@
-/* Admin > Signoff Form Fields: one table row per catalog field, with its Type, Options from, Format
-   and default rules as the page and its export show them. */
+/* Admin > Signoff Form Fields: one table row per catalog field, with its Type, Options from and
+   Format as the page and its export show them. */
 import { catalogFieldOptionsFrom, catalogFieldTypeLabel, lookupCatalogField, SignoffFormEntry } from '../../../catalogs/field-catalog';
-import { fieldRuleLines } from '../../../signoff-forms-logic/field-rule-lines';
 
 export interface SignoffFormFieldRow {
   key: string;
@@ -9,8 +8,6 @@ export interface SignoffFormFieldRow {
   typeLabel: string;
   optionsFrom: string;
   format: string;
-  /* "Condition: Behaviors", e.g. "Always: Show, Required" */
-  rules: string[];
   /* Yes, or No for an added field made Inactive */
   active: string;
 }
@@ -31,8 +28,6 @@ export function fieldFormat(f: Pick<SignoffFormEntry, 'type' | 'unit' | 'minFiel
   return parts.join(', ');
 }
 
-/* the table's own defaults; a Type's form can still change them on Signoff Type Forms. Default
-   rules never prepopulate from another step, so the step label is the step id. */
 export function signoffFormFieldRow(f: SignoffFormEntry): SignoffFormFieldRow {
   return {
     key: f.key,
@@ -40,7 +35,6 @@ export function signoffFormFieldRow(f: SignoffFormEntry): SignoffFormFieldRow {
     typeLabel: catalogFieldTypeLabel(f),
     optionsFrom: catalogFieldOptionsFrom(f),
     format: fieldFormat(f),
-    rules: fieldRuleLines({ key: f.key }, id => id).map(l => `${l.condition}: ${l.behaviors.join(', ')}`),
     active: f.inactive ? 'No' : 'Yes',
   };
 }

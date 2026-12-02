@@ -1,5 +1,5 @@
 <h2 class="section-title">Signoff Form Fields</h2>
-<p class="text-sm mb-sm">Every field a signoff form can show, shared by Pipe and Structural. Signoff Type Forms picks each Type's fields from this list and can change these default rules per form; an Inactive field is off every form.</p>
+<p class="text-sm mb-sm">Every field a signoff form can show, shared by Pipe and Structural. Signoff Type Forms picks each Type's fields from this list and sets their rules per form; an Inactive field is off every form.</p>
 
 <app-table-toolbar [table]="table" searchPlaceholder="Search fields…" (exportCsv)="exportCsv()">
   <button type="button" class="btn btn-sm btn-primary" (click)="openAdd()"><svg lucidePlus class="size-4"></svg> Add field</button>
@@ -14,7 +14,6 @@
       <th appSortHeader [table]="table" field="typeLabel" label="Type" class="min-w-28"></th>
       <th appSortHeader [table]="table" field="optionsFrom" label="Options from" class="min-w-44"></th>
       <th class="min-w-40">Format</th>
-      <th class="min-w-72">Default rules</th>
       <th appSortHeader [table]="table" field="active" label="Active" class="min-w-20"></th>
       <th class="w-px"></th>
     </tr>
@@ -27,11 +26,6 @@
         <td>{{ row.typeLabel }}</td>
         <td>{{ row.optionsFrom || '-' }}</td>
         <td>{{ row.format || '-' }}</td>
-        <td>
-          @for (line of row.rules; track $index) {
-            <div>{{ line }}</div>
-          }
-        </td>
         <td>{{ row.active }}</td>
         <td>
           <button type="button" class="btn btn-ghost btn-xs" title="Edit" [attr.aria-label]="'Edit ' + row.label" (click)="openEdit(row.key)">
@@ -40,14 +34,14 @@
         </td>
       </tr>
     } @empty {
-      <tr><td colspan="8" class="empty">No fields match your search.</td></tr>
+      <tr><td colspan="7" class="empty">No fields match your search.</td></tr>
     }
   </tbody>
 </table>
 </div>
 
-<!-- Edit / Add dialog: label, format, typed choices and default rules; key and type are fixed once
-     saved (a new field picks its Type here), and an added field can be made Inactive -->
+<!-- Edit / Add dialog: label, format and typed choices; key and type are fixed once saved (a new
+     field picks its Type here), and an added field can be made Inactive -->
 @if (editing(); as e) {
   @let r = e.row;
   <dialog class="modal modal-open" (close)="cancelEdit()">
@@ -160,49 +154,6 @@
           </div>
         }
 
-        <h4 class="font-semibold mb-2">Default rules</h4>
-        <div class="flex flex-col items-start gap-1 mb-2">
-          @if (canEditShowRule(r)) {
-            <ng-container *ngTemplateOutlet="condButton; context: { kind: 'show', text: showLabel(r) }"></ng-container>
-          } @else {
-            <span class="text-xs px-2 py-1 border border-base-300 rounded-box">{{ showLabel(r) }}</span>
-          }
-          @if (canEditFills(r)) {
-            @for (text of fillLabels(r); track $index) {
-              <ng-container *ngTemplateOutlet="condButton; context: { kind: 'fill', text, index: $index }"></ng-container>
-            }
-            @if (fillCount(r)) {
-              <ng-container *ngTemplateOutlet="condButton; context: { kind: 'fill', text: 'Add another Prepopulated from rule', index: fillCount(r) }"></ng-container>
-            }
-          }
-          @if (canEditOtherRules(r)) {
-            @if (canEditDisabledRule(r)) {
-              <ng-container *ngTemplateOutlet="condButton; context: { kind: 'disabled', text: disabledLabel(r) }"></ng-container>
-            } @else {
-              <span class="text-xs px-2 py-1 border border-base-300 rounded-box">{{ disabledLabel(r) }}</span>
-            }
-            <div class="flex flex-col items-start gap-1 px-2 py-1 border border-base-300 rounded-box">
-              <label class="flex items-center gap-1 text-xs">
-                Required
-                <select class="select select-bordered select-xs w-24" [ngModel]="requiredMode(r)" (ngModelChange)="setRequiredMode($event)">
-                  <option value="never">Never</option>
-                  <option value="always">Always</option>
-                  <option value="when">When…</option>
-                </select>
-              </label>
-              @if (requiredMode(r) === 'when') {
-                <ng-container *ngTemplateOutlet="condButton; context: { kind: 'required', text: requiredLabel(r), inBox: true }"></ng-container>
-              }
-            </div>
-          }
-        </div>
-        @if (e.condKey) {
-          <app-field-condition-editor [kind]="e.condKind" [group]="e.condGroup" [stepFields]="condStepFields()"
-                                      [fillStepId]="e.fillStepId" [fillFieldKey]="e.fillFieldKey"
-                                      [fillChoices]="fillChoiceList()" [fillIndex]="e.fillIndex" [fillCount]="fillCount(r)"
-                                      (groupChange)="setCondGroup($event)" (fillSourceChange)="setFillSource($event)"
-                                      (moveUp)="moveFillUp()" />
-        }
       </div>
 
       <div class="modal-action">
@@ -217,18 +168,3 @@
     </form>
   </dialog>
 }
-
-<!-- a rule that opens its condition editor (the same buttons as Signoff Type Forms); `index` says
-     which Prepopulated from rule -->
-<ng-template #condButton let-kind="kind" let-text="text" let-inBox="inBox" let-index="index">
-  <button type="button" class="btn btn-ghost btn-xs gap-1 h-auto min-h-6 py-1 justify-start text-left"
-          [class]="inBox ? '' : '!border-base-300 rounded-box'"
-          (click)="toggleCondEditor(kind, index ?? 0)">
-    @if (isCondOpen(kind, index ?? 0)) {
-      <svg lucideChevronDown class="size-3 shrink-0"></svg>
-    } @else {
-      <svg lucideChevronRight class="size-3 shrink-0"></svg>
-    }
-    <span class="text-xs font-normal">{{ text }}</span>
-  </button>
-</ng-template>

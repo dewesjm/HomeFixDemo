@@ -71,8 +71,8 @@ describe('joint-form sign-validation', () => {
     const tack = DEFAULT_TYPE_DEFINITIONS.find(a => a.typeId === 'tack')!;
     const insp = DEFAULT_TYPE_DEFINITIONS.find(a => a.typeId === 'fitup-insp')!;
     setStepFieldConfig('pipe', [
-      { ...tack, fields: [...tack.fields, { key: 'repairType' }] },
-      { ...insp, fields: [...insp.fields, { key: 'repairType' }] },
+      { ...tack, fields: [...tack.fields, { key: 'repairType', required: true }] },
+      { ...insp, fields: [...insp.fields, { key: 'repairType', required: true }] },
     ]);
     const t = stageOf(j, 'tack');
     expect(stageFieldErrors(t, ctxFor(j, t))['tack:repairType']).toBe('Repair Code is required');

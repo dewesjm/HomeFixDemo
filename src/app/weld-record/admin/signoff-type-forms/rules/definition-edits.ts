@@ -3,7 +3,7 @@
    Required when, one of its Prepopulated from rules), the fill source picker's values, and moving a
    Prepopulated from rule up the order. */
 import { FieldActivation } from '../../../../data/signoff-type-forms';
-import { disabledIfToStore, effectiveFills, fillsToStore, requiredIfToStore, showIfToStore } from '../../../signoff-forms-logic/field-rules';
+import { conditionToStore, effectiveFills, fillsToStore } from '../../../signoff-forms-logic/field-rules';
 import type { FieldCondition } from '../../../conditions-logic/form-conditions';
 import type { FieldFill } from '../../../catalogs/field-catalog';
 import { WorkGroup, workToCondition } from './condition-work';
@@ -66,15 +66,15 @@ export function fillChoices(sources: FillSource[], selected: { stepId: string; k
   return [entry(selected.stepId, selected.key, `${source}: ${fieldLabel(selected.key)}`), ...choices];
 }
 
-/* the field with its Prepopulated from rules replaced; rules the same as the catalog default are left off */
+/* the field with its Prepopulated from rules replaced; an empty list is left off */
 function withFills(a: FieldActivation, fills: FieldFill[]): FieldActivation {
-  const stored = fillsToStore(a.key, fills);
+  const stored = fillsToStore(fills);
   const { fills: _old, ...rest } = a;
   return stored === undefined ? rest : { ...rest, fills: stored };
 }
 
-/* the fields with the open editor's condition written to its field; a condition the same as the
-   catalog default is left off. A Prepopulated from rule with no source or field is removed (a new
+/* the fields with the open editor's condition written to its field; an empty condition is left
+   off. A Prepopulated from rule with no source or field is removed (a new
    one isn't added). */
 export function applyOpenCondition(acts: FieldActivation[], o: OpenCondition): FieldActivation[] {
   const key = o.condKey;
@@ -92,8 +92,7 @@ export function applyOpenCondition(acts: FieldActivation[], o: OpenCondition): F
     });
   }
   const prop = o.condKind === 'show' ? 'showIf' : o.condKind === 'disabled' ? 'disabledIf' : 'requiredIf';
-  const condition = o.condKind === 'show' ? showIfToStore(key, cond)
-    : o.condKind === 'disabled' ? disabledIfToStore(key, cond) : requiredIfToStore(key, cond);
+  const condition = conditionToStore(cond);
   return acts.map(a => {
     if (a.key !== key) return a;
     const { [prop]: _old, ...rest } = a;

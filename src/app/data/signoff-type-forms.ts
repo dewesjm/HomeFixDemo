@@ -11,19 +11,18 @@ import type { JointType } from './jobs';
 import { ET_TYPE, WELD_BUILDUP_TYPE } from './signoff-types';
 import { FieldCondition } from '../weld-record/conditions-logic/form-conditions';
 import { type FieldFill } from '../weld-record/catalogs/field-catalog';
-import { ENGINEERING_OVERRIDE_KEY } from '../weld-record/signoff-forms-logic/stage-property-keys';
+import { ENGINEERING_OVERRIDE_KEY, REJECTED_PHASE_NQC_UTRT_KEY, REJECTED_PHASE_UTRT_KEY } from '../weld-record/signoff-forms-logic/stage-property-keys';
 import { FILLER_KEYS } from '../weld-record/signoff-forms-logic/weld-fields';
 
-/* One activated field within a step; absent conditions fall back to the catalog defaults */
+/* One activated field within a step, with all of its rules: nothing comes from Admin > Signoff Form Fields */
 export interface FieldActivation {
   key: string;
   showIf?: FieldCondition;
   disabledIf?: FieldCondition;
-  /* Prepopulated from rules, tried in order (the first that holds fills the field); an empty list =
-     not prepopulated, overriding a catalog default */
+  /* Prepopulated from rules, tried in order (the first that holds fills the field) */
   fills?: FieldFill[];
   required?: boolean;
-  /* required only while this holds; an empty condition = always, overriding a catalog default */
+  /* required only while this holds; unset or empty = always */
   requiredIf?: FieldCondition;
   /* the error shown when it's required and left empty (or unchecked); unset = the standard wording */
   requiredMessage?: string;
@@ -63,6 +62,16 @@ export interface TypeDefinition {
 }
 
 /* ── Condition shorthands ── */
+/* Weld Process and the PH/IP requirements come from the WTN, and GWP, WTN and Filler Metal Type/Size
+   from EWACC, except under an engineering override (EWACC sent nothing, the values are typed) */
+const ENGINEERING_OVERRIDE_OFF: FieldCondition = { all: [{ source: 'stageProperty', key: ENGINEERING_OVERRIDE_KEY, equals: '' }] };
+const fillFromWtn = (fieldKey: string): FieldFill => ({ from: 'wtn', fieldKey, when: ENGINEERING_OVERRIDE_OFF });
+const fillFromEwacc = (fieldKey: string): FieldFill => ({ from: 'ewacc', fieldKey, when: ENGINEERING_OVERRIDE_OFF });
+/* an actual is NC, and can't be typed, while its requirement is NC */
+const ifNc = (requirement: string): FieldCondition => ({ all: [{ source: 'field', key: requirement, equals: 'NC' }] });
+const ncFrom = (requirement: string): FieldFill => ({ from: 'thisStep', fieldKey: requirement, when: ifNc(requirement) });
+const fieldIs = (key: string, equals: string): FieldCondition => ({ all: [{ source: 'field', key, equals }] });
+const jointIs = (key: string, equals: string): FieldCondition => ({ all: [{ source: 'jointDetail', key, equals }] });
 const ndtRootInspection: FieldCondition = { all: [{ source: 'jointDetail', key: 'ndtRoot', anyOf: ['5X', 'VT'] }] };
 /* Tack's filler is hidden when a consumable insert is used, and when neither part requires
    material traceability (Yes/No fields in catalogs/field-catalog.ts) */
@@ -103,7 +112,7 @@ const SIGNOFF_HISTORY: FieldActivation = { key: 'signoffHistory' };
 /* Comments under forms that end in a box: a box of its own, so it isn't drawn inside the last one */
 const BOXED_COMMENTS: FieldActivation[] = [box('comments'), COMMENTS];
 
-/* Insert and ring fields: shown when the joint design requires each (catalog defaults) */
+/* Insert and ring fields: shown when the joint design requires each (STARTING_RULES) */
 const INSERT_FIELDS: FieldActivation[] = [
   { key: 'consumableInsertType' }, same('consumableInsertSize'), same('consumableInsertId'),
 ];
@@ -130,7 +139,7 @@ const WELD_FIELDS = weldFields();
 
 /* Root's filler follows Fit's Consumable Insert, and can't be typed, while "Only Consumable Insert
    used as filler" is checked (the checkbox is only on Root); otherwise Type/Size come from EWACC, as
-   on every welding Type (the catalog's rule, repeated here as the second rule) */
+   on every welding Type (the second rule) */
 const insertOnly: FieldCondition = { all: [{ source: 'field', key: 'consumableInsertOnly', equals: 'yes' }] };
 const engineeringOverrideOff: FieldCondition = { all: [{ source: 'stageProperty', key: ENGINEERING_OVERRIDE_KEY, equals: '' }] };
 const fromInsert = (insertKey: string, ewaccKey?: string): Partial<FieldActivation> => ({
@@ -190,6 +199,73 @@ const FITUP_INSP_FIELDS: FieldActivation[] = [
 /* Affected Item and its two MIC verified rows, drawn together by the affected-item component */
 const AFFECTED_ITEM_FIELDS: FieldActivation[] = [{ key: 'affectedItem' }, { key: 'affectedMicVerified1' }, { key: 'affectedMicVerified2' }];
 
+/* ── Starting rules ──
+   The rules a field starts with on every starting form that lists it, unless that form's own entry
+   sets the same rule (Tack's filler Show when, Root's filler Prepopulated from, Records Review's
+   Drawing Rev not required). Only the starting forms use them; after that each form keeps its own. */
+const REQ = { required: true };
+const STARTING_RULES: Record<string, Partial<FieldActivation>> = {
+  /* welding */
+  weldProcedure: { ...REQ, fills: [fillFromEwacc('weldProcedure')] },
+  wtn: { ...REQ, fills: [fillFromEwacc('wtn')] },
+  weldProcess: { ...REQ, fills: [fillFromWtn('weldProcess')], disabledIf: ENGINEERING_OVERRIDE_OFF },
+  phMin: { fills: [fillFromWtn('phMin')], disabledIf: ENGINEERING_OVERRIDE_OFF },
+  phMax: { fills: [fillFromWtn('phMax')], disabledIf: ENGINEERING_OVERRIDE_OFF },
+  ipMin: { fills: [fillFromWtn('ipMin')], disabledIf: ENGINEERING_OVERRIDE_OFF },
+  ipMax: { fills: [fillFromWtn('ipMax')], disabledIf: ENGINEERING_OVERRIDE_OFF },
+  actualPhMin: { ...REQ, fills: [ncFrom('phMin')], disabledIf: ifNc('phMin') },
+  actualPhMax: { ...REQ, fills: [ncFrom('phMax')], disabledIf: ifNc('phMax') },
+  actualIpMin: { ...REQ, fills: [ncFrom('ipMin')], disabledIf: ifNc('ipMin') },
+  actualIpMax: { ...REQ, fills: [ncFrom('ipMax')], disabledIf: ifNc('ipMax') },
+  weldPosition: { ...REQ, showIf: jointIs('nInd', '1') },
+  fillerMetalType: { ...REQ, fills: [fillFromEwacc('fillerMetalType')] },
+  fillerMetalSize: { ...REQ, fills: [fillFromEwacc('fillerMetalSize')] },
+  fillerMetalMic: REQ,
+  /* NDT */
+  procedureUsed: REQ,
+  probationaryInspector: { ...REQ, showIf: fieldIs('hasProbationary', 'yes') },
+  oversightInspector: { ...REQ, showIf: fieldIs('hasProbationary', 'yes') },
+  portionInspected: { ...REQ, showIf: fieldIs('partial', 'yes') },
+  degreeRt: REQ,
+  defectCode: { ...REQ, showIf: fieldIs('result', 'unsat') },
+  weldColor: { ...REQ, showIf: jointIs('material.titanium', 'Yes') },
+  /* Fit / Pre-Fit: Yes/No fields from the catalog's Calculated section */
+  consumableInsertType: { ...REQ, showIf: jointIs('consumableInsertRequired', 'Yes') },
+  consumableInsertSize: { ...REQ, showIf: jointIs('consumableInsertRequired', 'Yes') },
+  consumableInsertId: { ...REQ, requiredIf: jointIs('controlledMaterial', 'Yes'), showIf: jointIs('consumableInsertRequired', 'Yes') },
+  backingRingType: { ...REQ, showIf: jointIs('backingRingRequired', 'Yes') },
+  backingRingId: { ...REQ, requiredIf: jointIs('controlledMaterial', 'Yes'), showIf: jointIs('backingRingRequired', 'Yes') },
+  /* Weld Build-Up */
+  affectedItem: REQ,
+  affectedMicVerified1: { ...REQ, showIf: jointIs('part1Traceability', 'Yes') },
+  affectedMicVerified2: { ...REQ, showIf: jointIs('part2Traceability', 'Yes') },
+  /* Repair: "exceeded" sends the joint to that phase's RT/UT, so it shows only when there is one:
+     N Ind 1 and 2 joints have the NQC RT/UT row, N Ind 3 the regular row */
+  repairType: REQ,
+  allowableThicknessExceededN1: { showIf: { all: [
+    { source: 'jointDetail', key: 'nInd', equals: '1' },
+    { source: 'stageProperty', key: REJECTED_PHASE_NQC_UTRT_KEY, equals: 'yes' },
+  ] } },
+  allowableThicknessExceededN23: { showIf: { any: [
+    { all: [{ source: 'jointDetail', key: 'nInd', equals: '2' }, { source: 'stageProperty', key: REJECTED_PHASE_NQC_UTRT_KEY, equals: 'yes' }] },
+    { all: [{ source: 'jointDetail', key: 'nInd', equals: '3' }, { source: 'stageProperty', key: REJECTED_PHASE_UTRT_KEY, equals: 'yes' }] },
+  ] } },
+  /* the signoff section */
+  decision: REQ,
+  /* Fit-Up Insp verify rows: shown when the Fabrication value they check applies */
+  verifyMic1: { ...REQ, showIf: jointIs('part1Traceability', 'Yes') },
+  verifyMic2: { ...REQ, showIf: jointIs('part2Traceability', 'Yes') },
+  verifyDrawingRev: REQ,
+  verifyActualThickness: REQ,
+  verifyRevisedJointDesign: { ...REQ, showIf: jointIs('revisedJointDesignEntered', 'Yes') },
+};
+
+/* a starting form's entry with the starting rules it doesn't set itself; copies, so no two forms share one */
+const withStartingRules = (a: FieldActivation): FieldActivation => structuredClone({ ...STARTING_RULES[a.key], ...a });
+
+/* every starting form: starting rules filled in, then line numbers */
+const finishForm = (d: TypeDefinition): TypeDefinition => ({ ...d, fields: numberLines(d.fields.map(withStartingRules)) });
+
 export const DEFAULT_TYPE_DEFINITIONS: TypeDefinition[] = ([
   { typeId: 'pre-fit', fields: [...INSERT_FIELDS, ...RING_FIELDS, COMMENTS] },
   { typeId: 'fit', fields: [TYPE, ...INSERT_FIELDS, ...RING_FIELDS, { key: 'deferTack' }, COMMENTS] },
@@ -206,7 +282,7 @@ export const DEFAULT_TYPE_DEFINITIONS: TypeDefinition[] = ([
   { typeId: 'review-o63', fields: [...RECORDS_REVIEW_FIELDS, SIGNOFF_HISTORY, DECISION, COMMENTS], verifyAgainst: 'record' },
   { typeId: 'review-o04', fields: [...RECORDS_REVIEW_FIELDS, SIGNOFF_HISTORY, DECISION, COMMENTS], verifyAgainst: 'record' },
   { typeId: 'sold', fields: [] },
-] satisfies TypeDefinition[]).map(a => ({ ...a, fields: numberLines(a.fields) }));
+] satisfies TypeDefinition[]).map(finishForm);
 
 /* ── Storage ── */
 
@@ -222,14 +298,14 @@ const STRUCTURAL_TYPE_DEFINITIONS: TypeDefinition[] = [
   ...DEFAULT_TYPE_DEFINITIONS
     .filter(d => !['pre-fit', 'tack', 'deferred-tack', 'fitup-release', 'interim'].includes(d.typeId))
     .map(d => without(d, STRUCTURAL_LEFT_OUT[d.typeId])),
-  ((et: TypeDefinition) => ({ ...et, fields: numberLines(et.fields) }))(ndtType(ET_TYPE, [DECISION, { key: 'references' }])),
+  finishForm(ndtType(ET_TYPE, [DECISION, { key: 'references' }])),
 ];
 export function defaultTypeDefinitions(jointType: JointType): TypeDefinition[] {
   return jointType === 'pipe' ? DEFAULT_TYPE_DEFINITIONS : STRUCTURAL_TYPE_DEFINITIONS;
 }
 
 let version = 0;
-/* also changes when Admin > Signoff Form Fields saves (labels and default rules) */
+/* also changes when Admin > Signoff Form Fields saves (labels, format, Active) */
 export const stepFieldConfigVersion = () => version + repairCodesVersion() * 1_000_000 + signoffFormFieldsVersion() * 1_000_000_000;
 
 const _cache = new Map<JointType, TypeDefinition[]>();

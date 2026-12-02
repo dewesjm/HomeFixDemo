@@ -1,9 +1,8 @@
 /* What admin may change on a Signoff Form Fields row, used by Admin > Signoff Form Fields and by
    Reference Data Service's saveSignoffFormField. Key and Type are fixed once a field exists; the label,
-   format, typed choices and default rules can change where the field allows it; only added fields can
-   be made Inactive. Also a new field's key, a new choice's stored value and the checks before a save. */
+   format and typed choices can change where the field allows it; only added fields can be made
+   Inactive. A field's rules are set per form on Signoff Type Forms. Also a new field's key, a new choice's stored value and the checks before a save. */
 import { FieldOption, isAddedSignoffFormField, SignoffFormField, SignoffFormFieldType, startingSignoffFormField } from '../../data/signoff-form-fields';
-import { hasBuiltInShowRule, hasFixedRules } from './field-rules';
 
 /* fields whose on-screen name comes from somewhere else, so the label here only names them in admin:
    Inspection Results (Routing Settings' decision label) and Affected Item's MIC rows (the joint member) */
@@ -11,7 +10,7 @@ const SCREEN_LABEL_ELSEWHERE = new Set(['decision', 'affectedMicVerified1', 'aff
 
 export const canEditLabel = (f: SignoffFormField) => !SCREEN_LABEL_ELSEWHERE.has(f.key);
 
-/* Special fields (drawn by their own code) keep their label and rules only */
+/* Special fields (drawn by their own code) keep their label only */
 const isSpecial = (f: SignoffFormField) => !!f.ownComponent;
 
 /* Format: Text (not a person search) has max length; Number has decimals, lowest/highest and unit */
@@ -20,12 +19,6 @@ export const hasNumberFormat = (f: SignoffFormField) => !isSpecial(f) && f.type 
 
 /* a droplist or radio whose choices are typed into the table (no "Options from") */
 export const hasTypedOptions = (f: SignoffFormField) => !isSpecial(f) && (f.type === 'select' || f.type === 'radio') && !f.optionsFrom;
-
-export const canEditShowRule = (f: SignoffFormField) => !hasBuiltInShowRule(f.key);
-export const canEditOtherRules = (f: SignoffFormField) => !hasFixedRules(f.key);
-export const canEditDisabledRule = (f: SignoffFormField) => canEditOtherRules(f) && !f.disabled;
-/* a Prepopulated from rule needs a field the person could otherwise type into, drawn as an ordinary field */
-export const canEditFills = (f: SignoffFormField) => canEditDisabledRule(f) && !isSpecial(f) && !f.signoffValue;
 
 /* ── Typed options ── */
 
@@ -81,11 +74,6 @@ const CHANGEABLE: Partial<Record<Prop, (f: SignoffFormField) => boolean>> = {
   max: hasNumberFormat,
   unit: hasNumberFormat,
   options: hasTypedOptions,
-  defaultShowIf: canEditShowRule,
-  defaultDisabledIf: canEditDisabledRule,
-  defaultRequired: canEditOtherRules,
-  defaultRequiredIf: canEditOtherRules,
-  defaultFills: canEditFills,
   inactive: f => isAddedSignoffFormField(f.key),
 };
 
@@ -94,14 +82,12 @@ const NEW_TYPES: SignoffFormFieldType[] = ['text', 'number', 'select', 'radio', 
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 const isObject = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
-const isCondition = (v: unknown) => isObject(v) && (Array.isArray(v['all']) || Array.isArray(v['any']));
 
-/* the sent row with values that mean "not set" left out (false, null, an empty rule) */
+/* the sent row with values that mean "not set" left out (false, null) */
 function tidy(sent: Record<string, unknown>): Record<string, unknown> {
   const out: Record<string, unknown> = {};
   for (const [prop, value] of Object.entries(sent)) {
     if (value === null || value === undefined || value === false) continue;
-    if (Array.isArray(value) && !value.length && prop === 'defaultFills') continue;
     out[prop] = value;
   }
   return out;
@@ -116,16 +102,7 @@ function shapeProblem(f: Record<string, unknown>): string {
   const decimals = f['decimals'];
   if (typeof decimals === 'number' && (!Number.isInteger(decimals) || decimals < 0 || decimals > 4)) return 'decimals must be a whole number from 0 to 4';
   if (f['unit'] !== undefined && typeof f['unit'] !== 'string') return 'unit must be text';
-  if (f['defaultRequired'] !== undefined && f['defaultRequired'] !== true) return 'defaultRequired must be true or false';
   if (f['inactive'] !== undefined && f['inactive'] !== true) return 'inactive must be true or false';
-  for (const prop of ['defaultShowIf', 'defaultDisabledIf', 'defaultRequiredIf'] as const) {
-    if (f[prop] !== undefined && !isCondition(f[prop])) return `${prop} must be { all: [...] } or { any: [...] }`;
-  }
-  const fills = f['defaultFills'];
-  if (fills !== undefined && !(Array.isArray(fills) && fills.every(r => isObject(r) && typeof r['fieldKey'] === 'string'
-    && (typeof r['stepId'] === 'string' || ['thisStep', 'wtn', 'ewacc'].includes(r['from'] as string)) && isCondition(r['when'])))) {
-    return 'each defaultFills rule needs fieldKey, a source (stepId, or from: thisStep, wtn or ewacc) and when';
-  }
   const options = f['options'];
   if (options !== undefined && !(Array.isArray(options) && options.every(o => isObject(o) && typeof o['label'] === 'string'
     && (o['value'] === undefined || typeof o['value'] === 'string')))) {

@@ -54,8 +54,8 @@ export function hasStepActivation(step: StepRef): boolean {
   return !!findDefinition(step);
 }
 
-/* a field's settings on a step: its definition's entry, else the catalog defaults (a step with no
-   definition, or a field its definition doesn't list) */
+/* a field's settings on a step: its definition's entry, else no rules (a step with no definition,
+   or a field its definition doesn't list) */
 export function fieldActivation(step: StepRef, key: string): FieldActivation {
   return findDefinition(step)?.fields.find(a => a.key === key) ?? { key };
 }

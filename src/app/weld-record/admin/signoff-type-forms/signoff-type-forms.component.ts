@@ -32,10 +32,7 @@ import { getActivationForStep, definitionFields } from '../../signoff-forms-logi
 import { activeFormFields, catalogFieldOptionsFrom, catalogFieldTypeLabel, isVerifyRow, lookupCatalogField } from '../../catalogs/field-catalog';
 import { getTemplates } from '../../routing-logic/routing-settings-rules';
 import {
-  defaultShowIf,
-  defaultDisabledIf,
   isAlwaysReadOnly,
-  defaultRequiredIf,
   requiredRuleText,
   requiredMode,
   withRequiredMode,
@@ -431,7 +428,7 @@ export class AdminSignoffTypeFormsComponent {
       const fieldActivations = current.map(a => a.key === key ? withRequiredMode(a, mode) : a);
       if (mode !== 'when') return { ...e, fieldActivations, condKey: editingRequired ? null : e.condKey };
       const act = fieldActivations.find(a => a.key === key);
-      const cond = act?.requiredIf ?? defaultRequiredIf(key);
+      const cond = act?.requiredIf;
       return { ...e, fieldActivations, condKey: key, condKind: 'required', condGroup: conditionToWork(cond) };
     });
   }
@@ -456,9 +453,9 @@ export class AdminSignoffTypeFormsComponent {
       if (open) return { ...e, fieldActivations, condKey: null };
       const act = fieldActivations.find(a => a.key === key) ?? { key };
       const fill = kind === 'fill' ? effectiveFills(act)[index] : undefined;
-      const current = kind === 'show' ? (act?.showIf ?? defaultShowIf(key))
-        : kind === 'disabled' ? (act?.disabledIf ?? defaultDisabledIf(key))
-        : kind === 'required' ? (act?.requiredIf ?? defaultRequiredIf(key)) : fill?.when;
+      const current = kind === 'show' ? act.showIf
+        : kind === 'disabled' ? act.disabledIf
+        : kind === 'required' ? act.requiredIf : fill?.when;
       return { ...e, fieldActivations, condKey: key, condKind: kind, condGroup: conditionToWork(current), fillIndex: index, fillStepId: fillSourceId(fill), fillFieldKey: fill?.fieldKey ?? '' };
     });
   }

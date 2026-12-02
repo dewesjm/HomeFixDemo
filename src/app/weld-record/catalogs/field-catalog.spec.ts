@@ -53,7 +53,6 @@ describe('field catalog', () => {
   it('keeps admin-edited option lists live and values imported at load', () => {
     expect(Object.getOwnPropertyDescriptor(lookupCatalogField('weldPosition'), 'options')?.get).toBeDefined();
     expect(lookupCatalogField('degreeRt')?.options?.length).toBeGreaterThan(0);
-    expect(lookupCatalogField('weldProcess')?.defaultDisabledIf).toEqual({ all: [{ source: 'stageProperty', key: 'engineeringEntry', equals: '' }] });
   });
 
   it('builds the fixed answers from their Signoff Form rows', () => {
