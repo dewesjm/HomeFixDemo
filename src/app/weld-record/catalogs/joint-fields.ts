@@ -1,15 +1,21 @@
 /* Weld Record's joint fields under the labels the Joint Details panel uses, grouped as Pipe Welding's
    Advanced Search shows them: the joint record's own fields plus currentRouting (the joint's routing now)
    and vt (worked out from the NDT requirement, as Joint Details shows it). kind: how a filter matches
-   it (list = pick from the values joints have). Used by Advanced Search and the joint service. */
+   it (list = pick from the values joints have). Used by Advanced Search and the joint service.
+   Separate from field-catalog.ts: that list is for conditions; this one is for searching joints. */
 import type { FieldKind } from '../../shared/filter-engine';
 import { NDT_LABELS } from '../../data/ndt-labels';
 
+/* one searchable field: the joint property it reads, its label, its Advanced Search group, and how a
+   filter on it matches (text, list, number, ...) */
 export interface JointFieldEntry { key: string; label: string; group: string; kind: FieldKind; }
 
+/* shorthand for one entry; kind defaults to text */
 const f = (key: string, label: string, group: string, kind: FieldKind = 'text'): JointFieldEntry => ({ key, label, group, kind });
 
+/* the fields in the order Advanced Search lists them, group by group */
 export const JOINT_FIELD_CATALOG: JointFieldEntry[] = [
+  /* Job: which joint it is, and where it is in its routing */
   f('xrefid', 'XREFID', 'Job'),
   f('ship', 'Ship', 'Job'),
   f('hull', 'Hull', 'Job'),
@@ -17,6 +23,7 @@ export const JOINT_FIELD_CATALOG: JointFieldEntry[] = [
   f('drawingRev', 'Drawing Rev', 'Job'),
   f('joint', 'Joint', 'Job'),
   f('currentRouting', 'Routing', 'Job', 'list'),
+  /* Welding: design, materials and items */
   f('jointDesign', 'Joint Design', 'Welding', 'list'),
   f('weldType', 'Weld Type', 'Welding', 'list'),
   f('materialType1', 'Material Type 1', 'Welding', 'list'),
@@ -30,6 +37,7 @@ export const JOINT_FIELD_CATALOG: JointFieldEntry[] = [
   f('sequenceNumber', 'Sequence #', 'Welding'),
   f('nInd', 'Nuclear Indicator', 'Welding', 'list'),
   f('engineeringNotes', 'Engineering Notes', 'Welding'),
+  /* NDT: the inspection requirements, labelled as on Joint Details */
   f('ndt', 'NDT', 'NDT'),
   f('rtRoot', NDT_LABELS.rtRoot, 'NDT', 'list'),
   f('rtFinal', NDT_LABELS.rtFinal, 'NDT', 'list'),
@@ -39,6 +47,7 @@ export const JOINT_FIELD_CATALOG: JointFieldEntry[] = [
   f('ut', NDT_LABELS.ut, 'NDT', 'list'),
   f('vt', NDT_LABELS.vt, 'NDT', 'list'),
   f('pwht', 'PWHT', 'NDT'),
+  /* Additional: paperwork, reference numbers, flags and attribute codes */
   f('order', 'Order', 'Additional'),
   f('workPackage', 'Work Package', 'Additional'),
   f('workPermit', 'Work Permit', 'Additional'),
