@@ -282,16 +282,6 @@ export function setSignoffFormFields(rows: SignoffFormField[]): void {
   localStorage.setItem(STORAGE.signoffFormFields, JSON.stringify(rows));
 }
 
-/* the starting rows back as they were; fields added in admin are kept as they are, so their keys
-   (and the values saved under them) are never handed to another field */
-export function resetSignoffFormFields(): void {
-  const added = getSignoffFormFields().filter(f => isAddedSignoffFormField(f.key));
-  version++;
-  cache = undefined;
-  localStorage.removeItem(STORAGE.signoffFormFields);
-  if (added.length) setSignoffFormFields([...structuredClone(DEFAULT_SIGNOFF_FORM_FIELDS), ...added]);
-}
-
 /* a field's starting row (undefined for a field added in admin) */
 export function startingSignoffFormField(key: string): SignoffFormField | undefined {
   return DEFAULT_SIGNOFF_FORM_FIELDS.find(f => f.key === key);

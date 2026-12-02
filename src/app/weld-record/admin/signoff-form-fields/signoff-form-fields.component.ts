@@ -11,13 +11,12 @@ import { LucideCheck, LucideChevronDown, LucideChevronRight, LucidePencil, Lucid
 
 import { catalogFieldTypeLabel, formFields, lookupCatalogField } from '../../catalogs/field-catalog';
 import { formFieldValues } from '../../catalogs/field-choices';
-import { FieldOption, getSignoffFormFields, resetSignoffFormFields, SignoffFormField } from '../../../data/signoff-form-fields';
+import { FieldOption, getSignoffFormFields, SignoffFormField } from '../../../data/signoff-form-fields';
 import { disabledRuleText, fillRuleTexts, requiredRuleText, showRuleText } from '../../signoff-forms-logic/field-rules';
 import type { RequiredMode } from '../../signoff-forms-logic/field-rules';
 import { WTN_FILL_FIELDS } from '../../../future/weld-engineering/procedure-service/procedure-usage';
 import { EWACC_FIELDS } from '../../ewacc-service/ewacc-service';
 import { ToastService } from '../../../shared/toast.service';
-import { ConfirmService } from '../../../shared/confirm.service';
 import { TableState } from '../../../shared/table-state';
 import { TableToolbarComponent } from '../../../shared/table-toolbar.component';
 import { SortHeaderComponent } from '../../../shared/sort-header.component';
@@ -56,7 +55,6 @@ interface EditState extends OpenCondition {
 })
 export class AdminSignoffFormFieldsComponent {
   private toast = inject(ToastService);
-  private confirm = inject(ConfirmService);
 
   table = new TableState<SignoffFormFieldRow>(['label', 'key', 'typeLabel', 'optionsFrom', 'active']);
   editing = signal<EditState | null>(null);
@@ -134,14 +132,6 @@ export class AdminSignoffFormFieldsComponent {
     this.refresh();
     this.editing.set(null);
     this.toast.add({ severity: 'success', summary: e.isNew ? 'Added' : 'Saved', detail: result.data.field.label, life: 3000 });
-  }
-
-  resetAll() {
-    this.confirm.confirmDelete('all changes to the starting fields (added fields stay)', () => {
-      resetSignoffFormFields();
-      this.refresh();
-      this.toast.add({ severity: 'info', summary: 'Reset to defaults', life: 3000 });
-    });
   }
 
   private updateRow(change: (row: SignoffFormField) => SignoffFormField) {

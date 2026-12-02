@@ -3,7 +3,6 @@
 
 <app-table-toolbar [table]="table" searchPlaceholder="Search fields…" (exportCsv)="exportCsv()">
   <button type="button" class="btn btn-sm btn-primary" (click)="openAdd()"><svg lucidePlus class="size-4"></svg> Add field</button>
-  <button type="button" class="btn btn-sm btn-ghost" (click)="resetAll()">Reset all to defaults</button>
 </app-table-toolbar>
 
 <div class="overflow-x-auto">
@@ -65,10 +64,12 @@
               <span class="text-sm py-1">{{ r.label }}</span>
             }
           </label>
-          <div>
-            <div class="label-text">Key</div>
-            <div class="text-sm py-1">{{ e.isNew ? 'Made from the label when saved' : r.key }}</div>
-          </div>
+          @if (!e.isNew) {
+            <label class="form-control">
+              <span class="label-text">Key</span>
+              <input type="text" class="input input-bordered input-sm w-full" [value]="r.key" disabled />
+            </label>
+          }
           @if (e.isNew) {
             <label class="form-control">
               <span class="label-text">Type</span>
