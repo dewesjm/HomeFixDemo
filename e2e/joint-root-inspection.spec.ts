@@ -9,14 +9,15 @@ import {
 const question = (page: Page, method: string) =>
   signoffPanel(page).getByRole('combobox', { name: `Did you perform ${method} inspection and was it successful?` });
 
-/* fills Root's weld fields. The 5X joint is engineering-entry, so GWP, WTN, process and filler are typed in after an
-   Engineering Override reason; the VT joint has them assigned and locked. */
+/* fills Root's weld fields. The 5X joint is engineering-entry, so GWP, WTN, process and filler are typed in after
+   Engineering Override is pressed and a reason given; the VT joint has them assigned. */
 async function fillRootWeld(page: Page) {
   const panel = signoffPanel(page);
   const gwp = panel.getByRole('textbox', { name: 'GWP*' });
   if (await gwp.count()) {
-    await fillAndLeave(gwp, 'W-327');
+    await panel.getByRole('button', { name: 'Engineering Override' }).click();
     await answerConfirm(page, 'Engineering Override - Root', 'Procedure not yet loaded', 'Continue');
+    await fillAndLeave(gwp, 'W-327');
     await fillAndLeave(panel.getByRole('textbox', { name: 'WTN*' }), '06.1-1');
     await panel.getByRole('combobox', { name: /^Weld Process\*?$/ }).selectOption({ label: 'GTAW' });
     await fillAndLeave(panel.getByRole('textbox', { name: 'Filler Metal Type*' }), 'ER70S-2');

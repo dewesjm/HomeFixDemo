@@ -67,23 +67,28 @@ test('Tack with Actual PH Max over the limit: accepted as a deviation, held for 
   await expectRouting(page, 'Fit-Up Insp');
 });
 
-test('Engineering override: a typed GWP asks for a reason, is kept on leaving, locks, and reopens with a new reason', async ({ page }) => {
+test('Engineering override: the button asks for a reason and opens GWP; values are kept on leaving, lock, and reopen with a new reason', async ({ page }) => {
   await openJoint(page, ENGINEERING_ENTRY_JOINT);
   await expectRouting(page, 'Tack');
   const panel = signoffPanel(page);
   const gwp = panel.getByRole('textbox', { name: 'GWP*' });
+  const override = panel.getByRole('button', { name: 'Engineering Override' });
   await expect(gwp).toHaveValue('');
+  /* locked until Engineering Override is pressed */
+  await expect(gwp).toBeDisabled();
 
-  /* Cancel takes the value back out */
-  await fillAndLeave(gwp, 'W-900');
+  /* Cancel leaves the values locked */
+  await override.click();
   const dialog = page.getByRole('dialog');
   await expect(dialog.getByRole('heading', { name: 'Engineering Override - Tack' })).toBeVisible();
   await dialog.getByRole('button', { name: 'Cancel' }).click();
   await expect(dialog).toHaveCount(0);
-  await expect(gwp).toHaveValue('');
+  await expect(gwp).toBeDisabled();
 
-  await fillAndLeave(gwp, 'W-900');
+  await override.click();
   await answerConfirm(page, 'Engineering Override - Tack', 'Procedure not yet loaded', 'Continue');
+  await expect(gwp).toBeEnabled();
+  await fillAndLeave(gwp, 'W-900');
   /* once the reason is given, more values go in without asking again */
   await fillAndLeave(panel.getByRole('textbox', { name: 'WTN*' }), '99.1-1');
   await expect(dialog).toHaveCount(0);
