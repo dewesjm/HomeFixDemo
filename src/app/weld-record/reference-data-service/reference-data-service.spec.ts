@@ -1,6 +1,6 @@
 import {
   getDefectCodes, getLocations, getQualifications, getRepairCodes, getRoutingSettings,
-  getSignoffForms, getSignoffTypes,
+  getSignoffFormFields, getSignoffForms, getSignoffTypes, saveSignoffFormField,
 } from './reference-data-service';
 
 describe('reference data service', () => {
@@ -16,6 +16,7 @@ describe('reference data service', () => {
       routings: getRoutingSettings('pipe').data.routings,
       types: getSignoffTypes('pipe').data.types,
       forms: getSignoffForms('pipe').data.forms,
+      fields: getSignoffFormFields().data.fields,
     };
     for (const [name, rows] of Object.entries(answers)) {
       expect(Array.isArray(rows)).withContext(name).toBeTrue();
@@ -27,5 +28,17 @@ describe('reference data service', () => {
     const first = getQualifications().data.qualifications;
     first.push('CHANGED');
     expect(getQualifications().data.qualifications).not.toContain('CHANGED');
+  });
+
+  it('saves a Signoff Form Field and answers why one is refused', () => {
+    const added = saveSignoffFormField({ label: 'Heat Number', type: 'text' });
+    if (!added.ok) throw new Error(added.error);
+    expect(added.data.added).toBeTrue();
+    const key = added.data.field.key;
+    expect(key).toMatch(/^customHeatNumber/);
+    const field = getSignoffFormFields().data.fields.find(f => f.key === key)!;
+    expect(saveSignoffFormField({ ...field, inactive: true }).ok).toBeTrue();
+    expect(getSignoffFormFields().data.fields.find(f => f.key === key)!.inactive).toBeTrue();
+    expect(saveSignoffFormField({ label: '', type: 'text' })).toEqual({ ok: false, error: 'Label is required', title: 'Field not saved' });
   });
 });

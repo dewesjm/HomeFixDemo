@@ -1,36 +1,16 @@
-/* Admin > Signoff Form Fields edits: what each field lets admin change, the condition editor's working
-   copy written back to the row's default rules, and the Required droplist and typed options on a row.
-   Defaults live on the row itself (defaultShowIf, defaultFills, ...); Signoff Type Forms can still
-   change them per form. Also a new field's key and starting row, and Active for added fields. */
-import { FieldOption, isAddedSignoffFormField, SignoffFormField, startingSignoffFormField } from '../../../../data/signoff-form-fields';
+/* Admin > Signoff Form Fields edits: the condition editor's working copy written back to the row's
+   default rules, the Required droplist and typed options on a row, a new field's starting row, and
+   Active for added fields. What each field lets admin change is signoff-forms-logic/form-field-edits.ts
+   (shared with Reference Data Service's saveSignoffFormField). Defaults live on the row itself
+   (defaultShowIf, defaultFills, ...); Signoff Type Forms can still change them per form. */
+import { FieldOption, isAddedSignoffFormField, SignoffFormField } from '../../../../data/signoff-form-fields';
 import { FieldActivation } from '../../../../data/signoff-type-forms';
 import { FieldCondition, hasClauses } from '../../../conditions-logic/form-conditions';
 import type { FieldFill } from '../../../catalogs/field-catalog';
-import { hasBuiltInShowRule, hasFixedRules, RequiredMode } from '../../../signoff-forms-logic/field-rules';
+import { RequiredMode } from '../../../signoff-forms-logic/field-rules';
+import { optionValue } from '../../../signoff-forms-logic/form-field-edits';
 import { workToCondition } from '../../signoff-type-forms/rules/condition-work';
 import { EWACC, OpenCondition, THIS_STEP, WTN } from '../../signoff-type-forms/rules/definition-edits';
-
-/* fields whose on-screen name comes from somewhere else, so the label here only names them in admin:
-   Inspection Results (Routing Settings' decision label) and Affected Item's MIC rows (the joint member) */
-const SCREEN_LABEL_ELSEWHERE = new Set(['decision', 'affectedMicVerified1', 'affectedMicVerified2']);
-
-export const canEditLabel = (f: SignoffFormField) => !SCREEN_LABEL_ELSEWHERE.has(f.key);
-
-/* Special fields (drawn by their own code) keep their label and rules only */
-const isSpecial = (f: SignoffFormField) => !!f.ownComponent;
-
-/* Format: Text (not a person search) has max length; Number has decimals, lowest/highest and unit */
-export const hasTextFormat = (f: SignoffFormField) => !isSpecial(f) && f.type === 'text' && !f.personSearch;
-export const hasNumberFormat = (f: SignoffFormField) => !isSpecial(f) && f.type === 'number';
-
-/* a droplist or radio whose choices are typed into the table (no "Options from") */
-export const hasTypedOptions = (f: SignoffFormField) => !isSpecial(f) && (f.type === 'select' || f.type === 'radio') && !f.optionsFrom;
-
-export const canEditShowRule = (f: SignoffFormField) => !hasBuiltInShowRule(f.key);
-export const canEditOtherRules = (f: SignoffFormField) => !hasFixedRules(f.key);
-export const canEditDisabledRule = (f: SignoffFormField) => canEditOtherRules(f) && !f.disabled;
-/* a Prepopulated from rule needs a field the person could otherwise type into, drawn as an ordinary field */
-export const canEditFills = (f: SignoffFormField) => canEditDisabledRule(f) && !isSpecial(f) && !f.signoffValue;
 
 /* the row's default rules as a form's explicit settings, so the shared rule texts (field-rules.ts)
    describe the working copy rather than the saved table */
@@ -98,22 +78,8 @@ export function withDefaultRequiredMode(f: SignoffFormField, mode: RequiredMode)
 
 /* ── Typed options ── */
 
-/* a new choice's stored value, made from its label once: lower case, letters and digits joined by
-   dashes, unique in the list (Heavy Duty -> heavy-duty, then heavy-duty-2) */
-export function optionValue(label: string, taken: string[]): string {
-  const base = label.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'option';
-  let value = base;
-  for (let n = 2; taken.includes(value); n++) value = `${base}-${n}`;
-  return value;
-}
-
 export function withNewOption(options: FieldOption[], label: string): FieldOption[] {
   return [...options, { label: label.trim(), value: optionValue(label, options.map(o => o.value)) }];
-}
-
-/* a starting choice can be renamed but not removed: code, rules and saved answers read its value */
-export function isStartingOption(key: string, value: string): boolean {
-  return !!startingSignoffFormField(key)?.options?.some(o => o.value === value);
 }
 
 /* ── Adding a field ── */
@@ -143,17 +109,6 @@ export function newFieldType(f: SignoffFormField): NewFieldType {
   return ({ number: 'Number', select: 'Droplist', radio: 'Radio', checkbox: 'Checkbox', text: 'Text' } as const)[f.type];
 }
 
-/* a new field's key, made from its label once and never changed or reused: "custom" and the label in
-   camel case (Heat Number -> customHeatNumber), numbered when taken. The prefix keeps it clear of the
-   keys code reads (verify rows, override fields, a step's own values). */
-export function newFieldKey(label: string, taken: string[]): string {
-  const words = label.trim().replace(/[^A-Za-z0-9]+/g, ' ').trim().split(' ').filter(Boolean);
-  const base = 'custom' + (words.map(w => w[0].toUpperCase() + w.slice(1).toLowerCase()).join('') || 'Field');
-  let key = base;
-  for (let n = 2; taken.includes(key); n++) key = `${base}${n}`;
-  return key;
-}
-
 /* only fields added in admin can be made Inactive: code reads the starting fields by key */
 export const canSetActive = (f: SignoffFormField) => f.key !== NEW_FIELD_KEY && isAddedSignoffFormField(f.key);
 
@@ -165,14 +120,4 @@ export function formatNumber(text: string): number | undefined {
   if (!t) return undefined;
   const n = Number(t);
   return Number.isFinite(n) ? n : undefined;
-}
-
-/* what's wrong with the row before it can be saved ('' = nothing) */
-export function fieldProblem(f: SignoffFormField): string {
-  if (!f.label.trim()) return 'Label is required';
-  if (f.min !== undefined && f.max !== undefined && f.min > f.max) return 'Lowest allowed is more than highest allowed';
-  if (f.maxLength !== undefined && (f.maxLength < 1 || !Number.isInteger(f.maxLength))) return 'Max length must be a whole number above 0';
-  if (f.options?.some(o => !o.label.trim())) return 'Every choice needs a label';
-  if (hasTypedOptions(f) && !f.options?.length) return 'Add at least one choice';
-  return '';
 }

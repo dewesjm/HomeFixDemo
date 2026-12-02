@@ -1,7 +1,7 @@
 import type { ServiceOperation } from '../../../../shared/service-tester-panel/service-operation';
 import {
   getDefectCodes, getLocations, getQualifications, getRepairCodes, getRoutingSettings,
-  getSignoffForms, getSignoffTypes,
+  getSignoffFormFields, getSignoffForms, getSignoffTypes, saveSignoffFormField,
 } from '../../../reference-data-service/reference-data-service';
 import { JOINT_TYPES, JointType } from '../../../../data/jobs';
 
@@ -25,5 +25,17 @@ export const referenceDataServiceOperations: ServiceOperation[] = [
   readForJointType('getRoutingSettings', 'One joint type\'s configured routing definitions and destination rules.', getRoutingSettings),
   readForJointType('getSignoffTypes', 'One joint type\'s configured Signoff Types and their settings.', getSignoffTypes),
   readForJointType('getSignoffForms', 'One joint type\'s configured Signoff Type form fields, conditions, and layout.', getSignoffForms),
+  read('getSignoffFormFields', 'Every field a signoff form can show (Admin > Signoff Form Fields), Pipe and Structural, Inactive ones included.', getSignoffFormFields),
+  {
+    name: 'saveSignoffFormField', signature: 'saveSignoffFormField(field)',
+    description: 'Saves one Signoff Form Field, sent whole as getSignoffFormFields answers it. With a key it changes that field (label, format, typed choices, default rules, Active for added fields); without one it adds a field.',
+    writes: true,
+    params: [{
+      name: 'field', label: 'Field', type: 'json', required: true,
+      help: 'Leave out key to add a field. type: text, number, select, radio or checkbox.',
+      example: JSON.stringify({ label: 'Heat Number', type: 'text', maxLength: 20 }, null, 2),
+    }],
+    call: a => [a['field']], fn: saveSignoffFormField,
+  },
   read('getQualifications', 'Qualification codes available for procedure requirements.', getQualifications),
 ];

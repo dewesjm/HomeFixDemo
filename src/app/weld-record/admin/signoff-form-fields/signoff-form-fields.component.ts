@@ -11,7 +11,7 @@ import { LucideCheck, LucideChevronDown, LucideChevronRight, LucidePencil, Lucid
 
 import { catalogFieldTypeLabel, formFields, lookupCatalogField } from '../../catalogs/field-catalog';
 import { formFieldValues } from '../../catalogs/field-choices';
-import { FieldOption, getSignoffFormFields, resetSignoffFormFields, setSignoffFormFields, SignoffFormField } from '../../../data/signoff-form-fields';
+import { FieldOption, getSignoffFormFields, resetSignoffFormFields, SignoffFormField } from '../../../data/signoff-form-fields';
 import { disabledRuleText, fillRuleTexts, requiredRuleText, showRuleText } from '../../signoff-forms-logic/field-rules';
 import type { RequiredMode } from '../../signoff-forms-logic/field-rules';
 import { WTN_FILL_FIELDS } from '../../../future/weld-engineering/procedure-service/procedure-usage';
@@ -28,10 +28,14 @@ import { WorkGroup, conditionToWork } from '../signoff-type-forms/rules/conditio
 import { CondKind, EWACC, OpenCondition, THIS_STEP, WTN, fillChoices, fillSourceId } from '../signoff-type-forms/rules/definition-edits';
 import { SignoffFormFieldRow, signoffFormFieldRow } from './rules/field-rows';
 import {
-  applyOpenRule, asActivation, canEditDisabledRule, canEditFills, canEditLabel, canEditOtherRules, canEditShowRule,
-  canSetActive, defaultRequiredMode, fieldProblem, formatNumber, hasNumberFormat, hasTextFormat, hasTypedOptions, isStartingOption,
-  moveDefaultFillUp, NEW_FIELD_KEY, NEW_FIELD_TYPES, NewFieldType, newField, newFieldKey, newFieldType, withDefaultRequiredMode, withNewOption,
+  applyOpenRule, asActivation, canSetActive, defaultRequiredMode, formatNumber, moveDefaultFillUp, NEW_FIELD_KEY, NEW_FIELD_TYPES,
+  NewFieldType, newField, newFieldType, withDefaultRequiredMode, withNewOption,
 } from './rules/field-edits';
+import {
+  canEditDisabledRule, canEditFills, canEditLabel, canEditOtherRules, canEditShowRule, hasNumberFormat, hasTextFormat, hasTypedOptions,
+  isStartingOption,
+} from '../../signoff-forms-logic/form-field-edits';
+import { saveSignoffFormField } from '../../reference-data-service/reference-data-service';
 
 /* the dialog's working copy of one field, with the condition editor open on at most one of its rules */
 interface EditState extends OpenCondition {
@@ -117,27 +121,19 @@ export class AdminSignoffFormFieldsComponent {
     this.editing.set(null);
   }
 
+  /* saved through Reference Data Service's saveSignoffFormField, the call Admin > Services runs */
   saveEdit() {
     const e = this.editing();
     if (!e) return;
-    const row = applyOpenRule(e.row, e);
-    const problem = fieldProblem(row);
-    if (problem) {
-      this.toast.add({ severity: 'warn', summary: problem, life: 3000 });
+    const { key, ...row } = applyOpenRule(e.row, e);
+    const result = saveSignoffFormField(e.isNew ? row : { key, ...row });
+    if (!result.ok) {
+      this.toast.add({ severity: 'warn', summary: result.error, life: 3000 });
       return;
-    }
-    const rows = getSignoffFormFields();
-    const label = row.label.trim();
-    if (e.isNew) {
-      const added = { ...row, label, key: newFieldKey(label, rows.map(f => f.key)) };
-      setSignoffFormFields([...rows, added]);
-    } else {
-      const saved = { ...row, label };
-      setSignoffFormFields(rows.map(f => f.key === saved.key ? saved : f));
     }
     this.refresh();
     this.editing.set(null);
-    this.toast.add({ severity: 'success', summary: e.isNew ? 'Added' : 'Saved', detail: label, life: 3000 });
+    this.toast.add({ severity: 'success', summary: e.isNew ? 'Added' : 'Saved', detail: result.data.field.label, life: 3000 });
   }
 
   resetAll() {
