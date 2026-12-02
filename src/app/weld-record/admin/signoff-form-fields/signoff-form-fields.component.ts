@@ -1,7 +1,7 @@
 /* Admin > Signoff Form Fields: every field a signoff form can show. Edit changes a field's label,
    format and typed-in choices, within what that field allows (signoff-forms-logic/form-field-edits.ts);
    its key and type stay fixed. Add field makes a new one (its Type picked once, its key made from the
-   label on Save); an added field can be made Inactive, never deleted. A field's rules are set per form
+   label on Save; the key isn't shown here, only to developers and on Admin > Services); an added field can be made Inactive, never deleted. A field's rules are set per form
    on Signoff Type Forms. Saved to data/signoff-form-fields.ts. */
 import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -40,7 +40,7 @@ interface EditState {
 export class AdminSignoffFormFieldsComponent {
   private toast = inject(ToastService);
 
-  table = new TableState<SignoffFormFieldRow>(['label', 'key', 'typeLabel', 'optionsFrom', 'active']);
+  table = new TableState<SignoffFormFieldRow>(['label', 'typeLabel', 'optionsFrom', 'active']);
   editing = signal<EditState | null>(null);
 
   readonly canEditLabel = canEditLabel;
@@ -159,7 +159,6 @@ export class AdminSignoffFormFieldsComponent {
   exportCsv() {
     downloadCsv('signoff-form-fields', [
       { header: 'Label', value: (r: SignoffFormFieldRow) => r.label },
-      { header: 'Key', value: r => r.key },
       { header: 'Type', value: r => r.typeLabel },
       { header: 'Options from', value: r => r.optionsFrom },
       { header: 'Format', value: r => r.format },

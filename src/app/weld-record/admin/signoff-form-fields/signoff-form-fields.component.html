@@ -10,7 +10,6 @@
   <thead>
     <tr>
       <th appSortHeader [table]="table" field="label" label="Label" class="min-w-56"></th>
-      <th appSortHeader [table]="table" field="key" label="Key" class="min-w-40"></th>
       <th appSortHeader [table]="table" field="typeLabel" label="Type" class="min-w-28"></th>
       <th appSortHeader [table]="table" field="optionsFrom" label="Options from" class="min-w-44"></th>
       <th class="min-w-40">Format</th>
@@ -22,7 +21,6 @@
     @for (row of table.sorted(); track row.key) {
       <tr>
         <td>{{ row.label }}</td>
-        <td>{{ row.key }}</td>
         <td>{{ row.typeLabel }}</td>
         <td>{{ row.optionsFrom || '-' }}</td>
         <td>{{ row.format || '-' }}</td>
@@ -34,13 +32,13 @@
         </td>
       </tr>
     } @empty {
-      <tr><td colspan="7" class="empty">No fields match your search.</td></tr>
+      <tr><td colspan="6" class="empty">No fields match your search.</td></tr>
     }
   </tbody>
 </table>
 </div>
 
-<!-- Edit / Add dialog: label, format and typed choices; key and type are fixed once saved (a new
+<!-- Edit / Add dialog: label, format and typed choices; type is fixed once saved (a new
      field picks its Type here), and an added field can be made Inactive -->
 @if (editing(); as e) {
   @let r = e.row;
@@ -58,12 +56,6 @@
               <span class="text-sm py-1">{{ r.label }}</span>
             }
           </label>
-          @if (!e.isNew) {
-            <label class="form-control">
-              <span class="label-text">Key</span>
-              <input type="text" class="input input-bordered input-sm w-full" [value]="r.key" disabled />
-            </label>
-          }
           @if (e.isNew) {
             <label class="form-control">
               <span class="label-text">Type</span>
