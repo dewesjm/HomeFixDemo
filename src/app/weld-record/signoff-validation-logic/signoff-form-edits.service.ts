@@ -60,12 +60,9 @@ export class SignoffFormEditsService {
       return;
     }
     if (this.src && value !== (stage.inputs[field.key] ?? '')) {
-      const job = this.src.job;
-      this.overrides.engineeringEdit(stage, field, value, () => {
-        this.wfService.setStageInput(job, stage.id, field, value);
-        this.clearHidden(stage);
-        this.applyFills(stage);
-      });
+      this.wfService.setStageInput(this.src.job, stage.id, field, value);
+      this.clearHidden(stage);
+      this.applyFills(stage);
     }
     this.errors.afterBlur(stage, field);
     /* clear required error if now filled */
@@ -79,11 +76,8 @@ export class SignoffFormEditsService {
     if (!this.src) return;
     const changes = typedRequirementChanges(stage, field, raw);
     if (changes.length) {
-      const job = this.src.job;
-      this.overrides.engineeringEdit(stage, field, changes[0].value, () => {
-        this.wfService.setStageInputs(job, stage.id, changes);
-        this.applyFills(stage);
-      });
+      this.wfService.setStageInputs(this.src.job, stage.id, changes);
+      this.applyFills(stage);
     }
     this.errors.afterBlur(stage, field);
   }
@@ -93,11 +87,8 @@ export class SignoffFormEditsService {
     const v = value ?? '';
     if (this.src && v !== (stage.inputs[field.key] ?? '')) {
       const { changes, matchedProc } = selectChangeCascade(stage, field, v, this.overrides.offListUnlocked(stage));
-      const job = this.src.job;
-      this.overrides.engineeringEdit(stage, field, v, () => {
-        this.wfService.setStageInputs(job, stage.id, changes);
-        this.applyFills(stage);
-      });
+      this.wfService.setStageInputs(this.src.job, stage.id, changes);
+      this.applyFills(stage);
       this.clearHidden(stage);
       if (field.key === 'idAccessible') this.clearTypeNotAllowed(stage, v);
       /* the WTN filled in Weld Process */

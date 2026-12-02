@@ -120,19 +120,19 @@ export class JointOverridesService {
 
   /* ── Engineering override ── */
 
-  /* a value saved on an earlier visit is locked until a reason is given again */
+  /* engineering values are locked until the Engineering Override button is pressed and a reason given */
   engineeringLocked(stage: WorkflowStage, key: string): boolean {
-    return !!stage.engineeringEntry && ENGINEERING_ENTRY_KEYS.has(key) && !this.engineeringReason()[stage.id]
-      && !!this.src?.loaded.stages[stage.id]?.inputs[key];
+    return !!stage.engineeringEntry && ENGINEERING_ENTRY_KEYS.has(key) && !this.engineeringReason()[stage.id];
   }
 
-  /* the Engineering Override button: only while something saved is locked */
+  /* the Engineering Override button: while the routing's engineering values are locked */
   engineeringOverrideAvailable(stage: WorkflowStage): boolean {
     return !!stage.engineeringEntry && !this.engineeringReason()[stage.id]
-      && formInputFields(stage).some(f => this.engineeringLocked(stage, f.key));
+      && formInputFields(stage).some(f => ENGINEERING_ENTRY_KEYS.has(f.key));
   }
 
-  private askEngineeringReason(stage: WorkflowStage, accepted: () => void, rejected?: () => void) {
+  /* the Engineering Override button: asks for the reason, which opens the routing's engineering values */
+  engineeringOverrideClick(stage: WorkflowStage) {
     this.confirm.confirm({
       header: `Engineering Override - ${stage.label}`,
       message: 'Give the reason for this engineering override. It is recorded against every value set on this signoff.',
@@ -140,33 +140,8 @@ export class JointOverridesService {
       acceptLabel: 'Continue',
       accept: (text) => {
         const t = (text ?? '').trim();
-        if (!t) { rejected?.(); return; }
-        this.engineeringReason.update(r => ({ ...r, [stage.id]: t }));
-        accepted();
+        if (t) this.engineeringReason.update(r => ({ ...r, [stage.id]: t }));
       },
-      reject: rejected,
-    });
-  }
-
-  engineeringOverrideClick(stage: WorkflowStage) {
-    this.askEngineeringReason(stage, () => {});
-  }
-
-  /* an engineering value changed with no reason yet: the value goes in, then the reason is asked;
-     cancelling puts the old values back */
-  engineeringEdit(stage: WorkflowStage, field: FormField, value: string, apply: () => void) {
-    const needsReason = !!stage.engineeringEntry && ENGINEERING_ENTRY_KEYS.has(field.key)
-      && !this.engineeringReason()[stage.id] && value !== (stage.inputs[field.key] ?? '');
-    if (!needsReason) { apply(); return; }
-    const before = { ...stage.inputs };
-    apply();
-    this.askEngineeringReason(stage, () => {}, () => {
-      const src = this.src;
-      const cur = src?.wf().stages.find(s => s.id === stage.id);
-      if (!src || !cur) return;
-      const changes = formInputFields(cur).filter(f => (cur.inputs[f.key] ?? '') !== (before[f.key] ?? ''))
-        .map(f => ({ field: f, value: before[f.key] ?? '' }));
-      this.wfService.setStageInputs(src.job, stage.id, changes);
     });
   }
 
