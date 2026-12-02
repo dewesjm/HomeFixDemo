@@ -5,6 +5,7 @@ import { HistoryEntry, SignoffInput } from '../../model/history';
 import { JobWorkflow } from '../../model/workflow-types';
 import { fabricationChanges } from '../../fabrication-logic/fabrication-fields';
 import { personById } from '../../../data/people';
+import { isInactiveFormField } from '../../catalogs/field-catalog';
 
 /* one History entry with its joint's identifiers; sign-offs carry inputs (every editable field and its value at that moment) */
 export interface HistoryRow extends HistoryEntry {
@@ -30,15 +31,27 @@ export interface HistoryRow extends HistoryEntry {
   fabChanges?: { label: string; from: string; to: string }[];
 }
 
+/* the entry without the values of fields made Inactive in Admin > Signoff Form Fields (they stay
+   saved on the joint, just not shown) */
+function withoutInactiveValues(e: HistoryEntry): HistoryEntry {
+  const shown = (key?: string) => !key || !isInactiveFormField(key);
+  return {
+    ...e,
+    ...(e.inputs ? { inputs: e.inputs.filter(i => shown(i.key)) } : {}),
+    ...(e.changes ? { changes: e.changes.filter(c => shown(c.key)) } : {}),
+  };
+}
+
 /* the joint's History newest-first; per-field edits (Stages, Fabrication) are left out, since
    History records what was input at each sign-off, and each sign-off lists the Fabrication changes since the last one */
 export function historyRows(wf: JobWorkflow, job: Job | undefined): HistoryRow[] {
   const fabChanges = fabricationChangesBySignoff(wf.history, job?.hull ?? '');
   return wf.history
     .filter(e => e.section !== 'Stages' && e.section !== 'Fabrication')
-    .map(e => ({
+    .map(entry => ({ entry, e: withoutInactiveValues(entry) }))
+    .map(({ entry, e }) => ({
       ...e,
-      fabChanges: fabChanges.get(e),
+      fabChanges: fabChanges.get(entry),
       key: `${wf.jointType}|${wf.jobId}|${e.when}|${e.action}`,
       jointType: wf.jointType,
       jointTypeLabel: JOINT_TYPE_LABELS[wf.jointType] ?? '',

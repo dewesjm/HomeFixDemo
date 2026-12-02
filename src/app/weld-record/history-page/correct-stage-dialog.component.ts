@@ -2,7 +2,8 @@
    required reason, instead of deprogressing it (see SignoffService.correctStage()). Fields that fed a
    routing decision at the original signoff are shown disabled with an explanation, never editable
    here — see ROUTING_LOCKED_FIELD_KEYS / [[project-correction-feature-fields]]. */
-import { FormField } from '../catalogs/field-catalog';
+import { FormField, isPersonField } from '../catalogs/field-catalog';
+import { formatError, numberStep } from '../signoff-validation-logic/field-format';
 import { Component, ElementRef, computed, effect, inject, input, output, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Job } from '../../data/jobs';
@@ -15,9 +16,6 @@ import { JointRecordEditsService } from '../joint-service/joint-record-edits.ser
 import { ReferencesPanelComponent } from '../references-panel/references-panel.component';
 import { PersonSearchInputComponent } from '../../shared/person-search-input.component';
 
-/* fields the live signoff panel already gives a person-search assist to (see weld-record/routing-logic/ndt.ts's
-   the field catalog) -- Correct should offer the same help, not just a plain text box */
-const PERSON_SEARCH_FIELDS = new Set(['probationaryInspector', 'oversightInspector']);
 
 export interface CorrectTarget { job: Job; stageId: string }
 
@@ -75,9 +73,21 @@ export class CorrectStageDialogComponent {
     return !!t && isRoutingLockedField(t.stageId, key);
   }
 
+  /* typed with the person search, as on the joint page */
   isPersonField(key: string): boolean {
-    return PERSON_SEARCH_FIELDS.has(key);
+    return isPersonField(key);
   }
+
+  readonly numberStep = numberStep;
+
+  /* the field's Format (max length, decimals, lowest/highest) against the value as edited */
+  formatProblem(f: FormField, fromSignoff = false): string {
+    return formatError(f, this.value(f.key, fromSignoff));
+  }
+
+  private hasFormatProblems = computed(() =>
+    this.fields().some(f => !this.isLocked(f.key) && this.formatProblem(f))
+    || this.signoffFields().some(f => !this.isLocked(f.key) && this.formatProblem(f, true)));
 
   value(key: string, fromSignoff = false): string {
     const e = this.edits();
@@ -87,8 +97,9 @@ export class CorrectStageDialogComponent {
     return (fromSignoff ? st.signoffInputs[key] : st.inputs[key]) ?? '';
   }
 
-  setValue(key: string, v: string) {
-    this.edits.update(e => ({ ...e, [key]: v }));
+  /* a number box hands over a number (or null when cleared); values are saved as text */
+  setValue(key: string, v: string | number | null) {
+    this.edits.update(e => ({ ...e, [key]: v === null || v === undefined ? '' : String(v) }));
   }
 
   toggleCheckbox(key: string, checked: boolean) {
@@ -107,7 +118,7 @@ export class CorrectStageDialogComponent {
     });
   });
 
-  canSave = computed(() => this.hasChanges() && this.reason().trim().length > 0);
+  canSave = computed(() => this.hasChanges() && this.reason().trim().length > 0 && !this.hasFormatProblems());
 
   save() {
     const t = this.target();

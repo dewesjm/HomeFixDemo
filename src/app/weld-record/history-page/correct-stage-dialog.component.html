@@ -49,7 +49,11 @@
               } @else {
                 <label class="meta mb-1 block" [for]="'correct-' + f.key">{{ f.label }}{{ f.unit ? ' (' + f.unit + ')' : '' }}</label>
                 <input [id]="'correct-' + f.key" [type]="f.type === 'number' ? 'number' : 'text'" class="input input-bordered w-full"
+                       [class.input-error]="!!formatProblem(f)"
+                       [attr.maxlength]="f.type === 'text' ? (f.maxLength ?? null) : null"
+                       [attr.step]="f.type === 'number' ? numberStep(f.decimals) : null"
                        [ngModel]="value(f.key)" (ngModelChange)="setValue(f.key, $event)" />
+                @if (formatProblem(f); as err) { <div class="field-error">{{ err }}</div> }
               }
             </div>
           }
@@ -79,7 +83,10 @@
               } @else {
                 <label class="meta mb-1 block" [for]="'correct-signoff-' + f.key">{{ f.label }}</label>
                 <input [id]="'correct-signoff-' + f.key" type="text" class="input input-bordered w-full"
+                       [class.input-error]="!!formatProblem(f, true)"
+                       [attr.maxlength]="f.maxLength ?? null"
                        [ngModel]="value(f.key, true)" (ngModelChange)="setValue(f.key, $event)" />
+                @if (formatProblem(f, true); as err) { <div class="field-error">{{ err }}</div> }
               }
             </div>
           }

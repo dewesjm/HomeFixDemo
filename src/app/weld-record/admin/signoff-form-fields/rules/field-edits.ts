@@ -1,8 +1,8 @@
 /* Admin > Signoff Form Fields edits: what each field lets admin change, the condition editor's working
    copy written back to the row's default rules, and the Required droplist and typed options on a row.
    Defaults live on the row itself (defaultShowIf, defaultFills, ...); Signoff Type Forms can still
-   change them per form. */
-import { FieldOption, SignoffFormField, startingSignoffFormField } from '../../../../data/signoff-form-fields';
+   change them per form. Also a new field's key and starting row, and Active for added fields. */
+import { FieldOption, isAddedSignoffFormField, SignoffFormField, startingSignoffFormField } from '../../../../data/signoff-form-fields';
 import { FieldActivation } from '../../../../data/signoff-type-forms';
 import { FieldCondition, hasClauses } from '../../../conditions-logic/form-conditions';
 import type { FieldFill } from '../../../catalogs/field-catalog';
@@ -116,6 +116,47 @@ export function isStartingOption(key: string, value: string): boolean {
   return !!startingSignoffFormField(key)?.options?.some(o => o.value === value);
 }
 
+/* ── Adding a field ── */
+
+/* the Types a field added in admin can have (Number or NC and Special belong to fields code fills or draws) */
+export const NEW_FIELD_TYPES = ['Text', 'Number', 'Droplist', 'Radio', 'Checkbox', 'Person'] as const;
+export type NewFieldType = typeof NEW_FIELD_TYPES[number];
+
+/* the key a new field's rules use while its dialog is open; the real key is made on Save */
+export const NEW_FIELD_KEY = '__new';
+
+/* a new field of that Type, keeping its label (a droplist or radio starts with no choices) */
+export function newField(label: string, type: NewFieldType): SignoffFormField {
+  const row = { key: NEW_FIELD_KEY, label };
+  switch (type) {
+    case 'Number': return { ...row, type: 'number' };
+    case 'Droplist': return { ...row, type: 'select', options: [] };
+    case 'Radio': return { ...row, type: 'radio', options: [] };
+    case 'Checkbox': return { ...row, type: 'checkbox' };
+    case 'Person': return { ...row, type: 'text', personSearch: true };
+    default: return { ...row, type: 'text' };
+  }
+}
+
+export function newFieldType(f: SignoffFormField): NewFieldType {
+  if (f.personSearch) return 'Person';
+  return ({ number: 'Number', select: 'Droplist', radio: 'Radio', checkbox: 'Checkbox', text: 'Text' } as const)[f.type];
+}
+
+/* a new field's key, made from its label once and never changed or reused: "custom" and the label in
+   camel case (Heat Number -> customHeatNumber), numbered when taken. The prefix keeps it clear of the
+   keys code reads (verify rows, override fields, a step's own values). */
+export function newFieldKey(label: string, taken: string[]): string {
+  const words = label.trim().replace(/[^A-Za-z0-9]+/g, ' ').trim().split(' ').filter(Boolean);
+  const base = 'custom' + (words.map(w => w[0].toUpperCase() + w.slice(1).toLowerCase()).join('') || 'Field');
+  let key = base;
+  for (let n = 2; taken.includes(key); n++) key = `${base}${n}`;
+  return key;
+}
+
+/* only fields added in admin can be made Inactive: code reads the starting fields by key */
+export const canSetActive = (f: SignoffFormField) => f.key !== NEW_FIELD_KEY && isAddedSignoffFormField(f.key);
+
 /* ── Format ── */
 
 /* a typed number box's value: blank = not set; decimals are whole numbers 0-4 */
@@ -132,5 +173,6 @@ export function fieldProblem(f: SignoffFormField): string {
   if (f.min !== undefined && f.max !== undefined && f.min > f.max) return 'Lowest allowed is more than highest allowed';
   if (f.maxLength !== undefined && (f.maxLength < 1 || !Number.isInteger(f.maxLength))) return 'Max length must be a whole number above 0';
   if (f.options?.some(o => !o.label.trim())) return 'Every choice needs a label';
+  if (hasTypedOptions(f) && !f.options?.length) return 'Add at least one choice';
   return '';
 }

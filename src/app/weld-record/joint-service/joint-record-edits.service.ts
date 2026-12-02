@@ -17,6 +17,7 @@ import { WorkflowStore } from '../services/workflow-store.service';
 import { isUserEditable } from '../signoff-forms-logic/field-locks';
 import { fieldsShown, visibleSignoffFields } from '../signoff-forms-logic/shown-fields';
 import { isRoutingLockedField } from '../signoff-forms-logic/stage-rules';
+import { formatError } from '../signoff-validation-logic/field-format';
 import { findJoint, jointFailure, type JointKey, type JointResult } from '../joint-link-logic/joint-lookup';
 
 type Correction = { inputs?: Record<string, string>; signoffInputs?: Record<string, string> };
@@ -58,6 +59,8 @@ export class JointRecordEditsService {
         if (typeof value !== 'string' || isRoutingLockedField(routingId, field) || !allowed[group].some(f => f.key === field)) {
           return jointFailure(`Cannot correct ${field} in ${group}. Use editable fields and string values.`, 'Invalid field');
         }
+        const format = formatError(allowed[group].find(f => f.key === field)!, value);
+        if (format) return jointFailure(format, 'Invalid value');
         if ((stage[group][field] ?? '') !== value) edits.push([field, value]);
       }
       patch[group] = Object.fromEntries(edits);

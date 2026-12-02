@@ -1,4 +1,5 @@
-/* Catalog fields selected by a Type form, resolved when read and never copied onto routings. */
+/* Catalog fields selected by a Type form, resolved when read and never copied onto routings. An
+   Inactive field (Admin > Signoff Form Fields) is left out, though its form still lists it. */
 import { FormField, lookupCatalogField } from '../catalogs/field-catalog';
 import { getActivationForStep, StepRef } from './signoff-type-form-rules';
 import { signoffTypeOptions } from './signoff-type-routing-rules';
@@ -9,7 +10,7 @@ import type { JointType } from '../../data/jobs';
 function formFields(step: StepRef): FormField[] {
   return getActivationForStep(step).fields.flatMap(a => {
     const cat = lookupCatalogField(a.key);
-    return cat ? [{ ...cat, required: a.required ?? !!cat.defaultRequired }] : [];
+    return cat && !cat.inactive ? [{ ...cat, required: a.required ?? !!cat.defaultRequired }] : [];
   });
 }
 function ownValue(step: StepRef, field: FormField): boolean {

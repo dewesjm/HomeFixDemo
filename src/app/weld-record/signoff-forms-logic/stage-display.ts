@@ -35,9 +35,9 @@ export function snapshotInputs(stage: WorkflowStage, fields: FormField[], signof
     out.push({ label: 'Type', value: typeOpts.find(o => o.value === stage.inspectionType)?.label ?? '' });
   }
   for (const f of fields) {
-    if (isUserEditable(stage, f)) out.push({ label: f.label, value: displayValue(f, stage.inputs[f.key]) });
+    if (isUserEditable(stage, f)) out.push({ key: f.key, label: f.label, value: displayValue(f, stage.inputs[f.key]) });
   }
-  for (const f of signoffFields) out.push({ label: f.label, value: displayValue(f, stage.signoffInputs[f.key]) });
+  for (const f of signoffFields) out.push({ key: f.key, label: f.label, value: displayValue(f, stage.signoffInputs[f.key]) });
   if (stage.result && hasDecision(stage)) out.push({ label: stage.decisionLabel || 'Decision', value: stage.result.toUpperCase() });
   return out;
 }

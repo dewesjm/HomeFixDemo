@@ -1,8 +1,9 @@
 /* a joint's History entries and the undo snapshot Deprogress restores */
 import type { WorkflowStage } from './workflow-types';
 
-/* one editable field as it stood at sign-off; an empty value means it was left blank */
-export interface SignoffInput { label: string; value: string }
+/* one editable field as it stood at sign-off; an empty value means it was left blank. `key` is the
+   Signoff Form field's key (Type and the decision have none), so History can hide an Inactive field. */
+export interface SignoffInput { label: string; value: string; key?: string }
 
 export interface SignoffAttribution {
   signerId: string;

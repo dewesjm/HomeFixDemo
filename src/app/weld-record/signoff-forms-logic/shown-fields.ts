@@ -49,11 +49,11 @@ export function withoutHiddenAnswers(stage: WorkflowStage, job: Job | undefined,
   };
 }
 
-/* The definition's fields whose Show when holds, each required and disabled as its rules say right now */
+/* The definition's active fields whose Show when holds, each required and disabled as its rules say right now */
 export function definedFields(stage: WorkflowStage, condCtx: ConditionContext): FormField[] {
   return getActivationForStep(stage).fields.flatMap(act => {
     const cat = lookupCatalogField(act.key);
-    if (!cat || drawnByOwnForm(stage, act.key)) return [];
+    if (!cat || cat.inactive || drawnByOwnForm(stage, act.key)) return [];
     const show = effectiveShowIf(act);
     if (show && !evaluateCondition(show, condCtx)) return [];
     const disabledCond = effectiveDisabledIf(act);

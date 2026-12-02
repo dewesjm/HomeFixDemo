@@ -29,7 +29,7 @@ import {
   DECISION_KEY, type VerifyAgainst,
 } from '../../../data/signoff-type-forms';
 import { getActivationForStep, definitionFields } from '../../signoff-forms-logic/signoff-type-form-rules';
-import { formFields, catalogFieldOptionsFrom, catalogFieldTypeLabel, isVerifyRow, lookupCatalogField } from '../../catalogs/field-catalog';
+import { activeFormFields, catalogFieldOptionsFrom, catalogFieldTypeLabel, isVerifyRow, lookupCatalogField } from '../../catalogs/field-catalog';
 import { getTemplates } from '../../routing-logic/routing-settings-rules';
 import {
   defaultShowIf,
@@ -104,8 +104,8 @@ export class AdminSignoffTypeFormsComponent {
   private toast = inject(ToastService);
   private confirm = inject(ConfirmService);
 
-  /* every catalog field can be on any step */
-  fieldChoices = formFields().map(f => ({ key: f.key, label: f.label, typeLabel: catalogFieldTypeLabel(f), optionsFrom: catalogFieldOptionsFrom(f) }));
+  /* every active catalog field can be on any step */
+  fieldChoices = activeFormFields().map(f => ({ key: f.key, label: f.label, typeLabel: catalogFieldTypeLabel(f), optionsFrom: catalogFieldOptionsFrom(f) }));
   /* the Fields list's search box: fields whose name contains it, any case */
   fieldSearch = signal('');
   shownFieldChoices = computed(() => {
@@ -155,7 +155,8 @@ export class AdminSignoffTypeFormsComponent {
   private toRow(typeId: string, fields: FieldActivation[], verifyAgainst?: VerifyAgainst): DefRow {
     const fieldRules = definitionFields(fields).map(f => ({
       key: f.key,
-      label: lookupCatalogField(f.key)?.label ?? f.key,
+      /* a form can still list a field made Inactive since; it isn't drawn */
+      label: (lookupCatalogField(f.key)?.label ?? f.key) + (lookupCatalogField(f.key)?.inactive ? ' (Inactive)' : ''),
       typeLabel: catalogFieldTypeLabel(lookupCatalogField(f.key) ?? { type: 'text' }),
       lines: fieldRuleLines(f, id => this.stepLabel(id)),
     }));

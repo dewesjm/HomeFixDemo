@@ -237,6 +237,15 @@ export function formFields(): SignoffFormEntry[] {
   return built;
 }
 
+/* the fields a form can use: an Inactive field is left off every form, and its saved values aren't shown */
+export function activeFormFields(): SignoffFormEntry[] {
+  return formFields().filter(f => !f.inactive);
+}
+
+export function isInactiveFormField(key: string): boolean {
+  return !!lookupCatalogField(key)?.inactive;
+}
+
 /* ── The list ── */
 
 export function fieldCatalog(): CatalogEntry[] {

@@ -53,7 +53,7 @@ describe('Comments box', () => {
   it('History records the comment with the sign-off', () => {
     const stage = { ...buildStages(JOBS[0]).find(s => s.id === 'fitup-insp' || s.id === 'nqc-fitup-insp')! };
     stage.signoffInputs = { comments: 'gap checked twice' };
-    expect(snapshotInputs(stage, [], formSignoffFields(stage))).toContain({ label: 'Comments', value: 'gap checked twice' });
+    expect(snapshotInputs(stage, [], formSignoffFields(stage))).toContain({ key: 'comments', label: 'Comments', value: 'gap checked twice' });
   });
 });
 

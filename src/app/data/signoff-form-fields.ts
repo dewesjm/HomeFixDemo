@@ -2,7 +2,8 @@
    Structural. Signoff Type Forms picks each Type's fields from these; it cannot define fields outside
    them. The model, the starting rows, load and save (localStorage). A droplist whose choices come from
    an admin table or another system stores only its "Options from"; the catalog
-   (weld-record/catalogs/field-catalog.ts) attaches the live list. */
+   (weld-record/catalogs/field-catalog.ts) attaches the live list. Admin can add fields of its own
+   (never deleted, only made Inactive) next to the starting rows. */
 import { STORAGE } from './storage-keys';
 import { RT_DEGREE_OPTIONS } from './jobs';
 import { nqcStepId } from './welding-step-ids';
@@ -29,7 +30,7 @@ export interface SignoffFormField {
   allowsNc?: boolean;
   unit?: string;
   /* Format: a Text field's most characters; a Number field's decimal places (0-4) and lowest and
-     highest values allowed. Saved by admin, checked on the forms from Phase 4 (docs/Tasks.md). */
+     highest values allowed, checked when signing and correcting (signoff-validation-logic/field-format.ts) */
   maxLength?: number;
   decimals?: number;
   min?: number;
@@ -66,6 +67,9 @@ export interface SignoffFormField {
   /* the Type shown in admin when it isn't a plain input (References, Signoff History, Affected Item: 'Special') */
   typeLabel?: string;
   fixedAnswer?: FixedAnswer;
+  /* an added field taken out of use: off every form and its values hidden on screen, while the
+     values already saved stay on the joint records */
+  inactive?: boolean;
 }
 
 /* ── Starting rows ── */
@@ -278,13 +282,19 @@ export function setSignoffFormFields(rows: SignoffFormField[]): void {
   localStorage.setItem(STORAGE.signoffFormFields, JSON.stringify(rows));
 }
 
+/* the starting rows back as they were; fields added in admin are kept as they are, so their keys
+   (and the values saved under them) are never handed to another field */
 export function resetSignoffFormFields(): void {
+  const added = getSignoffFormFields().filter(f => isAddedSignoffFormField(f.key));
   version++;
   cache = undefined;
   localStorage.removeItem(STORAGE.signoffFormFields);
+  if (added.length) setSignoffFormFields([...structuredClone(DEFAULT_SIGNOFF_FORM_FIELDS), ...added]);
 }
 
 /* a field's starting row (undefined for a field added in admin) */
 export function startingSignoffFormField(key: string): SignoffFormField | undefined {
   return DEFAULT_SIGNOFF_FORM_FIELDS.find(f => f.key === key);
 }
+
+export const isAddedSignoffFormField = (key: string) => !startingSignoffFormField(key);

@@ -2,8 +2,8 @@ import { getSignoffFormFields, SignoffFormField } from '../../../../data/signoff
 import { conditionToWork } from '../../signoff-type-forms/rules/condition-work';
 import { OpenCondition, WTN } from '../../signoff-type-forms/rules/definition-edits';
 import {
-  applyOpenRule, canEditFills, canEditLabel, defaultRequiredMode, fieldProblem, hasNumberFormat, hasTextFormat, hasTypedOptions,
-  isStartingOption, moveDefaultFillUp, optionValue, withDefaultRequiredMode, withNewOption,
+  applyOpenRule, canEditFills, canEditLabel, canSetActive, defaultRequiredMode, fieldProblem, hasNumberFormat, hasTextFormat, hasTypedOptions,
+  isStartingOption, moveDefaultFillUp, newField, newFieldKey, newFieldType, optionValue, withDefaultRequiredMode, withNewOption,
 } from './field-edits';
 
 const field = (key: string) => structuredClone(getSignoffFormFields().find(f => f.key === key)!);
@@ -61,5 +61,22 @@ describe('Signoff Form Fields edits', () => {
     expect(fieldProblem({ key: 'x', label: ' ', type: 'text' })).toBe('Label is required');
     expect(fieldProblem({ key: 'x', label: 'X', type: 'number', min: 5, max: 1 })).toContain('Lowest');
     expect(fieldProblem({ key: 'x', label: 'X', type: 'number', min: 1, max: 5 })).toBe('');
+  });
+
+  it('makes a new field of the picked Type, with a key made from its label once', () => {
+    expect(newField('Heat', 'Person')).toEqual({ key: '__new', label: 'Heat', type: 'text', personSearch: true });
+    expect(newFieldType(newField('Heat', 'Droplist'))).toBe('Droplist');
+    expect(newFieldKey('Heat number (main)', [])).toBe('customHeatNumberMain');
+    expect(newFieldKey('Heat Number', ['customHeatNumber', 'customHeatNumber2'])).toBe('customHeatNumber3');
+    expect(newFieldKey('  ', [])).toBe('customField');
+  });
+
+  it('asks for a choice on a new droplist, and lets only added fields be made Inactive', () => {
+    expect(fieldProblem(newField('Shift', 'Radio'))).toBe('Add at least one choice');
+    expect(fieldProblem({ ...newField('Shift', 'Radio'), options: [{ label: 'Day', value: 'day' }] })).toBe('');
+    expect(fieldProblem(field('decision'))).toBe('');
+    expect(canSetActive(field('weldProcess'))).toBe(false);
+    expect(canSetActive(newField('Shift', 'Text'))).toBe(false);
+    expect(canSetActive({ ...newField('Shift', 'Text'), key: 'customShift' })).toBe(true);
   });
 });

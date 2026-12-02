@@ -1,7 +1,9 @@
 /* Admin > Signoff Form Fields: every field a signoff form can show, with its default rules. Edit
    changes a field's label, format, typed-in choices and default rules (Show when, Prepopulated from,
    Disabled when, Required), within what that field allows (rules/field-edits.ts); its key and type
-   stay fixed. The rules use Signoff Type Forms' condition editor. Saved to data/signoff-form-fields.ts. */
+   stay fixed. Add field makes a new one (its Type picked once, its key made from the label on Save);
+   an added field can be made Inactive, never deleted. The rules use Signoff Type Forms' condition
+   editor. Saved to data/signoff-form-fields.ts. */
 import { Component, computed, inject, signal } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -27,14 +29,16 @@ import { CondKind, EWACC, OpenCondition, THIS_STEP, WTN, fillChoices, fillSource
 import { SignoffFormFieldRow, signoffFormFieldRow } from './rules/field-rows';
 import {
   applyOpenRule, asActivation, canEditDisabledRule, canEditFills, canEditLabel, canEditOtherRules, canEditShowRule,
-  defaultRequiredMode, fieldProblem, formatNumber, hasNumberFormat, hasTextFormat, hasTypedOptions, isStartingOption,
-  moveDefaultFillUp, withDefaultRequiredMode, withNewOption,
+  canSetActive, defaultRequiredMode, fieldProblem, formatNumber, hasNumberFormat, hasTextFormat, hasTypedOptions, isStartingOption,
+  moveDefaultFillUp, NEW_FIELD_KEY, NEW_FIELD_TYPES, NewFieldType, newField, newFieldKey, newFieldType, withDefaultRequiredMode, withNewOption,
 } from './rules/field-edits';
 
 /* the dialog's working copy of one field, with the condition editor open on at most one of its rules */
 interface EditState extends OpenCondition {
   row: SignoffFormField;
   newOption: string;
+  /* a field being added (Add field), not yet saved */
+  isNew: boolean;
 }
 
 @Component({
@@ -50,7 +54,7 @@ export class AdminSignoffFormFieldsComponent {
   private toast = inject(ToastService);
   private confirm = inject(ConfirmService);
 
-  table = new TableState<SignoffFormFieldRow>(['label', 'key', 'typeLabel', 'optionsFrom']);
+  table = new TableState<SignoffFormFieldRow>(['label', 'key', 'typeLabel', 'optionsFrom', 'active']);
   editing = signal<EditState | null>(null);
 
   readonly canEditLabel = canEditLabel;
@@ -62,6 +66,9 @@ export class AdminSignoffFormFieldsComponent {
   readonly canEditDisabledRule = canEditDisabledRule;
   readonly canEditFills = canEditFills;
   readonly typeLabel = catalogFieldTypeLabel;
+  readonly canSetActive = canSetActive;
+  readonly newFieldTypes = NEW_FIELD_TYPES;
+  readonly newFieldType = newFieldType;
 
   constructor() {
     this.refresh();
@@ -77,8 +84,32 @@ export class AdminSignoffFormFieldsComponent {
     const row = getSignoffFormFields().find(f => f.key === key);
     if (!row) return;
     this.editing.set({
-      row: structuredClone(row), newOption: '',
+      row: structuredClone(row), newOption: '', isNew: false,
       condKey: null, condKind: 'show', condGroup: conditionToWork(undefined), fillIndex: 0, fillStepId: '', fillFieldKey: '',
+    });
+  }
+
+  openAdd() {
+    this.editing.set({
+      row: newField('', 'Text'), newOption: '', isNew: true,
+      condKey: null, condKind: 'show', condGroup: conditionToWork(undefined), fillIndex: 0, fillStepId: '', fillFieldKey: '',
+    });
+  }
+
+  /* a new field's Type: its choices and Format start over, its label and rules are kept */
+  setNewType(type: NewFieldType) {
+    this.editing.update(e => {
+      if (!e) return e;
+      const { key: _key, label: _label, type: _type, options: _options, personSearch: _person, maxLength: _len,
+        decimals: _dec, min: _min, max: _max, unit: _unit, ...rules } = applyOpenRule(e.row, e);
+      return { ...e, condKey: null, row: { ...newField(e.row.label, type), ...rules } };
+    });
+  }
+
+  setActive(active: boolean) {
+    this.updateRow(r => {
+      const { inactive: _old, ...rest } = r;
+      return active ? rest : { ...rest, inactive: true };
     });
   }
 
@@ -95,15 +126,22 @@ export class AdminSignoffFormFieldsComponent {
       this.toast.add({ severity: 'warn', summary: problem, life: 3000 });
       return;
     }
-    const saved = { ...row, label: row.label.trim() };
-    setSignoffFormFields(getSignoffFormFields().map(f => f.key === saved.key ? saved : f));
+    const rows = getSignoffFormFields();
+    const label = row.label.trim();
+    if (e.isNew) {
+      const added = { ...row, label, key: newFieldKey(label, rows.map(f => f.key)) };
+      setSignoffFormFields([...rows, added]);
+    } else {
+      const saved = { ...row, label };
+      setSignoffFormFields(rows.map(f => f.key === saved.key ? saved : f));
+    }
     this.refresh();
     this.editing.set(null);
-    this.toast.add({ severity: 'success', summary: 'Saved', detail: saved.label, life: 3000 });
+    this.toast.add({ severity: 'success', summary: e.isNew ? 'Added' : 'Saved', detail: label, life: 3000 });
   }
 
   resetAll() {
-    this.confirm.confirmDelete('all changes to signoff form fields', () => {
+    this.confirm.confirmDelete('all changes to the starting fields (added fields stay)', () => {
       resetSignoffFormFields();
       this.refresh();
       this.toast.add({ severity: 'info', summary: 'Reset to defaults', life: 3000 });
@@ -139,7 +177,8 @@ export class AdminSignoffFormFieldsComponent {
   /* ── Typed choices ── */
 
   isStartingOption(o: FieldOption): boolean {
-    return isStartingOption(this.editing()?.row.key ?? '', o.value);
+    const key = this.editing()?.row.key ?? '';
+    return key !== NEW_FIELD_KEY && isStartingOption(key, o.value);
   }
 
   setOptionLabel(index: number, label: string) {
@@ -239,7 +278,7 @@ export class AdminSignoffFormFieldsComponent {
      ordinary form field (the field's own form isn't known here) */
   private otherFields = computed(() => {
     const key = this.editing()?.row.key;
-    return formFields().filter(f => f.key !== key && !f.ownComponent && !f.signoffValue);
+    return formFields().filter(f => f.key !== key && !f.inactive && !f.ownComponent && !f.signoffValue);
   });
 
   condStepFields = computed((): StepFieldChoice[] => [
@@ -270,6 +309,7 @@ export class AdminSignoffFormFieldsComponent {
       { header: 'Options from', value: r => r.optionsFrom },
       { header: 'Format', value: r => r.format },
       { header: 'Default rules', value: r => r.rules.join('; ') },
+      { header: 'Active', value: r => r.active },
     ], this.table.sorted());
   }
 }

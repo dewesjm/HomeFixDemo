@@ -28,7 +28,7 @@ describe('Catalog and Type forms as the only field definitions', () => {
     expect(field.type).toBe('checkbox');
     expect(field.label).toBe('Defer Tack');
     fit.signoffInputs['deferTack'] = 'yes';
-    expect(snapshotInputs(fit, [], [field])).toContain({ label: 'Defer Tack', value: 'Yes' });
+    expect(snapshotInputs(fit, [], [field])).toContain({ key: 'deferTack', label: 'Defer Tack', value: 'Yes' });
   });
   it('a required checkbox must be checked, including when stored with the signoff', () => {
     const j = job();

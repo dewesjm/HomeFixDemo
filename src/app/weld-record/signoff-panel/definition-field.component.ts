@@ -13,6 +13,7 @@ import { qualCheck, QualCheckResult } from '../qualifications-logic/qualificatio
 import { conditionRequirements, heldQuals } from '../qualifications-logic/qual-conditions';
 import { PersonSearchInputComponent } from '../../shared/person-search-input.component';
 import { SignoffContext } from './signoff-context';
+import { numberStep } from '../signoff-validation-logic/field-format';
 
 @Component({
   selector: 'app-definition-field',
@@ -26,6 +27,8 @@ export class DefinitionFieldComponent {
   field = input.required<FormField>();
   /* a sign-off field rather than a step field */
   signoff = input(false);
+
+  readonly numberStep = numberStep;
 
   stageField(): FormField { return this.field() as FormField; }
   signoffField(): FormField { return this.field() as FormField; }

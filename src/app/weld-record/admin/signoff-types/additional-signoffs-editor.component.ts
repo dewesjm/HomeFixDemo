@@ -3,7 +3,7 @@
 import { Component, input, output, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { AdditionalSignoff, getSignoffTypes } from '../../../data/signoff-types';
-import { formFields } from '../../catalogs/field-catalog';
+import { activeFormFields } from '../../catalogs/field-catalog';
 import { formFieldValues } from '../../catalogs/field-choices';
 import { ConditionGroupEditorComponent } from '../signoff-type-forms/condition-group-editor.component';
 import { conditionToWork, workToCondition, WorkGroup } from '../signoff-type-forms/rules/condition-work';
@@ -43,7 +43,7 @@ export class AdditionalSignoffsEditorComponent {
   routings = input.required<{ id: string; label: string }[]>();
   changed = output<AdditionalSignoff[]>();
   types = getSignoffTypes(this.jointType);
-  fields = formFields().filter(f => !f.ownComponent).map(f => ({ key: f.key, label: f.label, values: formFieldValues(f), yesNo: f.type === 'checkbox' }));
+  fields = activeFormFields().filter(f => !f.ownComponent).map(f => ({ key: f.key, label: f.label, values: formFieldValues(f), yesNo: f.type === 'checkbox' }));
   /* Keep unfinished clauses in the editor; only complete clauses belong in saved rules. */
   private readonly drafts = new WeakMap<FieldCondition, WorkGroup>();
   toWork(condition: FieldCondition | undefined): WorkGroup {

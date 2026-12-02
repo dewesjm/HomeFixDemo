@@ -11,6 +11,8 @@ export interface SignoffFormFieldRow {
   format: string;
   /* "Condition: Behaviors", e.g. "Always: Show, Required" */
   rules: string[];
+  /* Yes, or No for an added field made Inactive */
+  active: string;
 }
 
 const labelOf = (key: string) => lookupCatalogField(key)?.label ?? key;
@@ -39,5 +41,6 @@ export function signoffFormFieldRow(f: SignoffFormEntry): SignoffFormFieldRow {
     optionsFrom: catalogFieldOptionsFrom(f),
     format: fieldFormat(f),
     rules: fieldRuleLines({ key: f.key }, id => id).map(l => `${l.condition}: ${l.behaviors.join(', ')}`),
+    active: f.inactive ? 'No' : 'Yes',
   };
 }

@@ -3,6 +3,8 @@ import { JobWorkflow, WorkflowStage } from '../../model/workflow-types';
 import { correctableKeys, deprogressableKey, historyRows } from './history-rows';
 import { JOBS } from '../../../data/jobs';
 import { testJob } from '../../../testing/test-job';
+import { getSignoffFormFields, setSignoffFormFields } from '../../../data/signoff-form-fields';
+import { STORAGE } from '../../../data/storage-keys';
 
 const job = JOBS[1];
 
@@ -39,6 +41,25 @@ describe('historyRows', () => {
     expect(rows.map(r => r.action)).toEqual(['fit - Signed off', 'pre-fit - Signed off']);
     expect(rows[0].drawing).toBe(job.drawing);
     expect(rows[0].inputsText).toBe('Gap 3');
+  });
+
+  it('hides the values of a field made Inactive, keeping them on the entry', () => {
+    const before = getSignoffFormFields();
+    setSignoffFormFields([...before, { key: 'customShift', label: 'Shift', type: 'text', inactive: true }]);
+    try {
+      const e: HistoryEntry = {
+        ...entry('2026-01-01T10:00:00Z', 'Correction', 'fit - Corrected Shift, Gap', 'fit'),
+        inputs: [{ key: 'customShift', label: 'Shift', value: 'Day' }, { label: 'Gap', value: '3' }],
+        changes: [{ key: 'customShift', label: 'Shift', from: 'Day', to: 'Night' }],
+      };
+      const row = historyRows(workflow([e], ['fit']), job)[0];
+      expect(row.inputs).toEqual([{ label: 'Gap', value: '3' }]);
+      expect(row.changes).toEqual([]);
+      expect(e.inputs?.length).toBe(2);
+    } finally {
+      setSignoffFormFields(before);
+      localStorage.removeItem(STORAGE.signoffFormFields);
+    }
   });
 });
 
