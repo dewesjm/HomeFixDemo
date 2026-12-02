@@ -83,8 +83,25 @@
           }
         </div>
 
-        @if (hasTextFormat(r)) {
+        @if (hasTextFormat(r) || hasNumberFormat(r)) {
           <h4 class="font-semibold mb-2">Format</h4>
+        }
+        @if (canSetTextFormat(r)) {
+          <label class="form-control w-48 mb-3">
+            <span class="label-text">Takes</span>
+            <select class="select select-bordered select-sm" [ngModel]="r.textFormat === 'numberOrNc'" (ngModelChange)="setTextFormat($event)">
+              <option [ngValue]="false">Any text</option>
+              <option [ngValue]="true">Number or NC</option>
+            </select>
+          </label>
+        } @else if (r.textFormat === 'numberOrNc') {
+          <div class="mb-3">
+            <div class="label-text">Takes</div>
+            <div class="text-sm py-1">Number or NC</div>
+          </div>
+        }
+
+        @if (hasTextFormat(r)) {
           <label class="form-control w-40 mb-4">
             <span class="label-text">Max length</span>
             <input type="number" min="1" step="1" class="input input-bordered input-sm" [ngModel]="r.maxLength" (ngModelChange)="setFormat('maxLength', $event)" />
@@ -92,7 +109,6 @@
         }
 
         @if (hasNumberFormat(r)) {
-          <h4 class="font-semibold mb-2">Format</h4>
           <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-4">
             <label class="form-control">
               <span class="label-text">Decimals</span>

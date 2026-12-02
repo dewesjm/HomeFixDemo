@@ -13,7 +13,7 @@ import { procedures } from '../../data/procedures';
 import { getFillerMetalTypeOptions } from '../../future/weld-engineering/procedure-service/procedure-usage';
 import { getGwpOptions } from '../../future/weld-engineering/procedure-service/procedure-usage';
 import {
-  typedRequirementError, visibleStageFields, stageFieldOptions, hiddenFieldsWithValues,
+  visibleStageFields, stageFieldOptions, hiddenFieldsWithValues,
   StageFormContext,
 } from './stage-form';
 import { typeChange, typeValues } from '../signoff-forms-logic/stage-rules';
@@ -55,14 +55,6 @@ describe('joint-form stage-form', () => {
     const stage = stageOf(j, 'root-ndt-vt5x', { inputs: { weldColor: 'retired-color' } });
     const result = stageFieldOptions({ key: 'weldColor', label: 'Weld Color', type: 'select', options: [] }, stage, ctxFor(j));
     expect(result.options).toEqual([{ label: 'retired-color', value: 'retired-color' }]);
-  });
-
-  it('a typed PH/IP requirement on an engineering override must be a number or NC', () => {
-    const tack = stageOf(job(), 'tack', { engineeringEntry: true, inputs: { phMin: 'abc', phMax: '300', ipMin: 'NC' } });
-    expect(typedRequirementError(tack, field(tack, 'phMin'))).toBe('PH Min must be a number or NC');
-    expect(typedRequirementError(tack, field(tack, 'phMax'))).toBe('');
-    expect(typedRequirementError(tack, field(tack, 'ipMin'))).toBe('');
-    expect(typedRequirementError({ ...tack, engineeringEntry: false }, field(tack, 'phMin'))).toBe('');
   });
 
   it('another Type carries its definition\'s fields (Affected Item is drawn by its form); switching back restores the step\'s own', () => {

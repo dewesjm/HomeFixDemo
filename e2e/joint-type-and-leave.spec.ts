@@ -11,7 +11,7 @@ test('changing Type clears what was entered and loads the new Type\'s form', asy
   await typeSelect(page).selectOption({ label: 'Weld Build-Up' });
   await expect(mic).toHaveCount(0);
   await expect(panel.getByText('Affected Item*')).toBeVisible();
-  await expect(panel.getByRole('spinbutton', { name: 'Actual PH Min*' })).toBeVisible();
+  await expect(panel.getByRole('textbox', { name: 'Actual PH Min*' })).toBeVisible();
 
   await typeSelect(page).selectOption({ label: 'Fit' });
   await expect(panel.getByRole('textbox', { name: 'Backing Ring MIC*' })).toHaveValue('');

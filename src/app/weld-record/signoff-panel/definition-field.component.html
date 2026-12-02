@@ -53,6 +53,7 @@
              [type]="f.type === 'number' ? 'number' : 'text'" [placeholder]="f.placeholder || ''"
              [attr.maxlength]="f.type === 'text' ? (f.maxLength ?? null) : null"
              [attr.step]="f.type === 'number' ? numberStep(f.decimals) : null"
+             [attr.inputmode]="f.textFormat === 'numberOrNc' ? 'decimal' : null"
              [disabled]="disabled()" [ngModel]="value()"
              (input)="!signoff() && isActual() ? digitsOnly($any($event.target)) : null"
              (blur)="commit($any($event.target).value)" />

@@ -10,10 +10,10 @@ test('Tack with Actual PH Max over the limit: accepted as a deviation, held for 
   await openJoint(page, TACK_JOINT);
   const panel = signoffPanel(page);
   /* inside every seeded WTN's limits except PH Max, which is over all of them (max 400) */
-  await fillAndLeave(panel.getByRole('spinbutton', { name: 'Actual PH Min*' }), '200');
-  await fillAndLeave(panel.getByRole('spinbutton', { name: 'Actual PH Max*' }), '999');
-  await fillAndLeave(panel.getByRole('spinbutton', { name: 'Actual IP Min*' }), '150');
-  await fillAndLeave(panel.getByRole('spinbutton', { name: 'Actual IP Max*' }), '250');
+  await fillAndLeave(panel.getByRole('textbox', { name: 'Actual PH Min*' }), '200');
+  await fillAndLeave(panel.getByRole('textbox', { name: 'Actual PH Max*' }), '999');
+  await fillAndLeave(panel.getByRole('textbox', { name: 'Actual IP Min*' }), '150');
+  await fillAndLeave(panel.getByRole('textbox', { name: 'Actual IP Max*' }), '250');
   await panel.getByRole('button', { name: 'Signoff' }).click();
 
   const dialog = page.getByRole('dialog');

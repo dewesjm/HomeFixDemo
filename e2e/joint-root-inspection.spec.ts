@@ -25,10 +25,10 @@ async function fillRootWeld(page: Page) {
   }
   await fillAndLeave(panel.getByRole('textbox', { name: 'Filler Metal MIC*' }), '123A-4567-890-1');
   /* inside every seeded WTN's limits (PH Min up to 200, PH Max from 250, IP Min up to 150, IP Max from 250) */
-  await fillAndLeave(panel.getByRole('spinbutton', { name: 'Actual PH Min*' }), '200');
-  await fillAndLeave(panel.getByRole('spinbutton', { name: 'Actual PH Max*' }), '250');
-  await fillAndLeave(panel.getByRole('spinbutton', { name: 'Actual IP Min*' }), '150');
-  await fillAndLeave(panel.getByRole('spinbutton', { name: 'Actual IP Max*' }), '250');
+  await fillAndLeave(panel.getByRole('textbox', { name: 'Actual PH Min*' }), '200');
+  await fillAndLeave(panel.getByRole('textbox', { name: 'Actual PH Max*' }), '250');
+  await fillAndLeave(panel.getByRole('textbox', { name: 'Actual IP Min*' }), '150');
+  await fillAndLeave(panel.getByRole('textbox', { name: 'Actual IP Max*' }), '250');
   /* shown on the VT joint only */
   const position = panel.getByRole('combobox', { name: 'Weld Position*' });
   if (await position.count()) await position.selectOption({ label: 'F - Flat' });

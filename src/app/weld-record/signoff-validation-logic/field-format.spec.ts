@@ -18,10 +18,20 @@ describe('field Format checks', () => {
     expect(formatError({ label: 'Count', type: 'number', decimals: 1 }, '1.25')).toBe('Count can have at most 1 decimal place');
   });
 
-  it('leaves blank, NC and other field types to the other checks', () => {
-    const f = { label: 'PH Min', type: 'number', min: 10 };
-    expect(formatError(f, '')).toBe('');
+  it('checks a Number or NC field: a number or NC, then like a Number', () => {
+    const f = { label: 'PH Min', type: 'text', textFormat: 'numberOrNc', decimals: 0, min: 10 };
     expect(formatError(f, 'NC')).toBe('');
+    expect(formatError(f, 'nc')).toBe('');
+    expect(formatError(f, '150')).toBe('');
+    expect(formatError(f, 'abc')).toBe('PH Min must be a number or NC');
+    expect(formatError(f, '5')).toBe('PH Min must be at least 10');
+    expect(formatError(f, '12.5')).toBe('PH Min must be a whole number');
+  });
+
+  it('leaves blank and other field types to the other checks', () => {
+    const f = { label: 'Count', type: 'number', min: 10 };
+    expect(formatError(f, '')).toBe('');
+    expect(formatError({ label: 'PH Min', type: 'text', textFormat: 'numberOrNc' }, '')).toBe('');
     expect(formatError({ label: 'Pick', type: 'select', maxLength: 1 }, 'long-value')).toBe('');
   });
 

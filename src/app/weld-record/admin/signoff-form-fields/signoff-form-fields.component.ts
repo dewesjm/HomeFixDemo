@@ -18,7 +18,9 @@ import { SignoffFormFieldRow, signoffFormFieldRow } from './rules/field-rows';
 import {
   canSetActive, formatNumber, NEW_FIELD_KEY, NEW_FIELD_TYPES, NewFieldType, newField, newFieldType, withNewOption,
 } from './rules/field-edits';
-import { canEditLabel, hasNumberFormat, hasTextFormat, hasTypedOptions, isStartingOption } from '../../signoff-forms-logic/form-field-edits';
+import {
+  canEditLabel, canSetTextFormat, hasNumberFormat, hasTextFormat, hasTypedOptions, isStartingOption,
+} from '../../signoff-forms-logic/form-field-edits';
 import { saveSignoffFormField } from '../../reference-data-service/reference-data-service';
 
 /* the dialog's working copy of one field */
@@ -46,6 +48,7 @@ export class AdminSignoffFormFieldsComponent {
   readonly canEditLabel = canEditLabel;
   readonly hasTextFormat = hasTextFormat;
   readonly hasNumberFormat = hasNumberFormat;
+  readonly canSetTextFormat = canSetTextFormat;
   readonly hasTypedOptions = hasTypedOptions;
   readonly typeLabel = catalogFieldTypeLabel;
   readonly canSetActive = canSetActive;
@@ -119,6 +122,14 @@ export class AdminSignoffFormFieldsComponent {
     this.updateRow(r => {
       const { [prop]: _old, ...rest } = r;
       return n === undefined ? rest as SignoffFormField : { ...rest, [prop]: n };
+    });
+  }
+
+  /* Any text or Number or NC: the other kind's Format values are dropped */
+  setTextFormat(numberOrNc: boolean) {
+    this.updateRow(r => {
+      const { textFormat: _f, maxLength: _l, decimals: _d, min: _min, max: _max, unit: _u, ...rest } = r;
+      return numberOrNc ? { ...rest, textFormat: 'numberOrNc' } : rest;
     });
   }
 

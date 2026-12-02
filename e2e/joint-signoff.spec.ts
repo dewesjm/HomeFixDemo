@@ -57,14 +57,14 @@ test('Tack: required and out-of-order actuals show on their fields; Cancel in th
   ]);
   await expect(page.getByRole('dialog')).toHaveCount(0);
 
-  await fillAndLeave(panel.getByRole('spinbutton', { name: 'Actual PH Min*' }), '300');
-  await fillAndLeave(panel.getByRole('spinbutton', { name: 'Actual PH Max*' }), '200');
-  await fillAndLeave(panel.getByRole('spinbutton', { name: 'Actual IP Min*' }), '100');
-  await fillAndLeave(panel.getByRole('spinbutton', { name: 'Actual IP Max*' }), '200');
+  await fillAndLeave(panel.getByRole('textbox', { name: 'Actual PH Min*' }), '300');
+  await fillAndLeave(panel.getByRole('textbox', { name: 'Actual PH Max*' }), '200');
+  await fillAndLeave(panel.getByRole('textbox', { name: 'Actual IP Min*' }), '100');
+  await fillAndLeave(panel.getByRole('textbox', { name: 'Actual IP Max*' }), '200');
   await panel.getByRole('button', { name: 'Signoff' }).click();
   await expect(panel.locator('.field-error')).toHaveText(['Actual PH Max is below Actual PH Min']);
 
-  await fillAndLeave(panel.getByRole('spinbutton', { name: 'Actual PH Min*' }), '100');
+  await fillAndLeave(panel.getByRole('textbox', { name: 'Actual PH Min*' }), '100');
   await expect(panel.locator('.field-error')).toHaveCount(0);
 
   await panel.getByRole('button', { name: 'Signoff' }).click();

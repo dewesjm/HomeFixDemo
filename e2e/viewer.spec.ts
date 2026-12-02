@@ -138,7 +138,7 @@ test('Welding can sign Weld Build-Up and Tack, with read-only History', async ({
 
   await page.goto(jointUrl(TACK_JOINT));
   for (const [field, value] of [['Actual PH Min', '100'], ['Actual PH Max', '200'], ['Actual IP Min', '100'], ['Actual IP Max', '200']]) {
-    await fillAndLeave(panel.getByRole('spinbutton', { name: `${field}*` }), value);
+    await fillAndLeave(panel.getByRole('textbox', { name: `${field}*` }), value);
   }
   await signAndConfirm(page);
   await page.goto('/pipe-welding');

@@ -35,13 +35,6 @@ export interface StageFormContext {
 /* PH/IP requirements: the keys the actuals follow */
 export const REQUIREMENT_KEYS = new Set(Object.values(ACTUAL_REQUIREMENT));
 
-/* a PH/IP requirement typed on an engineering override step must be a number or NC */
-export function typedRequirementError(stage: WorkflowStage, f: { key: string; label: string }): string {
-  const v = stage.inputs[f.key] ?? '';
-  if (!stage.engineeringEntry || !REQUIREMENT_KEYS.has(f.key) || !v || v === 'NC' || !isNaN(Number(v))) return '';
-  return `${f.label} must be a number or NC`;
-}
-
 /* Fields listed by the selected Type form, with evaluated rules and runtime option lists. */
 export function visibleStageFields(stage: WorkflowStage, ctx: StageFormContext): FormField[] {
   const condCtx = buildConditionContext(stage, ctx.job, ctx.stages, ctx.fab);
@@ -97,8 +90,6 @@ function baseFieldOptions(f: FormField, stage: WorkflowStage, ctx: StageFormCont
   if (stage.engineeringEntry && hasEwaccRule(stage, f.key) && !isFilledByRule(stage, f.key)) {
     return { ...f, type: 'text', options: undefined, description: '' };
   }
-  /* typed PH/IP requirements take a number or NC, so they're text boxes */
-  if (stage.engineeringEntry && REQUIREMENT_KEYS.has(f.key)) return { ...f, type: 'text' };
   const gwp = stage.inputs?.['weldProcedure'] ?? '';
   if (f.key === 'weldProcedure') {
     /* a Foreman Override opens every GWP; otherwise an off-list GWP left from one (e.g. in

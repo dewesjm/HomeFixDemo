@@ -69,4 +69,22 @@ describe('Signoff Form Fields: what admin may change', () => {
     expect(problem({ label: 'X', type: 'number', maxLength: 3 })).toBe("maxLength can't be set on a new number field");
     expect(problem({ label: 'X', type: 'text', ownComponent: true })).toContain("ownComponent can't be set");
   });
+
+  it('lets an added Text field take Number or NC; the PH/IP fields keep it', () => {
+    expect(field('phMin')).toEqual(jasmine.objectContaining({ type: 'text', textFormat: 'numberOrNc' }));
+    expect(hasTextFormat(field('phMin'))).toBe(false);
+    expect(problem({ ...field('phMin'), textFormat: undefined })).toBe("textFormat can't be changed on PH Min");
+
+    const added = saved({ label: 'Preheat Check', type: 'text', textFormat: 'numberOrNc', decimals: 0 });
+    expect(added.field).toEqual({ key: 'customPreheatCheck', label: 'Preheat Check', type: 'text', textFormat: 'numberOrNc', decimals: 0 });
+    expect(problem({ label: 'X', type: 'text', textFormat: 'numberOrNc', maxLength: 3 })).toBe("maxLength can't be set on a new text field");
+    expect(problem({ label: 'X', type: 'number', textFormat: 'numberOrNc' })).toBe('textFormat can only be set on a text field');
+    expect(problem({ label: 'X', type: 'text', textFormat: 'other' })).toBe('textFormat must be numberOrNc or left out');
+
+    /* switching an added field back to Any text: its number Format goes with it */
+    const back = savedFormFields(added.rows, { key: added.field.key, label: 'Preheat Check', type: 'text', maxLength: 5 });
+    expect('problem' in back ? back.problem : back.field).toEqual({ key: 'customPreheatCheck', label: 'Preheat Check', type: 'text', maxLength: 5 });
+    const mixed = savedFormFields(added.rows, { ...added.field, maxLength: 5 });
+    expect('problem' in mixed ? mixed.problem : '').toBe("maxLength can't be changed on Preheat Check");
+  });
 });

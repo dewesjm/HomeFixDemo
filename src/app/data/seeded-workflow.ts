@@ -50,7 +50,7 @@ function seededFieldValue(f: FormField, rand: () => number): string {
   }
   /* checkboxes: signed verifications are checked, the rest left unchecked */
   if (f.type === 'checkbox') return f.key.startsWith('verify') ? 'yes' : '';
-  if (f.type === 'number') return String(1 + Math.floor(rand() * 120));
+  if (f.type === 'number' || f.textFormat === 'numberOrNc') return String(1 + Math.floor(rand() * 120));
   if (f.type === 'text' && /mic$|^(consumableinsertid|backingringid)$/i.test(f.key)) return seededMic(rand);
   if (f.placeholder && f.placeholder.startsWith('e.g. ')) return f.placeholder.slice(5);
   /* fallback realistic values based on key patterns */

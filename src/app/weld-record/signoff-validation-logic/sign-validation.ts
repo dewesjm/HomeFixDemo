@@ -14,7 +14,6 @@ import { DECISION_KEY } from '../../data/signoff-type-forms';
 import { standardRequiredMessage } from '../signoff-forms-logic/field-rules';
 import { DrawnFieldRule, drawnFieldRule, visibleSignoffFields } from '../signoff-forms-logic/shown-fields';
 import { buildConditionContext } from '../signoff-forms-logic/condition-context';
-import { typedRequirementError } from './stage-form';
 import { formatError } from './field-format';
 
 export interface SignContext {
@@ -91,8 +90,6 @@ export function signProblems(stage: WorkflowStage, ctx: SignContext): SignProble
   for (const f of ctx.visibleFields) {
     const val = stage.inputs?.[f.key];
     if (f.required && (f.type === 'checkbox' ? val !== 'yes' : val === undefined || val === null || val === '')) onField(f.key, requiredError(f));
-    const typed = typedRequirementError(stage, f);
-    if (typed) onField(f.key, typed);
     const format = f.disabled ? '' : formatError(f, val);
     if (format) onField(f.key, format);
   }
@@ -157,7 +154,7 @@ export function errorsAfterSelect(errors: Record<string, string>, stage: Workflo
   return next;
 }
 
-/* `errors` after one field loses focus: its required / typed-requirement / Format check is redone, and an
+/* `errors` after one field loses focus: its required / Format check is redone, and an
    Actual Min above Max is flagged on the Max field (rechecked when either one changes). `stage` is
    the live stage, not a possibly stale copy from the click handler. */
 export function errorsAfterBlur(errors: Record<string, string>, stage: WorkflowStage | undefined, stageId: string, field: FormField): Record<string, string> {
@@ -166,7 +163,6 @@ export function errorsAfterBlur(errors: Record<string, string>, stage: WorkflowS
   const next = { ...errors };
   delete next[key];
   if (field.required && (val === undefined || val === null || val === '')) next[key] = requiredError(field);
-  if (stage && typedRequirementError(stage, field)) next[key] = typedRequirementError(stage, field);
   const format = formatError(field, val);
   if (format) next[key] = format;
   const pair = ACTUAL_MIN_MAX.find(p => p.min === field.key || p.max === field.key);

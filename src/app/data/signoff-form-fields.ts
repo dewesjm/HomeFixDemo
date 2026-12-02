@@ -23,11 +23,12 @@ export interface SignoffFormField {
   key: string;
   label: string;
   type: SignoffFormFieldType;
-  /* Numeric values may also hold the procedure's NC (no control) value. */
-  allowsNc?: boolean;
+  /* a Text field's Format: 'numberOrNc' takes a number or NC (the procedure's no-control value) and
+     then the number Format below (decimals, lowest/highest, unit) in place of max length */
+  textFormat?: 'numberOrNc';
   unit?: string;
-  /* Format: a Text field's most characters; a Number field's decimal places (0-4) and lowest and
-     highest values allowed, checked when signing and correcting (signoff-validation-logic/field-format.ts) */
+  /* Format: a Text field's most characters; a Number (or Number or NC) field's decimal places (0-4)
+     and lowest and highest values allowed, checked when signing and correcting (signoff-validation-logic/field-format.ts) */
   maxLength?: number;
   decimals?: number;
   min?: number;
@@ -79,17 +80,17 @@ const DEFAULT_SIGNOFF_FORM_FIELDS: SignoffFormField[] = [
     options: [{ label: 'SMAW', value: 'smaw' }, { label: 'GMAW', value: 'gmaw' },
       { label: 'GTAW', value: 'gtaw' }, { label: 'FCAW', value: 'fcaw' }] },
   { key: 'qualificationCheck', label: 'Qualification Check', type: 'text' },
-  { key: 'phMin', label: 'PH Min', type: 'number', allowsNc: true },
-  { key: 'phMax', label: 'PH Max', type: 'number', allowsNc: true },
-  { key: 'ipMin', label: 'IP Min', type: 'number', allowsNc: true },
-  { key: 'ipMax', label: 'IP Max', type: 'number', allowsNc: true },
-  { key: 'actualPhMin', label: 'Actual PH Min', type: 'number', allowsNc: true,
+  { key: 'phMin', label: 'PH Min', type: 'text', textFormat: 'numberOrNc' },
+  { key: 'phMax', label: 'PH Max', type: 'text', textFormat: 'numberOrNc' },
+  { key: 'ipMin', label: 'IP Min', type: 'text', textFormat: 'numberOrNc' },
+  { key: 'ipMax', label: 'IP Max', type: 'text', textFormat: 'numberOrNc' },
+  { key: 'actualPhMin', label: 'Actual PH Min', type: 'text', textFormat: 'numberOrNc',
     minField: 'phMin', maxField: 'phMax' },
-  { key: 'actualPhMax', label: 'Actual PH Max', type: 'number', allowsNc: true,
+  { key: 'actualPhMax', label: 'Actual PH Max', type: 'text', textFormat: 'numberOrNc',
     minField: 'phMin', maxField: 'phMax' },
-  { key: 'actualIpMin', label: 'Actual IP Min', type: 'number', allowsNc: true,
+  { key: 'actualIpMin', label: 'Actual IP Min', type: 'text', textFormat: 'numberOrNc',
     minField: 'ipMin', maxField: 'ipMax' },
-  { key: 'actualIpMax', label: 'Actual IP Max', type: 'number', allowsNc: true,
+  { key: 'actualIpMax', label: 'Actual IP Max', type: 'text', textFormat: 'numberOrNc',
     minField: 'ipMin', maxField: 'ipMax' },
   { key: 'weldPosition', label: 'Weld Position', type: 'select', optionsFrom: 'Navwald' },
   { key: 'fillerMetalType', label: 'Filler Metal Type', type: 'select', optionsFrom: 'EWACC' },
@@ -100,10 +101,10 @@ const DEFAULT_SIGNOFF_FORM_FIELDS: SignoffFormField[] = [
   { key: 'performed5x', label: 'Did you perform the required Root inspection and was it successful?', type: 'select',
     options: [{ label: 'No', value: 'no' }, { label: 'Yes', value: 'yes' }] },
   /* SWITCHED OFF: weld override fields. Kept in the table so they can be re-enabled without a rewrite. */
-  { key: 'overridePhMin', label: 'Override PH Min', type: 'number', allowsNc: true },
-  { key: 'overridePhMax', label: 'Override PH Max', type: 'number', allowsNc: true },
-  { key: 'overrideIpMin', label: 'Override IP Min', type: 'number', allowsNc: true },
-  { key: 'overrideIpMax', label: 'Override IP Max', type: 'number', allowsNc: true },
+  { key: 'overridePhMin', label: 'Override PH Min', type: 'text', textFormat: 'numberOrNc' },
+  { key: 'overridePhMax', label: 'Override PH Max', type: 'text', textFormat: 'numberOrNc' },
+  { key: 'overrideIpMin', label: 'Override IP Min', type: 'text', textFormat: 'numberOrNc' },
+  { key: 'overrideIpMax', label: 'Override IP Max', type: 'text', textFormat: 'numberOrNc' },
   { key: 'overrideNote', label: 'Override Note', type: 'text' },
 
   /* ── NDT (common) ── */
@@ -195,6 +196,16 @@ const DEFAULT_SIGNOFF_FORM_FIELDS: SignoffFormField[] = [
 
 /* ── Storage ── */
 
+/* MIGRATION (temporary, Tasks.md Cleanup): a table saved before PH/IP became Text marks them as
+   Number with allowsNc; read as Text with the Number or NC format */
+function numberOrNcAsText(row: SignoffFormField): SignoffFormField {
+  const { allowsNc, ...rest } = row as SignoffFormField & { allowsNc?: boolean };
+  return allowsNc ? { ...rest, type: 'text', textFormat: 'numberOrNc' } : row;
+}
+
+/* a Text field that takes a number or NC */
+export const isNumberOrNc = (f: Pick<SignoffFormField, 'type' | 'textFormat'>) => f.type === 'text' && f.textFormat === 'numberOrNc';
+
 let cache: SignoffFormField[] | undefined;
 /* bumped on every save, so caches built from the fields' labels and rules rebuild */
 let version = 0;
@@ -206,7 +217,7 @@ export function getSignoffFormFields(): SignoffFormField[] {
     const saved = localStorage.getItem(STORAGE.signoffFormFields);
     const rows: unknown = saved ? JSON.parse(saved) : undefined;
     cache = Array.isArray(rows) && rows.every(r => r && typeof r.key === 'string' && typeof r.label === 'string' && typeof r.type === 'string')
-      ? rows as SignoffFormField[] : structuredClone(DEFAULT_SIGNOFF_FORM_FIELDS);
+      ? (rows as SignoffFormField[]).map(numberOrNcAsText) : structuredClone(DEFAULT_SIGNOFF_FORM_FIELDS);
   } catch {
     cache = structuredClone(DEFAULT_SIGNOFF_FORM_FIELDS);
   }

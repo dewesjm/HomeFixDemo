@@ -19,14 +19,14 @@ describe('Shared inspection Type forms admin', () => {
     expect(from('backingRingType')).toBe('Typed list');
     expect(from('deferTack')).toBe('');
   });
-  it('describes PH/IP requirements, actuals and overrides as Number or NC', () => {
+  it('shows PH/IP requirements, actuals and overrides as Text (their Format takes a number or NC)', () => {
     const component = TestBed.runInInjectionContext(() => new AdminSignoffTypeFormsComponent());
     const keys = ['phMin', 'phMax', 'ipMin', 'ipMax', 'actualPhMin', 'actualPhMax', 'actualIpMin', 'actualIpMax',
       'overridePhMin', 'overridePhMax', 'overrideIpMin', 'overrideIpMax'];
     const form = component.rows().find(r => r.typeId === 'root')!;
     for (const key of keys) {
-      expect(component.fieldChoices.find(f => f.key === key)?.typeLabel).withContext(key).toBe('Number or NC');
-      expect(form.fieldRules.find(f => f.key === key)?.typeLabel).withContext(key).toBe('Number or NC');
+      expect(component.fieldChoices.find(f => f.key === key)?.typeLabel).withContext(key).toBe('Text');
+      expect(form.fieldRules.find(f => f.key === key)?.typeLabel).withContext(key).toBe('Text');
     }
   });
   it('offers the shared inspection forms without a separate Excavation NDT form', () => {

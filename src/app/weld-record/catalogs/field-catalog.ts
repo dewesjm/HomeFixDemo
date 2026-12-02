@@ -316,13 +316,12 @@ export function lookupCatalogField(key: string): SignoffFormEntry | undefined {
   return formFields().find(f => f.key === key);
 }
 
-/* Admin describes the allowed value as well as the numeric control. In order: the row's own Type label
-   (e.g. Special), Person for a person search, "Number or NC" for a number that takes NC, else the
-   input type's name. */
-export function catalogFieldTypeLabel(field: Pick<SignoffFormField, 'type' | 'allowsNc' | 'typeLabel' | 'personSearch'>): string {
+/* the Type admin shows: the row's own Type label (e.g. Special), Person for a person search, else the
+   input type's name (a Text field taking a number or NC says so in its Format) */
+export function catalogFieldTypeLabel(field: Pick<SignoffFormField, 'type' | 'typeLabel' | 'personSearch'>): string {
   if (field.typeLabel) return field.typeLabel;
   if (field.personSearch) return 'Person';
-  return field.type === 'number' && field.allowsNc ? 'Number or NC' : FIELD_TYPE_LABELS[field.type];
+  return FIELD_TYPE_LABELS[field.type];
 }
 
 /* where a droplist or radio's choices come from, for admin ("" for other field types) */

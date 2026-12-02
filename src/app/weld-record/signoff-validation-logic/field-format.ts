@@ -1,10 +1,12 @@
 /* A field's Format from Admin > Signoff Form Fields, checked against a typed value: a Text field's
-   max length, and a Number field's decimal places and lowest and highest allowed. Blank, NC and a
-   value that isn't a number are left to the other checks (required, typed PH/IP). */
+   max length, and a Number field's decimal places and lowest and highest allowed. A Text field with
+   the Number or NC format (PH/IP) must be a number or NC, then is checked like a Number. Blank is
+   left to the required check. */
 
 interface FormatRules {
   label: string;
   type: string;
+  textFormat?: string;
   maxLength?: number;
   decimals?: number;
   min?: number;
@@ -21,12 +23,13 @@ function decimalPlaces(text: string): number {
 export function formatError(f: FormatRules, raw: string | undefined): string {
   const value = String(raw ?? '').trim();
   if (!value) return '';
-  if (f.type === 'text') {
+  const numberOrNc = f.type === 'text' && f.textFormat === 'numberOrNc';
+  if (f.type === 'text' && !numberOrNc) {
     return f.maxLength !== undefined && value.length > f.maxLength ? `${f.label} must be ${f.maxLength} characters or fewer` : '';
   }
-  if (f.type !== 'number' || value === 'NC') return '';
+  if ((f.type !== 'number' && !numberOrNc) || value.toUpperCase() === 'NC') return '';
   const n = Number(value);
-  if (!Number.isFinite(n)) return '';
+  if (!Number.isFinite(n)) return numberOrNc ? `${f.label} must be a number or NC` : '';
   if (f.decimals === 0 && !Number.isInteger(n)) return `${f.label} must be a whole number`;
   if (f.decimals !== undefined && decimalPlaces(value) > f.decimals) {
     return `${f.label} can have at most ${f.decimals} ${f.decimals === 1 ? 'decimal place' : 'decimal places'}`;

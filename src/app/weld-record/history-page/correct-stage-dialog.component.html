@@ -52,6 +52,7 @@
                        [class.input-error]="!!formatProblem(f)"
                        [attr.maxlength]="f.type === 'text' ? (f.maxLength ?? null) : null"
                        [attr.step]="f.type === 'number' ? numberStep(f.decimals) : null"
+                       [attr.inputmode]="f.textFormat === 'numberOrNc' ? 'decimal' : null"
                        [ngModel]="value(f.key)" (ngModelChange)="setValue(f.key, $event)" />
                 @if (formatProblem(f); as err) { <div class="field-error">{{ err }}</div> }
               }

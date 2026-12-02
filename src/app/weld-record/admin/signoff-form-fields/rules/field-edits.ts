@@ -13,7 +13,7 @@ export function withNewOption(options: FieldOption[], label: string): FieldOptio
 
 /* ── Adding a field ── */
 
-/* the Types a field added in admin can have (Number or NC and Special belong to fields code fills or draws) */
+/* the Types a field added in admin can have (Special belongs to fields code draws); a Text field can take Number or NC in its Format */
 export const NEW_FIELD_TYPES = ['Text', 'Number', 'Droplist', 'Radio', 'Checkbox', 'Person'] as const;
 export type NewFieldType = typeof NEW_FIELD_TYPES[number];
 
