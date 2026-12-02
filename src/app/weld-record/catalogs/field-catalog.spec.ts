@@ -5,7 +5,7 @@ import { evaluateCondition } from '../conditions-logic/form-conditions';
 import { conditionText } from '../signoff-forms-logic/field-rules';
 import { WorkflowStage } from '../model/workflow-types';
 import { newWorkflow } from '../routing-logic/build-stages';
-import { FIELD_CATALOG, FORM_FIELDS, lookupCatalogField } from './field-catalog';
+import { fieldCatalog, formFields, lookupCatalogField } from './field-catalog';
 import { JOINT_AND_FABRICATION_FIELDS, JOINT_DETAIL_FIELDS, ROUTING_CONDITION_FIELDS, allStepAnswerFields, catalogField, formFieldValues, fieldChoiceLabel, jointOrFabricationField, readsFabrication, stageConditionFields, stepAnswerFieldsBefore } from './field-choices';
 import { exceptionConditionFields } from '../attribute-codes-logic/exception-text';
 import { clauseChoices } from '../admin/signoff-type-forms/rules/condition-choices';
@@ -21,13 +21,13 @@ const keysOf = (fields: { key: string }[]) => fields.map(f => f.key);
 
 describe('field catalog', () => {
   it('has each key once across all four Sources', () => {
-    const keys = keysOf(FIELD_CATALOG);
+    const keys = keysOf(fieldCatalog());
     expect(new Set(keys).size).toBe(keys.length);
-    expect([...new Set(FIELD_CATALOG.map(f => f.source))]).toEqual(['Joint Details', 'Calculated', 'Fabrication', 'Signoff Form']);
+    expect([...new Set(fieldCatalog().map(f => f.source))]).toEqual(['Joint Details', 'Calculated', 'Fabrication', 'Signoff Form']);
   });
 
   it('gives each Source\'s rows what that Source needs', () => {
-    for (const f of FIELD_CATALOG) {
+    for (const f of fieldCatalog()) {
       if (f.source === 'Signoff Form') expect(f.type).withContext(f.key).toBeTruthy();
       else {
         expect(typeof f.get).withContext(f.key).toBe('function');
@@ -45,7 +45,7 @@ describe('field catalog', () => {
   it('keeps form lookups to Signoff Form rows, with the two Drawing Rev fields apart', () => {
     expect(lookupCatalogField('ss')).toBeUndefined();
     expect(lookupCatalogField('deferTack')?.source).toBe('Signoff Form');
-    expect(FORM_FIELDS.every(f => f.source === 'Signoff Form')).toBeTrue();
+    expect(formFields().every(f => f.source === 'Signoff Form')).toBeTrue();
     expect(catalogField('drawingRev', 'pipe')?.label).toBe('Drawing Rev');
     expect(catalogField('fab.drawingRev', 'pipe')?.label).toBe('Fabrication: Drawing Rev Execution');
   });
@@ -87,7 +87,7 @@ describe('what each screen offers', () => {
     const t = steps().find(s => s.id === 'fit')!;
     const groups = conditionFieldGroups([...stageConditionFields('pipe', t), ...ROUTING_CONDITION_FIELDS, ...stepAnswerFieldsBefore('pipe', 'fit')]);
     expect(groups.map(g => g.label)).toEqual(['This routing', 'Joint Details', 'Calculated', 'Fabrication', 'Earlier routings (once signed)']);
-    expect(keysOf(groups.find(g => g.label === 'Calculated')!.fields)).toEqual(keysOf(FIELD_CATALOG.filter(f => f.source === 'Calculated')));
+    expect(keysOf(groups.find(g => g.label === 'Calculated')!.fields)).toEqual(keysOf(fieldCatalog().filter(f => f.source === 'Calculated')));
   });
 
   it('names a droplist field with its Source once, leaving rule text to the plain label', () => {

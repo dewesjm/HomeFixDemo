@@ -29,7 +29,7 @@ import {
   DECISION_KEY, type VerifyAgainst,
 } from '../../../data/signoff-type-forms';
 import { getActivationForStep, definitionFields } from '../../signoff-forms-logic/signoff-type-form-rules';
-import { FORM_FIELDS, catalogFieldOptionsFrom, catalogFieldTypeLabel, isVerifyRow, lookupCatalogField } from '../../catalogs/field-catalog';
+import { formFields, catalogFieldOptionsFrom, catalogFieldTypeLabel, isVerifyRow, lookupCatalogField } from '../../catalogs/field-catalog';
 import { getTemplates } from '../../routing-logic/routing-settings-rules';
 import {
   defaultShowIf,
@@ -105,7 +105,7 @@ export class AdminSignoffTypeFormsComponent {
   private confirm = inject(ConfirmService);
 
   /* every catalog field can be on any step */
-  fieldChoices = FORM_FIELDS.map(f => ({ key: f.key, label: f.label, typeLabel: catalogFieldTypeLabel(f), optionsFrom: catalogFieldOptionsFrom(f) }));
+  fieldChoices = formFields().map(f => ({ key: f.key, label: f.label, typeLabel: catalogFieldTypeLabel(f), optionsFrom: catalogFieldOptionsFrom(f) }));
   /* the Fields list's search box: fields whose name contains it, any case */
   fieldSearch = signal('');
   shownFieldChoices = computed(() => {

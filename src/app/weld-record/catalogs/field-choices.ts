@@ -2,7 +2,7 @@
    per routing from its Signoff Form rows:
    - Signoff Type to Routing and personas: JOINT_DETAIL_FIELDS, because they are decided as a routing is
      built, before Fabrication values exist
-   - Signoff Type Forms clauses: JOINT_AND_FABRICATION_FIELDS; its field picker uses FORM_FIELDS and its
+   - Signoff Type Forms clauses: JOINT_AND_FABRICATION_FIELDS; its field picker uses formFields() and its
      own form's fields use formFieldValues
    - Routing Settings: ROUTING_CONDITION_FIELDS, stepAnswerFieldsBefore, and This routing on Reject routes
      to and Then go to (stageConditionFields)
@@ -11,12 +11,12 @@
 import { Job, JointType } from '../../data/jobs';
 import { getSignoffTypes } from '../../data/signoff-types';
 import { isExcavationNdtStageId, isRepairStageId } from '../../data/welding-step-ids';
-import { ConditionCatalogField, FIELD_CATALOG, FORM_FIELDS, RuleEntry, StageAnswers } from './field-catalog';
+import { ConditionCatalogField, fieldCatalog, formFields, RuleEntry, StageAnswers } from './field-catalog';
 
 const YES_NO = ['Yes', 'No'];
 const yesNo = (b: boolean) => b ? 'Yes' : 'No';
 
-const RULE_ROWS = FIELD_CATALOG.filter((f): f is RuleEntry => f.source !== 'Signoff Form');
+const RULE_ROWS = fieldCatalog().filter((f): f is RuleEntry => f.source !== 'Signoff Form');
 
 /* a field's name in a droplist, Source first; Fabrication rows, routing answers and This routing already
    start with theirs. Rule text keeps the plain label. */
@@ -41,7 +41,7 @@ const signedAnswer = (stageIds: string[], key: string, signoff: boolean) => (_: 
 };
 
 /* the Signoff Form rows built-in rules read by a fixed key (Fit's Defer Tack, Fit-Up Insp's Release to welding) */
-const FIXED_ANSWERS = FORM_FIELDS.flatMap(row => row.fixedAnswer ? [{ row, answer: row.fixedAnswer }] : []);
+const FIXED_ANSWERS = formFields().flatMap(row => row.fixedAnswer ? [{ row, answer: row.fixedAnswer }] : []);
 const FIXED_ANSWER_FIELDS = FIXED_ANSWERS.map(({ row, answer }): ConditionCatalogField => ({
   key: answer.key, label: answer.label, source: 'Routing answers', values: YES_NO, stepAnswer: true,
   get: signedAnswer(answer.stageIds, row.key, !!row.ownFormSteps?.includes(answer.stageIds[0])),

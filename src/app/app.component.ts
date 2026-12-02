@@ -12,7 +12,7 @@ import { ToastHostComponent } from './shared/toast-host.component';
 import { ConfirmDialogComponent } from './shared/confirm-dialog.component';
 import { SyncStatusComponent } from './shared/sync-status/sync-status.component';
 import {
-  LucideTable, LucideHistory, LucideSlidersHorizontal, LucideSettings, LucideWorkflow, LucideTag,
+  LucideTable, LucideHistory, LucideSlidersHorizontal, LucideTextCursorInput, LucideSettings, LucideWorkflow, LucideTag,
   LucideStepForward, LucideCircleArrowUp, LucideRefreshCw,
   LucideMapPin, LucideTarget, LucideMegaphone, LucideClipboardList, LucideLayers,
     LucideShield, LucideLink, LucideUpload, LucideSearch, LucideExternalLink, LucideUserCog, LucideUserCheck,
@@ -42,7 +42,7 @@ function systemForUrl(url: string): string {
     AdminTableScopeDirective, RouterOutlet, RouterLink, RouterLinkActive,
     AvatarMenuComponent, ToastHostComponent, ConfirmDialogComponent, CompactNavDirective, SyncStatusComponent,
     LucideCircleArrowUp, LucideRefreshCw, LucideMapPin, LucideTarget,
-    LucideTable, LucideHistory, LucideSlidersHorizontal, LucideSettings, LucideWorkflow, LucideTag,
+    LucideTable, LucideHistory, LucideSlidersHorizontal, LucideTextCursorInput, LucideSettings, LucideWorkflow, LucideTag,
   LucideStepForward, LucideMegaphone, LucideClipboardList, LucideLayers,
   LucideShield, LucideLink, LucideUpload, LucideSearch, LucideExternalLink, LucideUserCog, LucideUserCheck,
   LucideList, LucideListTree, LucideToggleRight, LucideDatabase, LucideLayoutList,

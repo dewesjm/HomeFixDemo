@@ -1,0 +1,37 @@
+<h2 class="section-title">Signoff Form Fields</h2>
+<p class="text-sm mb-sm">Every field a signoff form can show, shared by Pipe and Structural. Signoff Type Forms picks each Type's fields from this list and can change these default rules per form.</p>
+
+<app-table-toolbar [table]="table" searchPlaceholder="Search fields…" (exportCsv)="exportCsv()" />
+
+<div class="overflow-x-auto">
+<table class="table table-sm">
+  <thead>
+    <tr>
+      <th appSortHeader [table]="table" field="label" label="Label" class="min-w-56"></th>
+      <th appSortHeader [table]="table" field="key" label="Key" class="min-w-40"></th>
+      <th appSortHeader [table]="table" field="typeLabel" label="Type" class="min-w-28"></th>
+      <th appSortHeader [table]="table" field="optionsFrom" label="Options from" class="min-w-44"></th>
+      <th class="min-w-40">Format</th>
+      <th class="min-w-72">Default rules</th>
+    </tr>
+  </thead>
+  <tbody>
+    @for (row of table.sorted(); track row.key) {
+      <tr>
+        <td>{{ row.label }}</td>
+        <td>{{ row.key }}</td>
+        <td>{{ row.typeLabel }}</td>
+        <td>{{ row.optionsFrom || '-' }}</td>
+        <td>{{ row.format || '-' }}</td>
+        <td>
+          @for (line of row.rules; track $index) {
+            <div>{{ line }}</div>
+          }
+        </td>
+      </tr>
+    } @empty {
+      <tr><td colspan="6" class="empty">No fields match your search.</td></tr>
+    }
+  </tbody>
+</table>
+</div>

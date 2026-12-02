@@ -26,6 +26,7 @@ import { AdminShipLocationsComponent } from './weld-record/admin/ship-locations/
 import { ImportShipLocationsComponent } from './weld-record/admin/ship-locations/import-ship-locations.component';
 import { AdminSignoffTypesComponent } from './weld-record/admin/signoff-types/signoff-types.component';
 import { AdminSignoffTypeRoutingComponent } from './weld-record/admin/signoff-type-routing/signoff-type-routing.component';
+import { AdminSignoffFormFieldsComponent } from './weld-record/admin/signoff-form-fields/signoff-form-fields.component';
 import { AdminSignoffTypeFormsComponent } from './weld-record/admin/signoff-type-forms/signoff-type-forms.component';
 import { AdminBannerComponent } from './weld-record/admin/banner/banner.component';
 import { AdminJointDesignsComponent } from './weld-record/admin/joint-designs/joint-designs.component';
@@ -105,6 +106,7 @@ export const routes: Routes = [
   { path: 'admin/ship-locations/import', component: ImportShipLocationsComponent, title: 'EWR - Import Ship Locations', canActivate: [requireAdminTablesAccess] },
   { path: 'admin/signoff-types', component: JointTypeSettingsPageComponent, data: { page: AdminSignoffTypesComponent }, title: 'EWR - Signoff Types', canActivate: [requireAdminTablesAccess] },
   { path: 'admin/signoff-type-routing', component: JointTypeSettingsPageComponent, data: { page: AdminSignoffTypeRoutingComponent }, title: 'EWR - Signoff Type to Routing', canActivate: [requireAdminTablesAccess] },
+  { path: 'admin/signoff-form-fields', component: AdminSignoffFormFieldsComponent, title: 'EWR - Signoff Form Fields', canActivate: [requireAdminTablesAccess] },
   { path: 'admin/signoff-type-forms', component: JointTypeSettingsPageComponent, data: { page: AdminSignoffTypeFormsComponent }, title: 'EWR - Signoff Type Forms', canActivate: [requireAdminTablesAccess] },
   { path: 'admin/repair-codes', component: AdminRepairCodesComponent, title: 'EWR - Repair Codes', canActivate: [requireAdminTablesAccess] },
   { path: 'admin/weld-colors', component: AdminWeldColorsComponent, title: 'EWR - Weld Colors', canActivate: [requireAdminTablesAccess] },
