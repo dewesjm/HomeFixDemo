@@ -12,7 +12,6 @@ import { displayValue } from '../signoff-forms-logic/stage-display';
 import { detectDeviations, isActualOutOfRange, BaseMetals } from '../deviation-logic/deviations';
 import { conditionRequirements, heldQuals } from '../qualifications-logic/qual-conditions';
 import { ConfirmService } from '../../shared/confirm.service';
-import { RoutingService } from '../services/routing.service';
 import { ForemanOverrideService } from '../services/foreman-override.service';
 import { WeldAssignmentService } from '../services/weld-assignment.service';
 import { EngineeringOverrideService } from '../services/engineering-override.service';
@@ -28,7 +27,6 @@ interface JointOverridesSource {
 @Injectable()
 export class JointOverridesService {
   private confirm = inject(ConfirmService);
-  private wfService = inject(RoutingService);
   private foremanOverrideService = inject(ForemanOverrideService);
   private weldAssignment = inject(WeldAssignmentService);
   private engineeringOverrideService = inject(EngineeringOverrideService);
