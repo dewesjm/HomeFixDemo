@@ -47,7 +47,8 @@
     <div class="modal-box w-11/12 max-w-3xl max-h-[90vh] flex flex-col">
       <h3 class="text-lg font-semibold mb-4">{{ e.isNew ? 'Add field' : (r.label || r.key) }}</h3>
 
-      <div class="overflow-y-auto flex-1 min-h-0">
+      <!-- -m-1 p-1: room for focus rings, which the scroll area would otherwise clip -->
+      <div class="overflow-y-auto flex-1 min-h-0 -m-1 p-1">
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-4">
           <label class="form-control sm:col-span-3">
             <span class="label-text">Label</span>
