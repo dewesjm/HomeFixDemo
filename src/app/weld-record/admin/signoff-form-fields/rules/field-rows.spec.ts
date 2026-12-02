@@ -15,7 +15,7 @@ describe('Signoff Form Fields rows', () => {
     expect(row.optionsFrom).toBe('');
     expect(row.format).toBe('Number or NC, Between PH Min and PH Max');
 
-    expect(signoffFormFieldRow(lookupCatalogField('weldPosition')!).optionsFrom).toBe('Navwald');
+    expect(signoffFormFieldRow(lookupCatalogField('weldPosition')!).optionsFrom).toBe('Navwald > Weld Positions');
     expect(signoffFormFieldRow(lookupCatalogField('weldProcess')!).optionsFrom).toBe('Typed list');
     expect(signoffFormFieldRow(lookupCatalogField('oversightInspector')!).typeLabel).toBe('Person');
   });

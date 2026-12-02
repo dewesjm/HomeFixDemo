@@ -1,9 +1,10 @@
 /* Admin > Signoff Form Fields rows: every input a signoff form can show, one table shared by Pipe and
    Structural. Signoff Type Forms picks each Type's fields from these; it cannot define fields outside
    them. The model, the starting rows, load and save (localStorage). A droplist whose choices come from
-   an admin table or another system stores only its "Options from"; the catalog
-   (weld-record/catalogs/field-catalog.ts) attaches the live list. Admin can add fields of its own
-   (never deleted, only made Inactive) next to the starting rows. */
+   an admin table or another system stores only its "Options from" (a source in
+   weld-record/catalogs/option-sources.ts); the catalog (weld-record/catalogs/field-catalog.ts) attaches
+   the live list. The starting rows are seeded configuration, changed like any admin's rows (AGENTS.md);
+   admin can add fields of its own. Fields are never deleted, only made Inactive. */
 import { STORAGE } from './storage-keys';
 import { RT_DEGREE_OPTIONS } from './jobs';
 import { nqcStepId } from './welding-step-ids';
@@ -34,9 +35,10 @@ export interface SignoffFormField {
   min?: number;
   max?: number;
   placeholder?: string;
-  /* the choices typed into this list; a list from an admin table or system is attached by the catalog */
+  /* the choices typed into this list; a list from a source is attached by the catalog */
   options?: FieldOption[];
-  /* a droplist or radio's "Options from" in admin: the admin table or system its choices come from;
+  /* a droplist or radio's "Options from" in admin: the id of the source its choices come from
+     (weld-record/catalogs/option-sources.ts, e.g. "Admin > Repair Codes", "EWACC > Filler Metal Size");
      unset = the choices typed into this list */
   optionsFrom?: string;
   /* always read-only */
@@ -74,8 +76,8 @@ const BACKING_RING_OPTIONS: FieldOption[] = [
 
 const DEFAULT_SIGNOFF_FORM_FIELDS: SignoffFormField[] = [
   /* ── Welding ── */
-  { key: 'weldProcedure', label: 'GWP', type: 'select', optionsFrom: 'EWACC' },
-  { key: 'wtn', label: 'WTN', type: 'select', optionsFrom: 'EWACC' },
+  { key: 'weldProcedure', label: 'GWP', type: 'select', optionsFrom: 'EWACC > GWP' },
+  { key: 'wtn', label: 'WTN', type: 'select', optionsFrom: 'EWACC > WTN' },
   { key: 'weldProcess', label: 'Weld Process', type: 'select',
     options: [{ label: 'SMAW', value: 'smaw' }, { label: 'GMAW', value: 'gmaw' },
       { label: 'GTAW', value: 'gtaw' }, { label: 'FCAW', value: 'fcaw' }] },
@@ -92,9 +94,9 @@ const DEFAULT_SIGNOFF_FORM_FIELDS: SignoffFormField[] = [
     minField: 'ipMin', maxField: 'ipMax' },
   { key: 'actualIpMax', label: 'Actual IP Max', type: 'text', textFormat: 'numberOrNc',
     minField: 'ipMin', maxField: 'ipMax' },
-  { key: 'weldPosition', label: 'Weld Position', type: 'select', optionsFrom: 'Navwald' },
-  { key: 'fillerMetalType', label: 'Filler Metal Type', type: 'select', optionsFrom: 'EWACC' },
-  { key: 'fillerMetalSize', label: 'Filler Metal Size', type: 'select', optionsFrom: 'EWACC' },
+  { key: 'weldPosition', label: 'Weld Position', type: 'select', optionsFrom: 'Navwald > Weld Positions' },
+  { key: 'fillerMetalType', label: 'Filler Metal Type', type: 'select', optionsFrom: 'EWACC > Filler Metal Type' },
+  { key: 'fillerMetalSize', label: 'Filler Metal Size', type: 'select', optionsFrom: 'EWACC > Filler Metal Size' },
   { key: 'fillerMetalMic', label: 'Filler Metal MIC', type: 'text' },
   { key: 'consumableInsertOnly', label: 'Only Consumable Insert used as filler', type: 'checkbox' },
   /* The stored key is shared by the Root VT/5X question; wording follows NDT Root. */
@@ -124,15 +126,15 @@ const DEFAULT_SIGNOFF_FORM_FIELDS: SignoffFormField[] = [
   /* ── NDT MT/PT ── */
   { key: 'idAccessible', label: 'Inner surface of the weld / ID is accessible', type: 'select',
     options: [{ label: 'Yes', value: 'yes' }, { label: 'No', value: 'no' }] },
-  { key: 'penetrantManufacturer', label: 'Penetrant Manufacturer', type: 'select', optionsFrom: 'Admin > Penetrant Types' },
-  { key: 'penetrantType', label: 'Penetrant Type', type: 'select', optionsFrom: 'Admin > Penetrant Types' },
+  { key: 'penetrantManufacturer', label: 'Penetrant Manufacturer', type: 'select', optionsFrom: 'Admin > Penetrant Types: Manufacturer' },
+  { key: 'penetrantType', label: 'Penetrant Type', type: 'select', optionsFrom: 'Admin > Penetrant Types: Type' },
 
   /* ── NDT 5X/VT ── */
   { key: 'weldColor', label: 'Weld Color', type: 'select', optionsFrom: 'Admin > Weld Colors' },
 
   /* ── Fit / Pre-Fit ── */
-  { key: 'consumableInsertType', label: 'Consumable Insert Type', type: 'select', optionsFrom: 'Navwald', ownFormSteps: FIT_STEPS },
-  { key: 'consumableInsertSize', label: 'Consumable Insert Size', type: 'select', optionsFrom: 'Navwald', ownFormSteps: FIT_STEPS },
+  { key: 'consumableInsertType', label: 'Consumable Insert Type', type: 'select', optionsFrom: 'Navwald > Filler Metal Types', ownFormSteps: FIT_STEPS },
+  { key: 'consumableInsertSize', label: 'Consumable Insert Size', type: 'select', optionsFrom: 'Navwald > Filler Metal Sizes', ownFormSteps: FIT_STEPS },
   { key: 'consumableInsertId', label: 'Consumable Insert MIC', type: 'text', ownFormSteps: FIT_STEPS },
   { key: 'backingRingType', label: 'Backing Ring Type', type: 'select', options: BACKING_RING_OPTIONS, ownFormSteps: FIT_STEPS },
   { key: 'backingRingId', label: 'Backing Ring MIC', type: 'text', ownFormSteps: FIT_STEPS },
@@ -203,6 +205,16 @@ function numberOrNcAsText(row: SignoffFormField): SignoffFormField {
   return allowsNc ? { ...rest, type: 'text', textFormat: 'numberOrNc' } : row;
 }
 
+/* MIGRATION (temporary, Tasks.md Cleanup): Options from saved before it named one source ("EWACC",
+   "Navwald", "Admin > Penetrant Types") takes the starting row's source */
+const OLD_OPTIONS_FROM = new Set(['EWACC', 'Navwald', 'Admin > Penetrant Types']);
+function namedSource(row: SignoffFormField): SignoffFormField {
+  if (!row.optionsFrom || !OLD_OPTIONS_FROM.has(row.optionsFrom)) return row;
+  const start = DEFAULT_SIGNOFF_FORM_FIELDS.find(f => f.key === row.key)?.optionsFrom;
+  const { optionsFrom: _old, ...rest } = row;
+  return start ? { ...rest, optionsFrom: start } : rest;
+}
+
 /* a Text field that takes a number or NC */
 export const isNumberOrNc = (f: Pick<SignoffFormField, 'type' | 'textFormat'>) => f.type === 'text' && f.textFormat === 'numberOrNc';
 
@@ -217,7 +229,7 @@ export function getSignoffFormFields(): SignoffFormField[] {
     const saved = localStorage.getItem(STORAGE.signoffFormFields);
     const rows: unknown = saved ? JSON.parse(saved) : undefined;
     cache = Array.isArray(rows) && rows.every(r => r && typeof r.key === 'string' && typeof r.label === 'string' && typeof r.type === 'string')
-      ? (rows as SignoffFormField[]).map(numberOrNcAsText) : structuredClone(DEFAULT_SIGNOFF_FORM_FIELDS);
+      ? (rows as SignoffFormField[]).map(r => namedSource(numberOrNcAsText(r))) : structuredClone(DEFAULT_SIGNOFF_FORM_FIELDS);
   } catch {
     cache = structuredClone(DEFAULT_SIGNOFF_FORM_FIELDS);
   }
@@ -230,10 +242,3 @@ export function setSignoffFormFields(rows: SignoffFormField[]): void {
   cache = rows;
   localStorage.setItem(STORAGE.signoffFormFields, JSON.stringify(rows));
 }
-
-/* a field's starting row (undefined for a field added in admin) */
-export function startingSignoffFormField(key: string): SignoffFormField | undefined {
-  return DEFAULT_SIGNOFF_FORM_FIELDS.find(f => f.key === key);
-}
-
-export const isAddedSignoffFormField = (key: string) => !startingSignoffFormField(key);

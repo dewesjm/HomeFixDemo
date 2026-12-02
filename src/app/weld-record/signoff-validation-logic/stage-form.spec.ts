@@ -31,11 +31,11 @@ describe('joint-form stage-form', () => {
       const j = job();
       const stage = stageOf(j, 'root-weld', { inspectionType: 'rt', inputs: {} });
       const ctx = ctxFor(j);
-      expect(stageFieldOptions({ key: 'defectCode', label: 'Defect Code', type: 'select' }, stage, ctx).options).toEqual([]);
+      expect(stageFieldOptions({ key: 'defectCode', label: 'Defect Code', type: 'select', optionsFrom: 'Admin > Defect Codes' }, stage, ctx).options).toEqual([]);
       stage.inputs = { defectCode: 'PO', weldPosition: 'x' };
-      expect(stageFieldOptions({ key: 'defectCode', label: 'Defect Code', type: 'select' }, stage, ctx).options)
+      expect(stageFieldOptions({ key: 'defectCode', label: 'Defect Code', type: 'select', optionsFrom: 'Admin > Defect Codes' }, stage, ctx).options)
         .toEqual([{ value: 'PO', label: 'PO - Porosity (inactive)' }]);
-      expect(stageFieldOptions({ key: 'weldPosition', label: 'Weld Position', type: 'select' }, stage, ctx).options)
+      expect(stageFieldOptions({ key: 'weldPosition', label: 'Weld Position', type: 'select', optionsFrom: 'Navwald > Weld Positions' }, stage, ctx).options)
         .toEqual([{ value: 'o', label: 'O - Overhead' }, { value: 'v', label: 'V - Vertical' }, { value: 'f', label: 'F - Flat' }, { value: 'x', label: 'x' }]);
     } finally {
       localStorage.removeItem(STORAGE.defectCodes);
@@ -53,7 +53,7 @@ describe('joint-form stage-form', () => {
   it('keeps a recorded weld color selectable after it is removed from the admin list', () => {
     const j = job();
     const stage = stageOf(j, 'root-ndt-vt5x', { inputs: { weldColor: 'retired-color' } });
-    const result = stageFieldOptions({ key: 'weldColor', label: 'Weld Color', type: 'select', options: [] }, stage, ctxFor(j));
+    const result = stageFieldOptions({ key: 'weldColor', label: 'Weld Color', type: 'select', options: [], optionsFrom: 'Admin > Weld Colors' }, stage, ctxFor(j));
     expect(result.options).toEqual([{ label: 'retired-color', value: 'retired-color' }]);
   });
 

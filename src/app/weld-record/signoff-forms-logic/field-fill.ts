@@ -3,6 +3,7 @@
    from EWACC, Weld Process and PH/IP from the WTN, an actual set to NC by its requirement, Root's
    filler from Fit's Consumable Insert while "Only Consumable Insert used as filler" is checked.
    Whether the field can then be typed into is its separate Disabled when rule (field-locks.ts). */
+import { ewaccSourceField } from '../catalogs/option-sources';
 import { formInputFields } from './form-fields';
 import { WorkflowStage } from '../model/workflow-types';
 import { FieldFill } from '../catalogs/field-catalog';
@@ -108,11 +109,15 @@ export function hasEwaccRule(stage: WorkflowStage, key: string): boolean {
   return effectiveFills(fieldActivation(stage, key)).some(fill => fill.from === 'ewacc');
 }
 
-/* the values EWACC sent for the field while its EWACC rule is the one filling it; the field's
-   droplist offers only these. undefined when no EWACC rule fills it or EWACC hasn't been asked. */
-export function ewaccChoices(stage: WorkflowStage, key: string): string[] | undefined {
-  const fill = activeFill(stage, key);
-  return fill?.from === 'ewacc' && stage.ewacc ? stage.ewacc.values[fill.fieldKey] ?? [] : undefined;
+/* the values EWACC sent that the field's droplist offers: those of the EWACC field its Options from
+   names, else of the EWACC field its Prepopulated from EWACC rule fills from. undefined when EWACC
+   hasn't been asked, or another rule (e.g. Fit's Consumable Insert) is the one filling it now. */
+export function ewaccChoices(stage: WorkflowStage, f: { key: string; optionsFrom?: string }): string[] | undefined {
+  if (!stage.ewacc) return undefined;
+  const fill = activeFill(stage, f.key);
+  if (fill && fill.from !== 'ewacc') return undefined;
+  const field = ewaccSourceField(f.optionsFrom) ?? (fill?.from === 'ewacc' ? fill.fieldKey : undefined);
+  return field ? stage.ewacc.values[field] ?? [] : undefined;
 }
 
 /* what EWACC's rules put in right now, over whatever the fields hold (e.g. a pick from the full

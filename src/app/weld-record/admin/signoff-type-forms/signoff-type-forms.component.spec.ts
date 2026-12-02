@@ -13,8 +13,8 @@ describe('Shared inspection Type forms admin', () => {
   it('shows where each droplist’s choices come from', () => {
     const component = TestBed.runInInjectionContext(() => new AdminSignoffTypeFormsComponent());
     const from = (key: string) => component.fieldChoices.find(f => f.key === key)?.optionsFrom;
-    expect(from('weldPosition')).toBe('Navwald');
-    expect(from('wtn')).toBe('EWACC');
+    expect(from('weldPosition')).toBe('Navwald > Weld Positions');
+    expect(from('wtn')).toBe('EWACC > WTN');
     expect(from('repairType')).toBe('Admin > Repair Codes');
     expect(from('backingRingType')).toBe('Typed list');
     expect(from('deferTack')).toBe('');

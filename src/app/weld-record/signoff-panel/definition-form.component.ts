@@ -122,13 +122,13 @@ export class DefinitionFormComponent {
     return drawnFieldRule(this.stage(), buildConditionContext(this.stage(), this.ctx().job, wf.stages, wf.fabricationData), key);
   }
 
-  /* demo only: says where the step's values came from while a Prepopulated from EWACC rule fills a
+  /* demo only: says where the step's values came from while EWACC's values fill or list a
      field (not on an engineering override step, under a Foreman Override, or once signed). The note
      goes above the line of the first such field; '' = no note. */
   prepopulatedNoteKey(): string {
     const st = this.stage();
     if (st.signed || !st.ewacc || this.ctx().offListUnlocked(st)) return '';
-    return getActivationForStep(st).fields.map(a => a.key).find(k => ewaccChoices(st, k) !== undefined) ?? '';
+    return getActivationForStep(st).fields.map(a => a.key).find(k => ewaccChoices(st, { key: k, optionsFrom: lookupCatalogField(k)?.optionsFrom }) !== undefined) ?? '';
   }
 
   /* the References field's label (Admin > Signoff Form Fields) */

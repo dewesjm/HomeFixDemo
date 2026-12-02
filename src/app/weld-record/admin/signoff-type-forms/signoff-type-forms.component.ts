@@ -30,6 +30,7 @@ import {
 } from '../../../data/signoff-type-forms';
 import { getActivationForStep, definitionFields } from '../../signoff-forms-logic/signoff-type-form-rules';
 import { activeFormFields, catalogFieldOptionsFrom, catalogFieldTypeLabel, isVerifyRow, lookupCatalogField } from '../../catalogs/field-catalog';
+import { ewaccSourceField } from '../../catalogs/option-sources';
 import { getTemplates } from '../../routing-logic/routing-settings-rules';
 import {
   isAlwaysReadOnly,
@@ -383,6 +384,17 @@ export class AdminSignoffTypeFormsComponent {
 
   fillCount(key: string): number {
     return effectiveFills(this.activation(key)).length;
+  }
+
+  /* a field whose Options from is one EWACC field but whose Prepopulated from EWACC rule fills from
+     another: the droplist would offer one field's values and fill in the other's ('' = they agree) */
+  ewaccMismatch(key: string): string {
+    const listed = ewaccSourceField(lookupCatalogField(key)?.optionsFrom);
+    if (!listed) return '';
+    const filled = effectiveFills(this.activation(key)).find(f => f.from === 'ewacc' && f.fieldKey !== listed);
+    if (!filled) return '';
+    const label = (k: string) => EWACC_FIELDS.find(f => f.key === k)?.label ?? k;
+    return `Options from is EWACC > ${label(listed)}, but Prepopulated from EWACC fills from ${label(filled.fieldKey)}.`;
   }
 
   /* the open Prepopulated from rule moves one place earlier in the order, and stays open */

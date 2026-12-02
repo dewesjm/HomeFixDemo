@@ -38,8 +38,9 @@
 </table>
 </div>
 
-<!-- Edit / Add dialog: label, format and typed choices; type is fixed once saved (a new
-     field picks its Type here), and an added field can be made Inactive -->
+<!-- Edit / Add dialog: label, Options from, format and typed choices; type is fixed once saved (a new
+     field picks its Type here), and any saved field can be made Inactive. What built-in rules read the
+     field is shown instead of locking it. -->
 @if (editing(); as e) {
   @let r = e.row;
   <dialog class="modal modal-open" (close)="cancelEdit()">
@@ -75,13 +76,29 @@
               <span class="text-sm">Active</span>
             </label>
           }
-          @if (r.optionsFrom) {
+          @if (hasOptionsFrom(r)) {
+            <label class="form-control sm:col-span-2">
+              <span class="label-text">Options from</span>
+              <select class="select select-bordered select-sm" [ngModel]="r.optionsFrom ?? null" (ngModelChange)="setOptionsFrom($event)">
+                <option [ngValue]="null">Typed list</option>
+                @for (g of sourceGroups; track g.label) {
+                  <optgroup [label]="g.label">
+                    @for (src of g.sources; track src.id) { <option [ngValue]="src.id">{{ src.id }}</option> }
+                  </optgroup>
+                }
+              </select>
+            </label>
+          } @else if (r.optionsFrom) {
             <div>
               <div class="label-text">Options from</div>
               <div class="text-sm py-1">{{ r.optionsFrom }}</div>
             </div>
           }
         </div>
+
+        @if (fieldCodeUses(r.key); as uses) {
+          <div role="note" class="alert text-sm mb-4"><span><span class="font-semibold">Read by built-in rules:</span> {{ uses }}</span></div>
+        }
 
         @if (hasTextFormat(r) || hasNumberFormat(r)) {
           <h4 class="font-semibold mb-2">Format</h4>
@@ -134,6 +151,9 @@
 
         @if (hasTypedOptions(r)) {
           <h4 class="font-semibold mb-2">Choices</h4>
+          @if (choiceCodeUses(r.key); as uses) {
+            <p class="text-sm mb-2"><span class="font-semibold">Read by built-in rules:</span> {{ uses }}</p>
+          }
           <table class="table table-sm mb-2">
             <thead><tr><th>Label</th><th>Stored as</th><th class="w-px"></th></tr></thead>
             <tbody>
@@ -143,11 +163,9 @@
                              [ngModel]="o.label" (ngModelChange)="setOptionLabel(i, $event)" /></td>
                   <td>{{ o.value }}</td>
                   <td>
-                    @if (!isStartingOption(o)) {
-                      <button type="button" class="btn btn-ghost btn-xs text-error" title="Remove" [attr.aria-label]="'Remove ' + o.label" (click)="removeOption(i)">
-                        <svg lucideTrash2 class="size-4"></svg>
-                      </button>
-                    }
+                    <button type="button" class="btn btn-ghost btn-xs text-error" title="Remove" [attr.aria-label]="'Remove ' + o.label" (click)="removeOption(i)">
+                      <svg lucideTrash2 class="size-4"></svg>
+                    </button>
                   </td>
                 </tr>
               } @empty {

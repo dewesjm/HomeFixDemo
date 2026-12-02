@@ -13,28 +13,22 @@
    6. The list itself, plus small lookups other code asks about a single field. */
 
 /* lists and lookups the rows below read their values or choices from */
-import { getProcedureFillerMetalSizes, getProcedureFillerMetalTypes } from '../../future/weld-engineering/procedure-service/procedure-catalog-service';
 import { PROGRESSION_ATTRIBUTE_CODES } from '../../data/attribute-codes';
-import { defectCodeOptions } from '../../data/defect-codes';
-import { inspectionProcedureOptions } from '../../data/inspection-procedures';
 import { getJointDesign, jointDesignOptions } from '../../data/joint-designs';
 import { Job, MCL_POOL, SS_VALUES, DSS_VALUES, N_IND_POOL, NDT_EACH_VALUES, NDT_REQUIREMENT_VALUES, PIPE_SIZES, PLATE_THICKNESSES, WALL_THICKNESSES, WELD_TYPES } from '../../data/jobs';
 import { hasMaterialFlag, MaterialFlag } from '../../data/material-classification';
 import { requiresTraceability } from '../../data/mcl-traceability';
 import { NDT_LABELS } from '../../data/ndt-labels';
-import { penetrantManufacturerOptions, penetrantTypeOptions } from '../../data/penetrants';
 import { isShipboardLocation, locationOptions } from '../../data/locations';
-import { weldColorOptions } from '../../data/weld-colors';
 import { jointAttributeCodes } from '../attribute-codes-logic/attribute-context';
 import { FABRICATION_FIELDS } from '../fabrication-logic/fabrication-fields';
 import { jointDetailsUt, jointDetailsVt } from '../joint-details-logic/joint-details-values';
 import { WorkflowStage } from '../model/workflow-types';
 import { fabricationSigned } from '../fabrication-logic/fabrication-steps';
 import { FieldCondition } from '../conditions-logic/form-conditions';
-import { repairCodeOptions } from '../signoff-forms-logic/repair-code-options';
-import { weldPositionOptions } from '../signoff-forms-logic/weld-position-options';
 /* the stored Signoff Form Fields table and the shape of one of its rows */
-import { FieldOption, FixedAnswer, getSignoffFormFields, SignoffFormField } from '../../data/signoff-form-fields';
+import { FixedAnswer, getSignoffFormFields, SignoffFormField } from '../../data/signoff-form-fields';
+import { optionSource } from './option-sources';
 
 /* ── What an entry is ── */
 
@@ -256,25 +250,11 @@ const FABRICATION: RuleEntry[] = inSection('Fabrication', FABRICATION_FIELDS.map
    (data/signoff-form-fields.ts). Signoff Type Forms picks from these; it cannot define fields outside
    them. A list whose choices come from an admin table or another system is read live from it. ── */
 
-/* field key -> where its choices are read from each time they're asked for (the admin table or system
-   its "Options from" names); a field not listed here uses the choices typed into its row */
-const LIVE_OPTIONS: Record<string, () => FieldOption[]> = {
-  weldPosition: () => weldPositionOptions(),                    /* Weld Engineering (Navwald) */
-  procedureUsed: () => inspectionProcedureOptions(),            /* Admin > Inspection Procedures */
-  defectCode: () => defectCodeOptions('', true),                /* Admin > Defect Codes */
-  penetrantManufacturer: () => penetrantManufacturerOptions(),  /* Admin > Penetrants */
-  penetrantType: () => penetrantTypeOptions(),
-  weldColor: () => weldColorOptions(),                          /* Admin > Weld Colors */
-  consumableInsertType: () => getProcedureFillerMetalTypes(),   /* Weld Engineering filler metals */
-  consumableInsertSize: () => getProcedureFillerMetalSizes(),
-  repairType: () => repairCodeOptions(true),                    /* Admin > Repair Codes */
-};
-
-/* a stored row as a catalog entry: a copy with Source 'Signoff Form', and for a live list an `options`
-   getter in place of the stored options */
+/* a stored row as a catalog entry: a copy with Source 'Signoff Form', and for a list from a source
+   (its Options from, catalogs/option-sources.ts) an `options` getter in place of the stored options */
 function catalogEntry(row: SignoffFormField): SignoffFormEntry {
   const entry: SignoffFormEntry = { ...row, source: 'Signoff Form' };
-  const live = LIVE_OPTIONS[row.key];
+  const live = optionSource(row.optionsFrom)?.all;
   if (live) Object.defineProperty(entry, 'options', { get: live, enumerable: true });
   return entry;
 }

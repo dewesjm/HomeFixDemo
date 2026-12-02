@@ -4,6 +4,7 @@ import { repairCodeOptions } from '../signoff-forms-logic/repair-code-options';
 import { weldPositionOptions } from '../signoff-forms-logic/weld-position-options';
 import { formInputFields } from '../signoff-forms-logic/form-fields';
 import { FormField } from '../catalogs/field-catalog';
+import { ewaccSourceField } from '../catalogs/option-sources';
 import { Job } from '../../data/jobs';
 import { WorkflowStage } from '../model/workflow-types';
 import { ACTUAL_REQUIREMENT, SHOW_WELD_OVERRIDES } from '../signoff-forms-logic/weld-fields';
@@ -46,17 +47,16 @@ export function visibleStageFields(stage: WorkflowStage, ctx: StageFormContext):
 
 type Option = { label: string; value: string };
 
-/* Fields whose droplist comes from an admin list that can stop offering a value already saved on a
-   routing (made inactive, removed, or not offered for this Type). `all` includes inactive entries,
-   for the saved value's label. */
+/* Sources whose list can stop offering a value already saved on a routing (made inactive, removed, or
+   not offered for this Type). `all` includes inactive entries, for the saved value's label. */
 function adminLists(f: FormField, stage: WorkflowStage): { offered: Option[]; all?: Option[] } | undefined {
-  switch (f.key) {
-    case 'weldPosition': return { offered: weldPositionOptions() };
-    case 'repairType': return { offered: repairCodeOptions(), all: repairCodeOptions(true) };
-    case 'weldColor': return { offered: f.options ?? [] };
+  switch (f.optionsFrom) {
+    case 'Navwald > Weld Positions': return { offered: weldPositionOptions() };
+    case 'Admin > Repair Codes': return { offered: repairCodeOptions(), all: repairCodeOptions(true) };
+    case 'Admin > Weld Colors': return { offered: f.options ?? [] };
     /* Admin > Inspection Procedures and Admin > Defect Codes for the routing's Type */
-    case 'procedureUsed': return { offered: inspectionProcedureOptions(stage.inspectionType) };
-    case 'defectCode': return { offered: defectCodeOptions(stage.inspectionType), all: defectCodeOptions(stage.inspectionType, true) };
+    case 'Admin > Inspection Procedures': return { offered: inspectionProcedureOptions(stage.inspectionType) };
+    case 'Admin > Defect Codes': return { offered: defectCodeOptions(stage.inspectionType), all: defectCodeOptions(stage.inspectionType, true) };
     default: return undefined;
   }
 }
@@ -67,16 +67,22 @@ function withSavedValue(offered: Option[], saved: string, all: Option[] = []): O
   return [...offered, all.find(o => o.value === saved) ?? { label: saved, value: saved }];
 }
 
-/* A field with its runtime options and label. While a Prepopulated from EWACC rule fills it, a
-   droplist offers only EWACC's values (unless a Foreman Override opens the full list). */
+/* A field with its runtime options and label. A droplist whose Options from is an EWACC field offers
+   only what EWACC sent for it (one value or several), unless a Foreman Override opens the full list;
+   so does one a Prepopulated from EWACC rule fills. */
 export function stageFieldOptions(f: FormField, stage: WorkflowStage, ctx: StageFormContext): FormField {
   const field = baseFieldOptions(f, stage, ctx);
-  const choices = ctx.offListUnlocked || !field.options ? undefined : ewaccChoices(stage, f.key);
-  return choices ? { ...field, options: choices.map(v => field.options!.find(o => o.value === v) ?? { label: v, value: v }) } : field;
+  if (field.type !== 'select' && field.type !== 'radio') return field;
+  const choices = ctx.offListUnlocked ? undefined : ewaccChoices(stage, f);
+  if (!choices) return field;
+  const known = field.options ?? [];
+  return { ...field, options: withSavedValue(choices.map(v => known.find(o => o.value === v) ?? { label: v, value: v }), stage.inputs[f.key] ?? '', known) };
 }
 
-/* GWP is filtered to the GWPs qualified for this job's base metal pair (Material Type 1/2), WTN to the
-   selected GWP, and Filler Metal Type/Size to the WTN that GWP+WTN matches. */
+/* The source's list for this routing. The EWACC GWP is filtered to the GWPs qualified for this job's
+   base metal pair (Material Type 1/2), the EWACC WTN to the GWP picked, and the EWACC Filler Metal
+   Type/Size to the WTN that GWP+WTN matches: the lists EWACC's values are picked out of, and what a
+   Foreman Override opens. The GWP and WTN are read from the routing's GWP and WTN fields. */
 function baseFieldOptions(f: FormField, stage: WorkflowStage, ctx: StageFormContext): FormField {
   const job = ctx.job;
   const lists = adminLists(f, stage);
@@ -91,29 +97,33 @@ function baseFieldOptions(f: FormField, stage: WorkflowStage, ctx: StageFormCont
     return { ...f, type: 'text', options: undefined, description: '' };
   }
   const gwp = stage.inputs?.['weldProcedure'] ?? '';
-  if (f.key === 'weldProcedure') {
+  const ewaccField = ewaccSourceField(f.optionsFrom);
+  if (ewaccField === 'weldProcedure') {
     /* a Foreman Override opens every GWP; otherwise an off-list GWP left from one (e.g. in
        seeded data) is kept as an option so the droplist doesn't show blank */
+    const own = stage.inputs?.[f.key] ?? '';
     const qualified = getGwpOptions(job?.materialType1 ?? '', job?.materialType2 ?? '');
     const options = ctx.offListUnlocked ? getAllGwpOptions()
-      : gwp && !qualified.some(o => o.value === gwp) ? [...qualified, { label: gwp, value: gwp, detail: getGwpDescription(gwp) }]
+      : own && !qualified.some(o => o.value === own) ? [...qualified, { label: own, value: own, detail: getGwpDescription(own) }]
       : qualified;
-    return { ...f, options, description: gwp ? getGwpDescription(gwp) : '' };
+    return { ...f, options, description: own ? getGwpDescription(own) : '' };
   }
-  if (f.key === 'wtn') {
-    const wtn = stage.inputs?.['wtn'] ?? '';
-    return { ...f, options: getWtnOptions(gwp, job?.materialType1 ?? '', job?.materialType2 ?? ''), description: wtn ? getWtnDescription(gwp, wtn) : '' };
+  if (ewaccField === 'wtn') {
+    const own = stage.inputs?.[f.key] ?? '';
+    return { ...f, options: getWtnOptions(gwp, job?.materialType1 ?? '', job?.materialType2 ?? ''), description: own ? getWtnDescription(gwp, own) : '' };
   }
-  if (f.key === 'fillerMetalType' || f.key === 'fillerMetalSize') {
+  if (ewaccField === 'fillerMetalType' || ewaccField === 'fillerMetalSize') {
     /* Prepopulated (from Fit's Consumable Insert, or EWACC, whose values stageFieldOptions picks
        out of this list) or opened by a Foreman Override: the full option set, so a copied value
        always has a matching <option> */
     if (isFilledByRule(stage, f.key) || ctx.offListUnlocked) {
-      return { ...f, options: f.key === 'fillerMetalType' ? getProcedureFillerMetalTypes() : getProcedureFillerMetalSizes() };
+      return { ...f, options: ewaccField === 'fillerMetalType' ? getProcedureFillerMetalTypes() : getProcedureFillerMetalSizes() };
     }
     const wtn = stage.inputs?.['wtn'] ?? '';
-    return { ...f, options: f.key === 'fillerMetalType' ? getFillerMetalTypeOptions(gwp, wtn) : getFillerMetalSizeOptions(gwp, wtn) };
+    return { ...f, options: ewaccField === 'fillerMetalType' ? getFillerMetalTypeOptions(gwp, wtn) : getFillerMetalSizeOptions(gwp, wtn) };
   }
+  /* any other EWACC field with no wider list: what EWACC sent (added by stageFieldOptions) and the saved value */
+  if (ewaccField && !f.options) return { ...f, options: withSavedValue([], stage.inputs[f.key] ?? '') };
   return f;
 }
 

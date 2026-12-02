@@ -1,10 +1,12 @@
 /* What admin may change on a Signoff Form Fields row, used by Admin > Signoff Form Fields and by
    Reference Data Service's saveSignoffFormField. Key and Type are fixed once a field exists; the label,
-   format and typed choices can change where the field allows it; only added fields can be made
-   Inactive. A field's rules are set per form on Signoff Type Forms. Also a new field's key, a new choice's stored value and the checks before a save. */
-import {
-  FieldOption, isAddedSignoffFormField, isNumberOrNc, SignoffFormField, SignoffFormFieldType, startingSignoffFormField,
-} from '../../data/signoff-form-fields';
+   format, Options from and typed choices can change where the field's type allows it, and any field
+   can be made Inactive. The seeded fields are treated like any admin's fields (AGENTS.md: seeded data
+   is configuration): where a built-in rule reads one, the page says so (field-code-uses.ts) instead of
+   locking it. A field's rules are set per form on Signoff Type Forms. Also a new field's key, a new
+   choice's stored value and the checks before a save. */
+import { FieldOption, isNumberOrNc, SignoffFormField, SignoffFormFieldType } from '../../data/signoff-form-fields';
+import { optionSource } from '../catalogs/option-sources';
 
 /* fields whose on-screen name comes from somewhere else, so the label here only names them in admin:
    Inspection Results (Routing Settings' decision label) and Affected Item's MIC rows (the joint member) */
@@ -20,12 +22,14 @@ const isSpecial = (f: SignoffFormField) => !!f.ownComponent;
 const isPlainText = (f: SignoffFormField) => !isSpecial(f) && f.type === 'text' && !f.personSearch;
 export const hasTextFormat = (f: SignoffFormField) => isPlainText(f) && !isNumberOrNc(f);
 export const hasNumberFormat = (f: SignoffFormField) => !isSpecial(f) && (f.type === 'number' || isNumberOrNc(f));
-/* Any text or Number or NC: picked on added Text fields; the starting PH/IP fields keep Number or NC
-   (deviations compare them as numbers) */
-export const canSetTextFormat = (f: SignoffFormField) => isPlainText(f) && isAddedSignoffFormField(f.key);
+/* Any text or Number or NC, on any Text field that isn't a person search */
+export const canSetTextFormat = isPlainText;
+
+/* a droplist or radio: its choices are typed in (Typed list) or come from a source (Options from) */
+export const hasOptionsFrom = (f: SignoffFormField) => !isSpecial(f) && (f.type === 'select' || f.type === 'radio');
 
 /* a droplist or radio whose choices are typed into the table (no "Options from") */
-export const hasTypedOptions = (f: SignoffFormField) => !isSpecial(f) && (f.type === 'select' || f.type === 'radio') && !f.optionsFrom;
+export const hasTypedOptions = (f: SignoffFormField) => hasOptionsFrom(f) && !f.optionsFrom;
 
 /* ── Typed options ── */
 
@@ -36,11 +40,6 @@ export function optionValue(label: string, taken: string[]): string {
   let value = base;
   for (let n = 2; taken.includes(value); n++) value = `${base}-${n}`;
   return value;
-}
-
-/* a starting choice can be renamed but not removed: code, rules and saved answers read its value */
-export function isStartingOption(key: string, value: string): boolean {
-  return !!startingSignoffFormField(key)?.options?.some(o => o.value === value);
 }
 
 /* ── Adding a field ── */
@@ -76,13 +75,14 @@ type Prop = keyof SignoffFormField;
 const CHANGEABLE: Partial<Record<Prop, (f: SignoffFormField) => boolean>> = {
   label: canEditLabel,
   textFormat: canSetTextFormat,
+  optionsFrom: hasOptionsFrom,
   maxLength: hasTextFormat,
   decimals: hasNumberFormat,
   min: hasNumberFormat,
   max: hasNumberFormat,
   unit: hasNumberFormat,
   options: hasTypedOptions,
-  inactive: f => isAddedSignoffFormField(f.key),
+  inactive: () => true,
 };
 
 /* the Types a field added through the service can have, as stored (a Person is text + personSearch) */
@@ -111,6 +111,7 @@ function shapeProblem(f: Record<string, unknown>): string {
   if (typeof decimals === 'number' && (!Number.isInteger(decimals) || decimals < 0 || decimals > 4)) return 'decimals must be a whole number from 0 to 4';
   if (f['unit'] !== undefined && typeof f['unit'] !== 'string') return 'unit must be text';
   if (f['textFormat'] !== undefined && f['textFormat'] !== 'numberOrNc') return 'textFormat must be numberOrNc or left out';
+  if (f['optionsFrom'] !== undefined && !optionSource(f['optionsFrom'] as string)) return `optionsFrom must be a source on Admin > Signoff Form Fields, or left out for a typed list`;
   if (f['inactive'] !== undefined && f['inactive'] !== true) return 'inactive must be true or false';
   const options = f['options'];
   if (options !== undefined && !(Array.isArray(options) && options.every(o => isObject(o) && typeof o['label'] === 'string'
@@ -120,8 +121,8 @@ function shapeProblem(f: Record<string, unknown>): string {
   return '';
 }
 
-/* the choices with a stored value made for each new one; a starting choice must still be there */
-function withOptionValues(key: string, options: FieldOption[] | undefined): FieldOption[] | string | undefined {
+/* the choices with a stored value made for each new one */
+function withOptionValues(options: FieldOption[] | undefined): FieldOption[] | string | undefined {
   if (!options) return undefined;
   const taken: string[] = [];
   const out: FieldOption[] = [];
@@ -131,8 +132,7 @@ function withOptionValues(key: string, options: FieldOption[] | undefined): Fiel
     taken.push(value);
     out.push({ ...o, label: o.label.trim(), value });
   }
-  const removed = startingSignoffFormField(key)?.options?.find(o => !taken.includes(o.value));
-  return removed ? `${removed.label} is a starting choice and can't be removed` : out;
+  return out;
 }
 
 /* the table with one field saved: a sent key changes that field, no key adds a field (its key made
@@ -150,13 +150,17 @@ export function savedFormFields(rows: SignoffFormField[], sent: unknown):
 
   let row: SignoffFormField;
   if (existing) {
-    /* the other Format values are judged against the text format being saved */
-    const judged = canSetTextFormat(existing) ? { ...existing, textFormat: f['textFormat'] as SignoffFormField['textFormat'] } : existing;
+    /* the Format values and typed choices are judged against the text format and Options from being saved */
+    const judged: SignoffFormField = {
+      ...existing,
+      ...(canSetTextFormat(existing) ? { textFormat: f['textFormat'] as SignoffFormField['textFormat'] } : {}),
+      ...(hasOptionsFrom(existing) ? { optionsFrom: f['optionsFrom'] as string | undefined } : {}),
+    };
     for (const prop of new Set([...Object.keys(existing), ...Object.keys(f)]) as Set<Prop>) {
       if (same(existing[prop], f[prop])) continue;
       /* a Format value the old text format had and the new one doesn't is dropped */
       if (f[prop] === undefined && CHANGEABLE[prop]?.(existing)) continue;
-      if (!CHANGEABLE[prop]?.(prop === 'textFormat' ? existing : judged)) return { problem: `${prop} can't be changed on ${existing.label}` };
+      if (!CHANGEABLE[prop]?.(prop === 'textFormat' || prop === 'optionsFrom' ? existing : judged)) return { problem: `${prop} can't be changed on ${existing.label}` };
     }
     row = f as unknown as SignoffFormField;
   } else {
@@ -168,14 +172,23 @@ export function savedFormFields(rows: SignoffFormField[], sent: unknown):
       if (!canSetTextFormat(start)) return { problem: 'textFormat can only be set on a text field' };
       start.textFormat = 'numberOrNc';
     }
+    if (f['optionsFrom'] !== undefined) {
+      if (!hasOptionsFrom(start)) return { problem: 'optionsFrom can only be set on a select or radio field' };
+      start.optionsFrom = f['optionsFrom'] as string;
+    }
     for (const prop of Object.keys(f) as Prop[]) {
-      if (prop === 'label' || prop === 'type' || prop === 'personSearch' || prop === 'textFormat') continue;
+      if (prop === 'label' || prop === 'type' || prop === 'personSearch' || prop === 'textFormat' || prop === 'optionsFrom') continue;
       if (!CHANGEABLE[prop] || (prop !== 'inactive' && !CHANGEABLE[prop]!(start))) return { problem: `${prop} can't be set on a new ${type} field` };
     }
     row = { ...f, key: newFieldKey(start.label, rows.map(r => r.key)) } as unknown as SignoffFormField;
   }
 
-  const options = withOptionValues(row.key, row.options);
+  /* a list from a source keeps no typed choices */
+  if (row.optionsFrom) {
+    const { options: _typed, ...rest } = row;
+    row = rest;
+  }
+  const options = withOptionValues(row.options);
   if (typeof options === 'string') return { problem: options };
   row = { ...row, label: row.label.trim(), ...(options ? { options } : {}) };
   const problem = fieldProblem(row);

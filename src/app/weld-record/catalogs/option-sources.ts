@@ -1,0 +1,60 @@
+/* Where a droplist or radio's choices can come from: the "Options from" picked for it on Admin >
+   Signoff Form Fields. A field stores the source's id in `optionsFrom` (unset = the choices typed into
+   the field). The catalog attaches a source's full list (`all`); the joint page narrows it for the
+   routing in signoff-validation-logic/stage-form.ts (a routing's Type, the GWP picked, what EWACC sent).
+   Code supplies the sources; the seeded fields and admins pick among them. */
+import { getProcedureFillerMetalSizes, getProcedureFillerMetalTypes } from '../../future/weld-engineering/procedure-service/procedure-catalog-service';
+import { defectCodeOptions } from '../../data/defect-codes';
+import { inspectionProcedureOptions } from '../../data/inspection-procedures';
+import { penetrantManufacturerOptions, penetrantTypeOptions } from '../../data/penetrants';
+import { weldColorOptions } from '../../data/weld-colors';
+import { FieldOption } from '../../data/signoff-form-fields';
+import { repairCodeOptions } from '../signoff-forms-logic/repair-code-options';
+import { weldPositionOptions } from '../signoff-forms-logic/weld-position-options';
+import { EWACC_FIELDS } from '../ewacc-service/ewacc-fields';
+
+export interface OptionSource {
+  /* stored in the field's optionsFrom and shown in admin, e.g. "Admin > Repair Codes" */
+  id: string;
+  group: 'Admin' | 'Navwald' | 'EWACC';
+  /* every choice, for admin, Correct and History labels; none when the list is only known on a
+     routing (GWP, WTN and the EWACC fields with no wider list) */
+  all?: () => FieldOption[];
+  /* an EWACC source: the field on the EWACC service whose values the droplist offers */
+  ewaccField?: string;
+}
+
+/* the wider list an EWACC field falls back to when EWACC isn't asked or a Foreman Override opens
+   the list (GWP, WTN and Filler Metal Type/Size are worked out per routing in stage-form.ts) */
+const EWACC_FULL_LISTS: Record<string, () => FieldOption[]> = {
+  weldPosition: () => weldPositionOptions(),
+  consumableInsertType: () => getProcedureFillerMetalTypes(),
+  consumableInsertSize: () => getProcedureFillerMetalSizes(),
+};
+
+let sources: OptionSource[] | undefined;
+
+/* every source, in the order admin lists them; built on first use */
+export function optionSources(): OptionSource[] {
+  return sources ??= [
+    { id: 'Admin > Defect Codes', group: 'Admin', all: () => defectCodeOptions('', true) },
+    { id: 'Admin > Inspection Procedures', group: 'Admin', all: () => inspectionProcedureOptions() },
+    { id: 'Admin > Penetrant Types: Manufacturer', group: 'Admin', all: () => penetrantManufacturerOptions() },
+    { id: 'Admin > Penetrant Types: Type', group: 'Admin', all: () => penetrantTypeOptions() },
+    { id: 'Admin > Repair Codes', group: 'Admin', all: () => repairCodeOptions(true) },
+    { id: 'Admin > Weld Colors', group: 'Admin', all: () => weldColorOptions() },
+    { id: 'Navwald > Weld Positions', group: 'Navwald', all: () => weldPositionOptions() },
+    { id: 'Navwald > Filler Metal Types', group: 'Navwald', all: () => getProcedureFillerMetalTypes() },
+    { id: 'Navwald > Filler Metal Sizes', group: 'Navwald', all: () => getProcedureFillerMetalSizes() },
+    ...EWACC_FIELDS.map((f): OptionSource => ({
+      id: `EWACC > ${f.label}`, group: 'EWACC', ewaccField: f.key, all: EWACC_FULL_LISTS[f.key],
+    })),
+  ];
+}
+
+export function optionSource(id: string | undefined): OptionSource | undefined {
+  return id ? optionSources().find(s => s.id === id) : undefined;
+}
+
+/* the EWACC field a source offers the values of (undefined for any other source) */
+export const ewaccSourceField = (id: string | undefined) => optionSource(id)?.ewaccField;

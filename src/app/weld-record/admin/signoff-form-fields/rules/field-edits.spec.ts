@@ -1,6 +1,6 @@
 import { getSignoffFormFields } from '../../../../data/signoff-form-fields';
 import { canSetActive, newField, newFieldType, withNewOption } from './field-edits';
-import { fieldProblem, isStartingOption, newFieldKey, optionValue } from '../../../signoff-forms-logic/form-field-edits';
+import { fieldProblem, newFieldKey, optionValue } from '../../../signoff-forms-logic/form-field-edits';
 
 const field = (key: string) => structuredClone(getSignoffFormFields().find(f => f.key === key)!);
 
@@ -9,8 +9,6 @@ describe('Signoff Form Fields edits', () => {
     expect(optionValue('Heavy Duty', [])).toBe('heavy-duty');
     expect(optionValue('Heavy Duty', ['heavy-duty'])).toBe('heavy-duty-2');
     expect(withNewOption([{ label: 'SMAW', value: 'smaw' }], 'SAW').map(o => o.value)).toEqual(['smaw', 'saw']);
-    expect(isStartingOption('weldProcess', 'smaw')).toBe(true);
-    expect(isStartingOption('weldProcess', 'saw')).toBe(false);
   });
 
   it('makes a new field of the picked Type, with a key made from its label once', () => {
@@ -21,11 +19,11 @@ describe('Signoff Form Fields edits', () => {
     expect(newFieldKey('  ', [])).toBe('customField');
   });
 
-  it('asks for a choice on a new droplist, and lets only added fields be made Inactive', () => {
+  it('asks for a choice on a new droplist, and lets any saved field be made Inactive', () => {
     expect(fieldProblem(newField('Shift', 'Radio'))).toBe('Add at least one choice');
     expect(fieldProblem({ ...newField('Shift', 'Radio'), options: [{ label: 'Day', value: 'day' }] })).toBe('');
     expect(fieldProblem(field('decision'))).toBe('');
-    expect(canSetActive(field('weldProcess'))).toBe(false);
+    expect(canSetActive(field('weldProcess'))).toBe(true);
     expect(canSetActive(newField('Shift', 'Text'))).toBe(false);
     expect(canSetActive({ ...newField('Shift', 'Text'), key: 'customShift' })).toBe(true);
   });

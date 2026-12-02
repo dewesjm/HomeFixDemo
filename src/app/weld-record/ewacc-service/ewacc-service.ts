@@ -16,20 +16,7 @@ import {
 } from '../../future/weld-engineering/procedure-service/procedure-usage';
 import { getProcedureFillerMetalSizes, getProcedureFillerMetalTypes } from '../../future/weld-engineering/procedure-service/procedure-catalog-service';
 
-/* every field EWACC returns. WTN and Filler Metal Type/Size can come back with several values. */
-export const EWACC_FIELDS = [
-  { key: 'weldProcedure', label: 'GWP' },
-  { key: 'wtn', label: 'WTN' },
-  { key: 'weldProcess', label: 'Weld Process' },
-  { key: 'phMin', label: 'PH Min' }, { key: 'phMax', label: 'PH Max' },
-  { key: 'ipMin', label: 'IP Min' }, { key: 'ipMax', label: 'IP Max' },
-  { key: 'fillerMetalType', label: 'Filler Metal Type' },
-  { key: 'fillerMetalSize', label: 'Filler Metal Size' },
-  { key: 'weldPosition', label: 'Weld Position' },
-  { key: 'consumableInsertType', label: 'Consumable Insert Type' },
-  { key: 'consumableInsertSize', label: 'Consumable Insert Size' },
-  { key: 'backingRingType', label: 'Backing Ring Type' },
-] as const;
+export { EWACC_FIELDS } from './ewacc-fields';
 
 function hash(s: string): number {
   let h = 0;

@@ -88,4 +88,14 @@ describe('WeldAssignmentService', () => {
     store.update(job, wf => ({ ...wf, stages: wf.stages.map(s => s.id === stage.id ? two : s) }));
     expect(stageFieldOptions(lookupCatalogField('fillerMetalSize')!, two, { job, stages: [two], offListUnlocked: false }).options!.map(o => o.value)).toEqual(sizes);
   });
+
+  it('a droplist whose Options from is an EWACC field offers what EWACC sent for it, with no fill rule', () => {
+    const { job, stage } = oneWtnJoint();
+    const sent = ['first-size', 'second-size'];
+    const two = { ...stage, ewacc: { ...stage.ewacc!, values: { ...stage.ewacc!.values, fillerMetalSize: sent } } };
+    const own = { key: 'customSizePick', label: 'Size Pick', type: 'select' as const, optionsFrom: 'EWACC > Filler Metal Size' };
+    expect(stageFieldOptions(own, two, { job, stages: [two], offListUnlocked: false }).options!.map(o => o.value)).toEqual(sent);
+    expect(stageFieldOptions({ ...own, optionsFrom: 'EWACC > Weld Process' }, two, { job, stages: [two], offListUnlocked: false }).options!.map(o => o.value))
+      .toEqual(stage.ewacc!.values['weldProcess']);
+  });
 });

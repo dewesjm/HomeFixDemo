@@ -1,8 +1,7 @@
-/* Admin > Signoff Form Fields edits: typed options on a row, a new field's starting row, and Active
-   for added fields. What each field lets admin change is signoff-forms-logic/form-field-edits.ts
+/* Admin > Signoff Form Fields edits: typed options on a row, a new field's starting row, and Active. What each field lets admin change is signoff-forms-logic/form-field-edits.ts
    (shared with Reference Data Service's saveSignoffFormField). A field's rules are set per form on
    Signoff Type Forms. */
-import { FieldOption, isAddedSignoffFormField, SignoffFormField } from '../../../../data/signoff-form-fields';
+import { FieldOption, SignoffFormField } from '../../../../data/signoff-form-fields';
 import { optionValue } from '../../../signoff-forms-logic/form-field-edits';
 
 /* ── Typed options ── */
@@ -38,8 +37,8 @@ export function newFieldType(f: SignoffFormField): NewFieldType {
   return ({ number: 'Number', select: 'Droplist', radio: 'Radio', checkbox: 'Checkbox', text: 'Text' } as const)[f.type];
 }
 
-/* only fields added in admin can be made Inactive: code reads the starting fields by key */
-export const canSetActive = (f: SignoffFormField) => f.key !== NEW_FIELD_KEY && isAddedSignoffFormField(f.key);
+/* any saved field can be made Inactive (the dialog says what built-in rules read it) */
+export const canSetActive = (f: SignoffFormField) => f.key !== NEW_FIELD_KEY;
 
 /* ── Format ── */
 

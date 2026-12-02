@@ -1,10 +1,10 @@
-import { getSignoffFormFields, isAddedSignoffFormField, SignoffFormField } from '../../data/signoff-form-fields';
+import { getSignoffFormFields, SignoffFormField } from '../../data/signoff-form-fields';
 import {
   canEditLabel, fieldProblem, hasNumberFormat, hasTextFormat, hasTypedOptions, savedFormFields,
 } from './form-field-edits';
 
 /* the starting rows only: the table is cached, so other specs' added fields may be in it */
-const rows = () => structuredClone(getSignoffFormFields().filter(f => !isAddedSignoffFormField(f.key)));
+const rows = () => structuredClone(getSignoffFormFields().filter(f => !f.key.startsWith('custom')));
 const field = (key: string) => rows().find(f => f.key === key)!;
 const saved = (sent: unknown) => {
   const r = savedFormFields(rows(), sent);
@@ -47,14 +47,14 @@ describe('Signoff Form Fields: what admin may change', () => {
   it('refuses a change the field does not allow', () => {
     expect(problem({ ...field('rtFileNumber'), type: 'number' })).toBe("type can't be changed on RT File Number");
     expect(problem({ ...field('decision'), label: 'Result' })).toContain("label can't be changed");
-    expect(problem({ ...field('weldProcess'), inactive: true })).toContain("inactive can't be changed");
     expect(problem({ ...field('phMin'), decimals: 6 })).toBe('decimals must be a whole number from 0 to 4');
     expect(problem({ key: 'nope', label: 'X', type: 'text' })).toContain('No field has the key nope');
   });
 
-  it('keeps starting choices and makes a stored value for a new one', () => {
+  it('treats the seeded fields like any other: choices removable, Inactive allowed, a stored value for a new choice', () => {
     const f = field('weldProcess');
-    expect(problem({ ...f, options: f.options!.slice(1) })).toBe("SMAW is a starting choice and can't be removed");
+    expect(saved({ ...f, options: f.options!.slice(1) }).field.options!.map(o => o.value)).not.toContain('smaw');
+    expect(saved({ ...f, inactive: true }).field.inactive).toBe(true);
     const r = saved({ ...f, options: [...f.options!, { label: 'Submerged Arc' }] });
     expect(r.field.options!.at(-1)).toEqual({ label: 'Submerged Arc', value: 'submerged-arc' });
   });
@@ -70,10 +70,23 @@ describe('Signoff Form Fields: what admin may change', () => {
     expect(problem({ label: 'X', type: 'text', ownComponent: true })).toContain("ownComponent can't be set");
   });
 
-  it('lets an added Text field take Number or NC; the PH/IP fields keep it', () => {
+  it('changes where a droplist gets its choices: a source, or back to a typed list', () => {
+    const toSource = saved({ ...field('weldProcess'), options: undefined, optionsFrom: 'EWACC > Weld Process' }).field;
+    expect(toSource.optionsFrom).toBe('EWACC > Weld Process');
+    expect(toSource.options).toBeUndefined();
+    const { optionsFrom: _f, ...typed } = field('penetrantManufacturer');
+    expect(problem(typed)).toBe('Add at least one choice');
+    expect(saved({ ...typed, options: [{ label: 'Acme' }] }).field).toEqual(jasmine.objectContaining({ options: [{ label: 'Acme', value: 'acme' }] }));
+    expect(problem({ ...field('weldProcess'), optionsFrom: 'Somewhere' })).toContain('optionsFrom must be a source');
+    expect(saved({ ...field('weldProcess'), optionsFrom: 'Admin > Weld Colors' }).field.options).toBeUndefined();
+    expect(saved({ label: 'Shift Lead Color', type: 'select', optionsFrom: 'Admin > Weld Colors' }).field.optionsFrom).toBe('Admin > Weld Colors');
+    expect(problem({ label: 'X', type: 'text', optionsFrom: 'Admin > Weld Colors' })).toBe('optionsFrom can only be set on a select or radio field');
+  });
+
+  it('lets any Text field take Number or NC, PH/IP included', () => {
     expect(field('phMin')).toEqual(jasmine.objectContaining({ type: 'text', textFormat: 'numberOrNc' }));
     expect(hasTextFormat(field('phMin'))).toBe(false);
-    expect(problem({ ...field('phMin'), textFormat: undefined })).toBe("textFormat can't be changed on PH Min");
+    expect(saved({ ...field('phMin'), textFormat: undefined }).field.textFormat).toBeUndefined();
 
     const added = saved({ label: 'Preheat Check', type: 'text', textFormat: 'numberOrNc', decimals: 0 });
     expect(added.field).toEqual({ key: 'customPreheatCheck', label: 'Preheat Check', type: 'text', textFormat: 'numberOrNc', decimals: 0 });

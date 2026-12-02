@@ -133,6 +133,9 @@
                   <ng-container *ngTemplateOutlet="fieldRules; context: { key: f.key }"></ng-container>
                 }
               </div>
+              @if (hasField(f.key) && ewaccMismatch(f.key); as mismatch) {
+                <div class="text-warning text-sm pb-1">{{ mismatch }}</div>
+              }
               @if (isAnyCondOpen(f.key)) {
                 <app-field-condition-editor [kind]="e.condKind" [group]="e.condGroup" [stepFields]="condStepFields()"
                                             [fillStepId]="e.fillStepId" [fillFieldKey]="e.fillFieldKey"

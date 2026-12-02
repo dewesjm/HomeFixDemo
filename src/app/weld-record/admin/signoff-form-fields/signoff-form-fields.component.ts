@@ -1,14 +1,16 @@
 /* Admin > Signoff Form Fields: every field a signoff form can show. Edit changes a field's label,
-   format and typed-in choices, within what that field allows (signoff-forms-logic/form-field-edits.ts);
-   its key and type stay fixed. Add field makes a new one (its Type picked once, its key made from the
-   label on Save; the key isn't shown here, only to developers and on Admin > Services); an added field can be made Inactive, never deleted. A field's rules are set per form
-   on Signoff Type Forms. Saved to data/signoff-form-fields.ts. */
+   Options from, format and typed-in choices, within what that field's type allows
+   (signoff-forms-logic/form-field-edits.ts); its key and type stay fixed. Add field makes a new one (its
+   Type picked once, its key made from the label on Save; the key isn't shown here, only to developers
+   and on Admin > Services). Any field can be made Inactive, never deleted; the dialog says what built-in
+   rules read the field (field-code-uses.ts). A field's rules are set per form on Signoff Type Forms.
+   Saved to data/signoff-form-fields.ts. */
 import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { LucideCheck, LucidePencil, LucidePlus, LucideTrash2 } from '@lucide/angular';
 
 import { catalogFieldTypeLabel, formFields } from '../../catalogs/field-catalog';
-import { FieldOption, getSignoffFormFields, SignoffFormField } from '../../../data/signoff-form-fields';
+import { getSignoffFormFields, SignoffFormField } from '../../../data/signoff-form-fields';
 import { ToastService } from '../../../shared/toast.service';
 import { TableState } from '../../../shared/table-state';
 import { TableToolbarComponent } from '../../../shared/table-toolbar.component';
@@ -16,11 +18,13 @@ import { SortHeaderComponent } from '../../../shared/sort-header.component';
 import { downloadCsv } from '../../../shared/export-csv';
 import { SignoffFormFieldRow, signoffFormFieldRow } from './rules/field-rows';
 import {
-  canSetActive, formatNumber, NEW_FIELD_KEY, NEW_FIELD_TYPES, NewFieldType, newField, newFieldType, withNewOption,
+  canSetActive, formatNumber, NEW_FIELD_TYPES, NewFieldType, newField, newFieldType, withNewOption,
 } from './rules/field-edits';
 import {
-  canEditLabel, canSetTextFormat, hasNumberFormat, hasTextFormat, hasTypedOptions, isStartingOption,
+  canEditLabel, canSetTextFormat, hasNumberFormat, hasOptionsFrom, hasTextFormat, hasTypedOptions,
 } from '../../signoff-forms-logic/form-field-edits';
+import { choiceCodeUses, fieldCodeUses } from '../../signoff-forms-logic/field-code-uses';
+import { OptionSource, optionSources } from '../../catalogs/option-sources';
 import { saveSignoffFormField } from '../../reference-data-service/reference-data-service';
 
 /* the dialog's working copy of one field */
@@ -50,6 +54,12 @@ export class AdminSignoffFormFieldsComponent {
   readonly hasNumberFormat = hasNumberFormat;
   readonly canSetTextFormat = canSetTextFormat;
   readonly hasTypedOptions = hasTypedOptions;
+  readonly hasOptionsFrom = hasOptionsFrom;
+  readonly fieldCodeUses = fieldCodeUses;
+  readonly choiceCodeUses = choiceCodeUses;
+  /* the Options from select's groups */
+  readonly sourceGroups: { label: string; sources: OptionSource[] }[] = (['Admin', 'Navwald', 'EWACC'] as const)
+    .map(g => ({ label: g, sources: optionSources().filter(s => s.group === g) }));
   readonly typeLabel = catalogFieldTypeLabel;
   readonly canSetActive = canSetActive;
   readonly newFieldTypes = NEW_FIELD_TYPES;
@@ -140,12 +150,17 @@ export class AdminSignoffFormFieldsComponent {
     });
   }
 
-  /* ── Typed choices ── */
+  /* ── Options from ── */
 
-  isStartingOption(o: FieldOption): boolean {
-    const key = this.editing()?.row.key ?? '';
-    return key !== NEW_FIELD_KEY && isStartingOption(key, o.value);
+  /* a source's id, or null for a typed list (its choices start empty, or as they were) */
+  setOptionsFrom(id: string | null) {
+    this.updateRow(r => {
+      const { optionsFrom: _old, options, ...rest } = r;
+      return id ? { ...rest, optionsFrom: id } : { ...rest, options: options ?? [] };
+    });
   }
+
+  /* ── Typed choices ── */
 
   setOptionLabel(index: number, label: string) {
     this.updateRow(r => ({ ...r, options: (r.options ?? []).map((o, i) => i === index ? { ...o, label } : o) }));
