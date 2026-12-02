@@ -7,7 +7,7 @@
    back the same on every visit. */
 import { Job } from '../../data/jobs';
 import { EwaccAssignment } from '../model/workflow-types';
-import { weldPositionOptions } from '../../data/weld-positions';
+import { weldPositionOptions } from '../signoff-forms-logic/weld-position-options';
 import { lookupCatalogField } from '../catalogs/field-catalog';
 import { requirementsMet } from '../qualifications-logic/qualifications';
 import { findJoint, type JointKey, type JointResult } from '../joint-link-logic/joint-lookup';

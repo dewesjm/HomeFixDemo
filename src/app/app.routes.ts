@@ -27,7 +27,6 @@ import { ImportShipLocationsComponent } from './weld-record/admin/ship-locations
 import { AdminSignoffTypesComponent } from './weld-record/admin/signoff-types/signoff-types.component';
 import { AdminSignoffTypeRoutingComponent } from './weld-record/admin/signoff-type-routing/signoff-type-routing.component';
 import { AdminSignoffTypeFormsComponent } from './weld-record/admin/signoff-type-forms/signoff-type-forms.component';
-import { AdminWeldPositionsComponent } from './weld-record/admin/weld-positions/weld-positions.component';
 import { AdminBannerComponent } from './weld-record/admin/banner/banner.component';
 import { AdminJointDesignsComponent } from './weld-record/admin/joint-designs/joint-designs.component';
 import { AdminGroupsComponent } from './weld-record/admin/groups/groups.component';
@@ -111,7 +110,6 @@ export const routes: Routes = [
   { path: 'admin/weld-colors', component: AdminWeldColorsComponent, title: 'EWR - Weld Colors', canActivate: [requireAdminTablesAccess] },
   { path: 'admin/services', component: AdminServicesComponent, title: 'EWR - Services',
     canActivate: [() => inject(ViewerService).canAccessWeldRecordServices() || inject(Router).parseUrl('/pipe-welding')] },
-  { path: 'admin/weld-positions', component: AdminWeldPositionsComponent, title: 'EWR - Weld Positions', canActivate: [requireAdminTablesAccess] },
   { path: 'admin/banner', component: AdminBannerComponent, title: 'EWR - Banner', canActivate: [requireAdminTablesAccess] },
   { path: 'admin/joint-designs', component: AdminJointDesignsComponent, title: 'EWR - Joint Designs', canActivate: [requireAdminTablesAccess] },
   { path: 'admin/groups', component: AdminGroupsComponent, title: 'EWR - Groups', canActivate: [requireWeldRecordAccess(viewer => viewer.canManageGroups())] },

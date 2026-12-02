@@ -2,8 +2,7 @@
    (ExtraField.source, procedure-sections.ts). Admin tables can be picked for a new "Pick from another
    admin table" field in Admin > Procedure Sections; the code lists are only used by the seeded locked
    fields, whose values other systems match against those same lists. */
-import { getBaseMaterialCodes, getProcedureFillerMetalTypes, getProcedureFillerMetalSizes } from './procedure-service/procedure-catalog-service';
-import { getWeldPositions } from '../../weld-record/reference-data-service/reference-data-service';
+import { getBaseMaterialCodes, getProcedureFillerMetalTypes, getProcedureFillerMetalSizes, getWeldPositions } from './procedure-service/procedure-catalog-service';
 
 export type OptionSourceId = 'weldPositions' | 'materialTypes' | 'fillerMetalTypes' | 'fillerMetalSizes' | 'fillerClassifications';
 
@@ -21,10 +20,8 @@ const plain = (list: string[]): Option[] => list.map(v => ({ label: v, value: v 
 
 const SOURCES: Record<OptionSourceId, OptionSource> = {
   weldPositions: {
-    label: 'Admin > Weld Positions', adminTable: true,
-    options: picked => getWeldPositions().data.positions
-      .filter(p => p.active !== false || picked.includes(p.code))
-      .map(p => ({ label: `${p.code} - ${p.description}${p.active === false ? ' (inactive)' : ''}`, value: p.code })),
+    label: 'Weld Positions', adminTable: true,
+    options: () => getWeldPositions().map(p => ({ label: `${p.code} - ${p.description}`, value: p.code })),
   },
   materialTypes: { label: 'Material Types', adminTable: false, options: () => plain(getBaseMaterialCodes()) },
   fillerMetalTypes: { label: 'Filler Metal Types', adminTable: false, options: () => getProcedureFillerMetalTypes() },

@@ -1,7 +1,7 @@
 import type { ServiceOperation } from '../../../../shared/service-tester-panel/service-operation';
 import {
   getDefectCodes, getLocations, getQualifications, getRepairCodes, getRoutingSettings,
-  getSignoffForms, getSignoffTypes, getWeldPositions,
+  getSignoffForms, getSignoffTypes,
 } from '../../../reference-data-service/reference-data-service';
 import { JOINT_TYPES, JointType } from '../../../../data/jobs';
 
@@ -25,6 +25,5 @@ export const referenceDataServiceOperations: ServiceOperation[] = [
   readForJointType('getRoutingSettings', 'One joint type\'s configured routing definitions and destination rules.', getRoutingSettings),
   readForJointType('getSignoffTypes', 'One joint type\'s configured Signoff Types and their settings.', getSignoffTypes),
   readForJointType('getSignoffForms', 'One joint type\'s configured Signoff Type form fields, conditions, and layout.', getSignoffForms),
-  read('getWeldPositions', 'Saved weld position codes and descriptions, including inactive positions and their status.', getWeldPositions),
   read('getQualifications', 'Qualification codes available for procedure requirements.', getQualifications),
 ];

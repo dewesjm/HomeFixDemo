@@ -1,7 +1,7 @@
 /* Weld Engineering Admin - Services: try the calls made to Weld Engineering and see each response. The
    calls are in procedure-service/: procedure-service.ts (procedures), section-service.ts (section and
    field definitions), procedure-file-service.ts (export and load template) and
-   procedure-catalog-service.ts (material and filler choices), procedure-image-service.ts (images); rules/ lists them for the shared service
+   procedure-catalog-service.ts (material, weld position and filler choices), procedure-image-service.ts (images); rules/ lists them for the shared service
    tester. The main reads are starred and listed first; the writes follow. The Filter and Fields
    droplists come from getProcedureFields, as another system would get them. */
 import { Component } from '@angular/core';
@@ -23,7 +23,7 @@ import { getProcedureFields } from '../../procedure-service/section-service';
     <div class="table-page-wrap" style="max-width: 72rem">
       <h2 class="section-title">Services</h2>
       <p class="text-sm mb-sm">
-        Read and change procedures and their field definitions, look up material choices, or download
+        Read and change procedures and their field definitions, look up material and weld position choices, or download
         files. Starred calls are the main ones. Run a call to see its inputs and response.
       </p>
       <app-service-tester-panel [operations]="operations" />

@@ -3,7 +3,7 @@
    field key (section-service.ts getProcedureFields), for the Filter and Fields droplists. */
 import { PROCEDURE_STATUS_OPTIONS, type ProcedureStatus } from '../../../../../data/procedures';
 import { sent, type ParamChoice, type ServiceOperation } from '../../../../../shared/service-tester-panel/service-operation';
-import { getBaseMaterialCodes, getProcedureFillerMetalTypes, getProcedureFillerMetalSizes } from '../../../procedure-service/procedure-catalog-service';
+import { getBaseMaterialCodes, getProcedureFillerMetalTypes, getProcedureFillerMetalSizes, getWeldPositions } from '../../../procedure-service/procedure-catalog-service';
 import type { FieldDefinition } from '../../../procedure-service/section-service';
 import type { FilterMatch } from '../../../procedure-service/procedure-filter';
 import {
@@ -216,6 +216,12 @@ export function procedureServiceOperations(example: ProcedureKey, fields: FieldD
       signature: 'getBaseMaterialCodes()',
       description: 'Lists the base-material codes available for procedures.',
       writes: false, important: true, params: [], call: () => [], fn: getBaseMaterialCodes,
+    },
+    {
+      name: 'getWeldPositions',
+      signature: 'getWeldPositions()',
+      description: 'Lists the weld position codes and descriptions (Weld Record shows this source as Navwald).',
+      writes: false, important: true, params: [], call: () => [], fn: getWeldPositions,
     },
     {
       name: 'getProcedureFillerMetalTypes',

@@ -7,10 +7,9 @@
    identifies a row. Other systems (Weld Record, Weld
    Planning) read these rows only through future/weld-engineering/procedure-service/procedure-usage.ts -- see
    docs/ARCHITECTURE.md. */
-import { getProcedureFillerMetalTypes, getProcedureFillerMetalSizes, getBaseMaterialCodes } from '../future/weld-engineering/procedure-service/procedure-catalog-service';
+import { getProcedureFillerMetalTypes, getProcedureFillerMetalSizes, getBaseMaterialCodes, getWeldPositions } from '../future/weld-engineering/procedure-service/procedure-catalog-service';
 import { STORAGE } from './storage-keys';
 import { signal } from '@angular/core';
-import { getWeldPositions } from '../weld-record/reference-data-service/reference-data-service';
 import {
   SEEDED_SECTION_IDS, JOINT_TYPES, BACKING_OPTIONS, WELD_PROGRESSIONS, CURRENT_TYPES,
   type ExtraFields, type GridValue, type OverrideValue
@@ -243,7 +242,7 @@ function generateProcedures(): Procedure[] {
             grooveAngle: 30 + Math.floor(rand() * 45),
             rootOpening: Number((rand() * 0.1875).toFixed(3)),
             backing: pick(BACKING_OPTIONS),
-            weldPosition: pick(getWeldPositions().data.positions).code,
+            weldPosition: pick(getWeldPositions()).code,
             weldProgression: pick(WELD_PROGRESSIONS),
             fillerMetalTypes,
             /* matches the first allowed filler type, so the description names a filler this WTN allows */

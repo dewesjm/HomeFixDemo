@@ -1,7 +1,7 @@
 /* A step's fields on the joint page: which show, and the options each offers */
 import { getProcedureFillerMetalTypes, getProcedureFillerMetalSizes } from '../../future/weld-engineering/procedure-service/procedure-catalog-service';
 import { repairCodeOptions } from '../signoff-forms-logic/repair-code-options';
-import { weldPositionOptions } from '../../data/weld-positions';
+import { weldPositionOptions } from '../signoff-forms-logic/weld-position-options';
 import { formInputFields } from '../signoff-forms-logic/form-fields';
 import { FormField } from '../catalogs/field-catalog';
 import { Job } from '../../data/jobs';
@@ -58,7 +58,7 @@ type Option = { label: string; value: string };
    for the saved value's label. */
 function adminLists(f: FormField, stage: WorkflowStage): { offered: Option[]; all?: Option[] } | undefined {
   switch (f.key) {
-    case 'weldPosition': return { offered: weldPositionOptions(), all: weldPositionOptions(true) };
+    case 'weldPosition': return { offered: weldPositionOptions() };
     case 'repairType': return { offered: repairCodeOptions(), all: repairCodeOptions(true) };
     case 'weldColor': return { offered: f.options ?? [] };
     /* Admin > Inspection Procedures and Admin > Defect Codes for the routing's Type */

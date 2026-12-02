@@ -1,7 +1,6 @@
 import { getProcedureFillerMetalTypes } from '../../future/weld-engineering/procedure-service/procedure-catalog-service';
 import { isRoutingLockedField } from '../signoff-forms-logic/stage-rules';
 import { setDefectCodes } from '../../data/defect-codes';
-import { setWeldPositions } from '../../data/weld-positions';
 import { STORAGE } from '../../data/storage-keys';
 import { snapshotInputs } from '../signoff-forms-logic/stage-display';
 import { formInputFields, formSignoffFields } from '../signoff-forms-logic/form-fields';
@@ -26,24 +25,20 @@ const stageOf = (j: Job, id: string, change: Partial<WorkflowStage> = {}): Workf
 const field = (s: WorkflowStage, key: string) => formInputFields(s).find(f => f.key === key)!;
 
 describe('joint-form stage-form', () => {
-  it('offers active lookup choices while preserving recorded inactive labels', () => {
+  it('offers active lookup choices while preserving recorded inactive labels; Weld Position offers Navwald’s list plus a saved code no longer on it', () => {
     try {
       setDefectCodes([{ type: 'RT', code: 'PO', description: 'Porosity', active: false }]);
-      setWeldPositions([{ code: 'O', description: 'Overhead', active: false }]);
       const j = job();
       const stage = stageOf(j, 'root-weld', { inspectionType: 'rt', inputs: {} });
       const ctx = ctxFor(j);
-      for (const key of ['defectCode', 'weldPosition']) {
-        expect(stageFieldOptions({ key, label: key, type: 'select' }, stage, ctx).options).toEqual([]);
-      }
-      stage.inputs = { defectCode: 'PO', weldPosition: 'o' };
+      expect(stageFieldOptions({ key: 'defectCode', label: 'Defect Code', type: 'select' }, stage, ctx).options).toEqual([]);
+      stage.inputs = { defectCode: 'PO', weldPosition: 'x' };
       expect(stageFieldOptions({ key: 'defectCode', label: 'Defect Code', type: 'select' }, stage, ctx).options)
         .toEqual([{ value: 'PO', label: 'PO - Porosity (inactive)' }]);
       expect(stageFieldOptions({ key: 'weldPosition', label: 'Weld Position', type: 'select' }, stage, ctx).options)
-        .toEqual([{ value: 'o', label: 'O - Overhead (inactive)' }]);
+        .toEqual([{ value: 'o', label: 'O - Overhead' }, { value: 'v', label: 'V - Vertical' }, { value: 'f', label: 'F - Flat' }, { value: 'x', label: 'x' }]);
     } finally {
       localStorage.removeItem(STORAGE.defectCodes);
-      localStorage.removeItem(STORAGE.weldPositions);
     }
   });
   for (const method of ['VT', '5X']) {

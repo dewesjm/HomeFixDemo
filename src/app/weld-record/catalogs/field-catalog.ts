@@ -15,7 +15,6 @@ import { NDT_LABELS } from '../../data/ndt-labels';
 import { penetrantManufacturerOptions, penetrantTypeOptions } from '../../data/penetrants';
 import { isShipboardLocation, locationOptions } from '../../data/locations';
 import { weldColorOptions } from '../../data/weld-colors';
-import { weldPositionOptions } from '../../data/weld-positions';
 import { jointAttributeCodes } from '../attribute-codes-logic/attribute-context';
 import { FABRICATION_FIELDS } from '../fabrication-logic/fabrication-fields';
 import { jointDetailsUt, jointDetailsVt } from '../joint-details-logic/joint-details-values';
@@ -24,6 +23,7 @@ import { fabricationSigned } from '../fabrication-logic/fabrication-steps';
 import { nqcStepId } from '../../data/welding-step-ids';
 import { FieldCondition } from '../conditions-logic/form-conditions';
 import { repairCodeOptions } from '../signoff-forms-logic/repair-code-options';
+import { weldPositionOptions } from '../signoff-forms-logic/weld-position-options';
 import { ENGINEERING_OVERRIDE_KEY, REJECTED_PHASE_NQC_UTRT_KEY, REJECTED_PHASE_UTRT_KEY } from '../signoff-forms-logic/stage-property-keys';
 
 /* ── What an entry is ── */
@@ -80,6 +80,9 @@ interface CatalogField {
   unit?: string;
   placeholder?: string;
   options?: { label: string; value: string; detail?: string }[];
+  /* a droplist or radio's "Options from" in admin: the admin table or system its choices come from;
+     unset = the choices typed into this list */
+  optionsFrom?: string;
   defaultShowIf?: FieldCondition;
   /* conditionally disabled (e.g. Actual PH Min when PH Min is NC) */
   defaultDisabledIf?: FieldCondition;
@@ -284,8 +287,8 @@ const BACKING_RING_OPTIONS = [
 
 const SIGNOFF_FORM_ROWS: SignoffFormRow[] = [
   /* ── Welding ── */
-  { key: 'weldProcedure', label: 'GWP', type: 'select', defaultRequired: true, defaultFills: [fillFromEwacc('weldProcedure')] },
-  { key: 'wtn', label: 'WTN', type: 'select', defaultRequired: true, defaultFills: [fillFromEwacc('wtn')] },
+  { key: 'weldProcedure', label: 'GWP', type: 'select', optionsFrom: 'EWACC', defaultRequired: true, defaultFills: [fillFromEwacc('weldProcedure')] },
+  { key: 'wtn', label: 'WTN', type: 'select', optionsFrom: 'EWACC', defaultRequired: true, defaultFills: [fillFromEwacc('wtn')] },
   { key: 'weldProcess', label: 'Weld Process', type: 'select', defaultRequired: true, defaultFills: [fillFromWtn('weldProcess')],
     defaultDisabledIf: ENGINEERING_OVERRIDE_OFF,
     options: [{ label: 'SMAW', value: 'smaw' }, { label: 'GMAW', value: 'gmaw' },
@@ -307,11 +310,11 @@ const SIGNOFF_FORM_ROWS: SignoffFormRow[] = [
     minField: 'ipMin', maxField: 'ipMax', defaultFills: [ncFrom('ipMin')], defaultDisabledIf: ifNc('ipMin') },
   { key: 'actualIpMax', label: 'Actual IP Max', type: 'number', allowsNc: true, defaultRequired: true,
     minField: 'ipMin', maxField: 'ipMax', defaultFills: [ncFrom('ipMax')], defaultDisabledIf: ifNc('ipMax') },
-  { key: 'weldPosition', label: 'Weld Position', type: 'select', defaultRequired: true, defaultShowIf: showIfNuclear,
-    get options() { return weldPositionOptions(true); } },
-  { key: 'fillerMetalType', label: 'Filler Metal Type', type: 'select', defaultRequired: true,
+  { key: 'weldPosition', label: 'Weld Position', type: 'select', optionsFrom: 'Navwald', defaultRequired: true, defaultShowIf: showIfNuclear,
+    get options() { return weldPositionOptions(); } },
+  { key: 'fillerMetalType', label: 'Filler Metal Type', type: 'select', optionsFrom: 'EWACC', defaultRequired: true,
     defaultFills: [fillFromEwacc('fillerMetalType')] },
-  { key: 'fillerMetalSize', label: 'Filler Metal Size', type: 'select', defaultRequired: true,
+  { key: 'fillerMetalSize', label: 'Filler Metal Size', type: 'select', optionsFrom: 'EWACC', defaultRequired: true,
     defaultFills: [fillFromEwacc('fillerMetalSize')] },
   { key: 'fillerMetalMic', label: 'Filler Metal MIC', type: 'text', defaultRequired: true },
   { key: 'consumableInsertOnly', label: 'Only Consumable Insert used as filler', type: 'checkbox' },
@@ -326,7 +329,7 @@ const SIGNOFF_FORM_ROWS: SignoffFormRow[] = [
   { key: 'overrideNote', label: 'Override Note', type: 'text' },
 
   /* ── NDT (common) ── */
-  { key: 'procedureUsed', label: 'Procedure Used for Inspection', type: 'select', defaultRequired: true,
+  { key: 'procedureUsed', label: 'Procedure Used for Inspection', type: 'select', optionsFrom: 'Admin > Inspection Procedures', defaultRequired: true,
     options: inspectionProcedureOptions() },
   { key: 'hasProbationary', label: 'Has Probationary Inspector', type: 'checkbox' },
   { key: 'probationaryInspector', label: 'Probationary Inspector', type: 'text', defaultRequired: true,
@@ -341,26 +344,26 @@ const SIGNOFF_FORM_ROWS: SignoffFormRow[] = [
   { key: 'degreeRt', label: 'Degree of RT Performed', type: 'select', defaultRequired: true,
     options: RT_DEGREE_OPTIONS },
   { key: 'rtFileNumber', label: 'RT File Number', type: 'text' },
-  { key: 'defectCode', label: 'Defect Code', type: 'select', defaultRequired: true,
+  { key: 'defectCode', label: 'Defect Code', type: 'select', optionsFrom: 'Admin > Defect Codes', defaultRequired: true,
     defaultShowIf: showIfUnsat, get options() { return defectCodeOptions('', true); } },
 
   /* ── NDT MT/PT ── */
   { key: 'idAccessible', label: 'Inner surface of the weld / ID is accessible', type: 'select',
     options: [{ label: 'Yes', value: 'yes' }, { label: 'No', value: 'no' }] },
-  { key: 'penetrantManufacturer', label: 'Penetrant Manufacturer', type: 'select',
+  { key: 'penetrantManufacturer', label: 'Penetrant Manufacturer', type: 'select', optionsFrom: 'Admin > Penetrant Types',
     options: penetrantManufacturerOptions() },
-  { key: 'penetrantType', label: 'Penetrant Type', type: 'select',
+  { key: 'penetrantType', label: 'Penetrant Type', type: 'select', optionsFrom: 'Admin > Penetrant Types',
     options: penetrantTypeOptions() },
 
   /* ── NDT 5X/VT ── */
-  { key: 'weldColor', label: 'Weld Color', type: 'select', defaultRequired: true,
+  { key: 'weldColor', label: 'Weld Color', type: 'select', optionsFrom: 'Admin > Weld Colors', defaultRequired: true,
     defaultShowIf: showIfTitanium,
     get options() { return weldColorOptions(); } },
 
   /* ── Fit / Pre-Fit ── */
-  { key: 'consumableInsertType', label: 'Consumable Insert Type', type: 'select', defaultRequired: true,
+  { key: 'consumableInsertType', label: 'Consumable Insert Type', type: 'select', optionsFrom: 'Navwald', defaultRequired: true,
     defaultShowIf: showIfInsert, options: getProcedureFillerMetalTypes(), ownFormSteps: FIT_STEPS },
-  { key: 'consumableInsertSize', label: 'Consumable Insert Size', type: 'select', defaultRequired: true,
+  { key: 'consumableInsertSize', label: 'Consumable Insert Size', type: 'select', optionsFrom: 'Navwald', defaultRequired: true,
     defaultShowIf: showIfInsert, options: getProcedureFillerMetalSizes(), ownFormSteps: FIT_STEPS },
   { key: 'consumableInsertId', label: 'Consumable Insert MIC', type: 'text', defaultRequired: true,
     defaultRequiredIf: ifTraceability, defaultShowIf: showIfInsert, ownFormSteps: FIT_STEPS },
@@ -382,7 +385,7 @@ const SIGNOFF_FORM_ROWS: SignoffFormRow[] = [
     defaultRequired: true, defaultShowIf: ifPart2Traceability },
 
   /* ── Repair ── */
-  { key: 'repairType', label: 'Repair Code', type: 'select', defaultRequired: true,
+  { key: 'repairType', label: 'Repair Code', type: 'select', optionsFrom: 'Admin > Repair Codes', defaultRequired: true,
     get options() { return repairCodeOptions(true); } },
   /* "exceeded" sends the joint to that phase's RT/UT, so by default it shows only when there is one:
      N Ind 1 and 2 joints have the NQC RT/UT row, N Ind 3 the regular row */
@@ -403,7 +406,7 @@ const SIGNOFF_FORM_ROWS: SignoffFormRow[] = [
 
   /* ── Signoff section ── (placed in the form by the Layout list on whichever step lists them) */
   /* the Type droplist; its options and default are on Admin > Signoff Type to Routing */
-  { key: 'type', label: 'Type', type: 'select', ownComponent: true },
+  { key: 'type', label: 'Type', type: 'select', optionsFrom: 'Admin > Signoff Type to Routing', ownComponent: true },
   /* SAT/UNSAT, placed in the form by the Layout list; UNSAT needs a reject target to be signed */
   { key: 'decision', label: 'Inspection Results (SAT/UNSAT)', type: 'radio', ownComponent: true, defaultRequired: true },
   /* the Comments box, saved in the step's signoffInputs */
@@ -453,6 +456,12 @@ export function lookupCatalogField(key: string): SignoffFormEntry | undefined {
 export function catalogFieldTypeLabel(field: Pick<CatalogField, 'type' | 'allowsNc' | 'typeLabel'>): string {
   if (field.typeLabel) return field.typeLabel;
   return field.type === 'number' && field.allowsNc ? 'Number or NC' : FIELD_TYPE_LABELS[field.type];
+}
+
+/* where a droplist or radio's choices come from, for admin ("" for other field types) */
+export function catalogFieldOptionsFrom(field: Pick<CatalogField, 'type' | 'optionsFrom'>): string {
+  if (field.type !== 'select' && field.type !== 'radio') return '';
+  return field.optionsFrom ?? 'Typed list';
 }
 
 /* a verify-grid row (keys start with "verify"): a checkbox ticked against a value its step's

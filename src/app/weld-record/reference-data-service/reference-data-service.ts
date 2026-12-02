@@ -1,4 +1,3 @@
-import { getWeldPositions as loadWeldPositions } from '../../data/weld-positions';
 import { ALL_QUALS } from '../qualifications-logic/qualifications';
 import { getDefectCodes as loadDefectCodes } from '../../data/defect-codes';
 import { getRepairCodes as loadRepairCodes } from '../../data/repair-codes';
@@ -7,10 +6,6 @@ import { loadRoutingSettings } from '../../data/routing-settings';
 import { getSignoffTypes as loadSignoffTypes } from '../../data/signoff-types';
 import { getStepFieldConfig } from '../../data/signoff-type-forms';
 import type { JointType } from '../../data/jobs';
-
-export function getWeldPositions() {
-  return { ok: true as const, data: { positions: loadWeldPositions() } };
-}
 
 export function getQualifications() {
   return { ok: true as const, data: { qualifications: [...ALL_QUALS] } };

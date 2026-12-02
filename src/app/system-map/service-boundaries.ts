@@ -34,6 +34,6 @@ export const BOUNDARY_RULES: string[] = [
   'Weld Planning asks Weld Record before removing a joint that has weld record data.',
   'Weld Record stays one service: a signoff changes the routing, its undo and History together.',
   'A signoff keeps the GWP, WTN and procedure revision in force when it was signed.',
-  'Weld Positions and Qualifications belong to Weld Engineering. The demo keeps them in Weld Record.',
+  'Weld Positions come from Weld Engineering. Qualifications belong to Weld Engineering too; the demo keeps them in Weld Record.',
   'People and groups come from the company directory. Who signs which routing stays in Weld Record.',
 ];

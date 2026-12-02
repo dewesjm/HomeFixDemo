@@ -1,6 +1,6 @@
 import {
   getDefectCodes, getLocations, getQualifications, getRepairCodes, getRoutingSettings,
-  getSignoffForms, getSignoffTypes, getWeldPositions,
+  getSignoffForms, getSignoffTypes,
 } from './reference-data-service';
 
 describe('reference data service', () => {
@@ -9,7 +9,6 @@ describe('reference data service', () => {
 
   it('answers every table as { ok: true, data } with its rows', () => {
     const answers = {
-      positions: getWeldPositions().data.positions,
       qualifications: getQualifications().data.qualifications,
       defectCodes: getDefectCodes().data.defectCodes,
       repairCodes: getRepairCodes().data.repairCodes,

@@ -17,6 +17,7 @@ export const STORAGE = {
   shipLocations: 'welding:ship-locations:v1',
   repairCodes: 'welding:repair-codes:v1',
   weldColors: 'welding:weld-colors:v1',
+  /* not read any more (weld positions come from Weld Engineering); listed so clearStaleCaches removes old saves */
   weldPositions: 'welding:weld-positions:v1',
   locations: 'welding:locations:v1',
   jointDesigns: 'welding:joint-designs:v3',

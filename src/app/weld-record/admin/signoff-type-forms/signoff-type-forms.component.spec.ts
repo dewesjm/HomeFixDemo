@@ -10,6 +10,15 @@ describe('Shared inspection Type forms admin', () => {
     expect(component.fieldChoices.find(f => f.key === 'wtn')?.typeLabel).toBe('Droplist');
     expect(component.rows().find(r => r.typeId === 'fit')?.fieldRules.find(f => f.key === 'deferTack')?.typeLabel).toBe('Checkbox');
   });
+  it('shows where each droplist’s choices come from', () => {
+    const component = TestBed.runInInjectionContext(() => new AdminSignoffTypeFormsComponent());
+    const from = (key: string) => component.fieldChoices.find(f => f.key === key)?.optionsFrom;
+    expect(from('weldPosition')).toBe('Navwald');
+    expect(from('wtn')).toBe('EWACC');
+    expect(from('repairType')).toBe('Admin > Repair Codes');
+    expect(from('backingRingType')).toBe('Typed list');
+    expect(from('deferTack')).toBe('');
+  });
   it('describes PH/IP requirements, actuals and overrides as Number or NC', () => {
     const component = TestBed.runInInjectionContext(() => new AdminSignoffTypeFormsComponent());
     const keys = ['phMin', 'phMax', 'ipMin', 'ipMax', 'actualPhMin', 'actualPhMax', 'actualIpMin', 'actualIpMax',
