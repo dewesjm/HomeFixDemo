@@ -56,9 +56,9 @@ export class ViewerService {
   readonly canReleaseEngineeringHold = computed(() =>
     this.permissions().has(RELEASE_ENGINEERING_HOLD_PERMISSION) || this.canUseLegacyWorkflowActions());
   /* type engineering values (GWP, WTN, process, preheat/interpass, filler) on welding routings the
-     external system sent nothing for, kept without signing */
-  readonly canEnterEngineeringValues = computed(() =>
-    this.permissions().has(ENGINEERING_OVERRIDE_PERMISSION) || this.canUseLegacyWorkflowActions());
+     external system sent nothing for, kept without signing: only groups with the Engineering Override
+     permission (Engineering, Developer; Administrators don't get it, admin-groups.ts) */
+  readonly canEnterEngineeringValues = computed(() => this.permissions().has(ENGINEERING_OVERRIDE_PERMISSION));
   readonly canManageGroups = computed(() => this.permissions().has(MANAGE_GROUPS_PERMISSION));
   readonly canMaintainAdminTables = computed(() =>
     this.permissions().has(MAINTAIN_ADMIN_TABLES_PERMISSION) || this.canUseLegacyWorkflowActions());

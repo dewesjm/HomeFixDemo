@@ -39,4 +39,10 @@ describe('ViewerService', () => {
     expect(viewer.canReleaseEngineeringHold()).toBeTrue();
     expect(viewer.canEnterEngineeringValues()).toBeTrue();
   });
+
+  it('keeps engineering values from Administrators', () => {
+    viewer.select('administrator');
+    expect(viewer.canUseLegacyWorkflowActions()).toBeTrue();
+    expect(viewer.canEnterEngineeringValues()).toBeFalse();
+  });
 });

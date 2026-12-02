@@ -60,8 +60,11 @@ function allPermissions(): string[] {
   return PERMISSION_CATEGORIES.flatMap(category => permissionsIn(category).map(permission => permission.key));
 }
 
+/* Developer gets every permission; Administrators every one except these */
+const DEVELOPER_ONLY_PERMISSIONS = [API_ACCESS_PERMISSION, ENGINEERING_OVERRIDE_PERMISSION];
+
 function privilegedPermissions(id: string): string[] {
-  return allPermissions().filter(key => id === DEVELOPER_GROUP_ID || key !== API_ACCESS_PERMISSION);
+  return allPermissions().filter(key => id === DEVELOPER_GROUP_ID || !DEVELOPER_ONLY_PERMISSIONS.includes(key));
 }
 
 export const PERMISSION_CATEGORIES = [...new Set(PERMISSIONS.map(p => p.category)), SIGNOFF_CATEGORY];
