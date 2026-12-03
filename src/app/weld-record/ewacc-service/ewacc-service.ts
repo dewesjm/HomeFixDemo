@@ -1,7 +1,7 @@
 /* EWACC, the external system that assigns a welding step's GWP, WTN and filler after doing its own
-   validity checks. This file is a mock of its call; a real connection replaces it. EWACC_FIELDS is
-   what it returns, and is what Admin > Signoff Type Forms offers as EWACC's fields in Prepopulated
-   from. Each field comes back as a list: one value, or a few where EWACC allows a choice (e.g. two
+   validity checks. This file is a mock of its call; a real connection replaces it. What it returns is
+   EWACC_FIELDS (ewacc-fields.ts), which Admin > Signoff Type Forms offers as EWACC's fields in
+   Prepopulated from. Each field comes back as a list: one value, or a few where EWACC allows a choice (e.g. two
    filler sizes), and the person picks one. Some joints get nothing (null): those need an engineering
    override, where the values are typed in by hand. Picks are fixed per joint and step, so they come
    back the same on every visit. */
@@ -15,8 +15,6 @@ import {
   getGwpOptions, getWtnOptions, getFillerMetalTypeOptions, getFillerMetalSizeOptions, getRequiredQuals, getWtnFillValue,
 } from '../../future/weld-engineering/procedure-service/procedure-usage';
 import { getProcedureFillerMetalSizes, getProcedureFillerMetalTypes } from '../../future/weld-engineering/procedure-service/procedure-catalog-service';
-
-export { EWACC_FIELDS } from './ewacc-fields';
 
 function hash(s: string): number {
   let h = 0;

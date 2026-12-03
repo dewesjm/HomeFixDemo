@@ -1,15 +1,17 @@
 import { formatError, numberStep } from './field-format';
 
+type Rules = Parameters<typeof formatError>[0];
+
 describe('field Format checks', () => {
   it('checks a Text field\'s max length', () => {
-    const f = { label: 'Heat Number', type: 'text', maxLength: 4 };
+    const f: Rules = { label: 'Heat Number', type: 'text', maxLength: 4 };
     expect(formatError(f, 'ABCD')).toBe('');
     expect(formatError(f, 'ABCDE')).toBe('Heat Number must be 4 characters or fewer');
     expect(formatError({ ...f, maxLength: undefined }, 'ABCDEFGH')).toBe('');
   });
 
   it('checks a Number field\'s decimals and lowest/highest allowed', () => {
-    const f = { label: 'Thickness', type: 'number', decimals: 3, min: 0, max: 2 };
+    const f: Rules = { label: 'Thickness', type: 'number', decimals: 3, min: 0, max: 2 };
     expect(formatError(f, '1.250')).toBe('');
     expect(formatError(f, '1.2505')).toBe('Thickness can have at most 3 decimal places');
     expect(formatError(f, '-1')).toBe('Thickness must be at least 0');
@@ -19,7 +21,7 @@ describe('field Format checks', () => {
   });
 
   it('checks a Number or NC field: a number or NC, then like a Number', () => {
-    const f = { label: 'PH Min', type: 'text', textFormat: 'numberOrNc', decimals: 0, min: 10 };
+    const f: Rules = { label: 'PH Min', type: 'text', textFormat: 'numberOrNc', decimals: 0, min: 10 };
     expect(formatError(f, 'NC')).toBe('');
     expect(formatError(f, 'nc')).toBe('');
     expect(formatError(f, '150')).toBe('');
@@ -29,7 +31,7 @@ describe('field Format checks', () => {
   });
 
   it('leaves blank and other field types to the other checks', () => {
-    const f = { label: 'Count', type: 'number', min: 10 };
+    const f: Rules = { label: 'Count', type: 'number', min: 10 };
     expect(formatError(f, '')).toBe('');
     expect(formatError({ label: 'PH Min', type: 'text', textFormat: 'numberOrNc' }, '')).toBe('');
     expect(formatError({ label: 'Pick', type: 'select', maxLength: 1 }, 'long-value')).toBe('');

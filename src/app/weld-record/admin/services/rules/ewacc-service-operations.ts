@@ -2,7 +2,8 @@
    so it's marked External; Weld Record makes this call, it doesn't answer it. */
 import type { ServiceOperation } from '../../../../shared/service-tester-panel/service-operation';
 import type { JointKey } from '../../../joint-link-logic/joint-lookup';
-import { EWACC_FIELDS, getWeldAssignment } from '../../../ewacc-service/ewacc-service';
+import { getWeldAssignment } from '../../../ewacc-service/ewacc-service';
+import { EWACC_FIELDS } from '../../../ewacc-service/ewacc-fields';
 
 const str = (v: unknown) => (typeof v === 'string' ? v : '');
 

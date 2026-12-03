@@ -51,6 +51,12 @@ export function requiredError(f: FormField): string {
   return f.requiredMessage || standardRequiredMessage(f.key, f.label);
 }
 
+/* a typed value's Format error, else its first failing Check (field-checks.ts; only with the step and
+   its condition context); '' = none */
+function valueError(field: FormField, val: string | undefined, stage?: WorkflowStage, condCtx?: ConditionContext): string {
+  return formatError(field, val) || (stage && condCtx ? stageCheckError(stage, field, val, condCtx) : '');
+}
+
 /* a verify grid's shown rows that are required and not checked */
 function unverifiedRows(stage: WorkflowStage, ctx: SignContext): FormField[] {
   return ctx.visibleFields.filter(f => isVerifyRow(f.key) && f.required && stage.inputs?.[f.key] !== 'yes');
@@ -95,7 +101,7 @@ export function signProblems(stage: WorkflowStage, ctx: SignContext): SignProble
   for (const f of ctx.visibleFields) {
     const val = stage.inputs?.[f.key];
     if (f.required && (f.type === 'checkbox' ? val !== 'yes' : val === undefined || val === null || val === '')) onField(f.key, requiredError(f));
-    const problem = f.disabled ? '' : formatError(f, val) || stageCheckError(stage, f, val, condCtx);
+    const problem = f.disabled ? '' : valueError(f, val, stage, condCtx);
     if (problem) onField(f.key, problem);
   }
   const visibleKeys = new Set(ctx.visibleFields.map(f => f.key));
@@ -112,7 +118,6 @@ export function signProblems(stage: WorkflowStage, ctx: SignContext): SignProble
     const raw = stage.inputs?.['affectedItems'] ?? '';
     const items = raw ? raw.split(',') : [];
     const job = ctx.job;
-    const condCtx = buildConditionContext(stage, job, ctx.stages ?? [], ctx.fab);
     if (affected.required && !items.length) onField('affectedItem', affected.requiredMessage || 'Select at least one Affected Item');
     const mic1 = drawnFieldRule(stage, condCtx, 'affectedMicVerified1');
     if (items.includes('joiningItem') && mic1.required && stage.inputs?.['micVerified1'] !== 'yes') {
@@ -131,7 +136,7 @@ export function signProblems(stage: WorkflowStage, ctx: SignContext): SignProble
   for (const f of missingSignoffFields(stage, ctx)) onField(f.key, requiredError(f));
   for (const f of visibleSignoffFields(stage, ctx.job, ctx.fab)) {
     const val = stage.signoffInputs[f.key];
-    const problem = f.disabled ? '' : formatError(f, val) || stageCheckError(stage, f, val, condCtx);
+    const problem = f.disabled ? '' : valueError(f, val, stage, condCtx);
     if (problem) onField(f.key, problem);
   }
   return out;
@@ -169,7 +174,7 @@ export function errorsAfterBlur(errors: Record<string, string>, stage: WorkflowS
   const next = { ...errors };
   delete next[key];
   if (field.required && (val === undefined || val === null || val === '')) next[key] = requiredError(field);
-  const format = formatError(field, val) || (stage && condCtx ? stageCheckError(stage, field, val, condCtx) : '');
+  const format = valueError(field, val, stage, condCtx);
   if (format) next[key] = format;
   const pair = ACTUAL_MIN_MAX.find(p => p.min === field.key || p.max === field.key);
   if (pair) {

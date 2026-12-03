@@ -167,11 +167,10 @@ const WELD_FIELDS = weldFields();
    used as filler" is checked (the checkbox is only on Root); otherwise Type/Size come from EWACC, as
    on every welding Type (the second rule) */
 const insertOnly: FieldCondition = { all: [{ source: 'field', key: 'consumableInsertOnly', equals: 'yes' }] };
-const engineeringOverrideOff: FieldCondition = { all: [{ source: 'stageProperty', key: ENGINEERING_OVERRIDE_KEY, equals: '' }] };
 const fromInsert = (insertKey: string, ewaccKey?: string): Partial<FieldActivation> => ({
   fills: [
     { stepId: 'fit', fieldKey: insertKey, when: insertOnly },
-    ...(ewaccKey ? [{ from: 'ewacc' as const, fieldKey: ewaccKey, when: engineeringOverrideOff }] : []),
+    ...(ewaccKey ? [fillFromEwacc(ewaccKey)] : []),
   ],
   disabledIf: insertOnly,
 });

@@ -10,7 +10,6 @@
    definition-edits.ts); the Layout list is definition-layout-list. Add's list is the Types; picking
    one that already has a definition edits it. Stored by data/signoff-type-forms.ts. */
 import { Component, computed, effect, inject, signal } from '@angular/core';
-import { formFieldValues } from '../../catalogs/field-choices';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import {
@@ -54,7 +53,7 @@ import { fieldRuleLines } from '../../signoff-forms-logic/field-rule-lines';
 import type { FieldRuleLine } from '../../signoff-forms-logic/field-rule-lines';
 import type { RequiredMode } from '../../signoff-forms-logic/field-rules';
 import { WTN_FILL_FIELDS } from '../../../future/weld-engineering/procedure-service/procedure-usage';
-import { EWACC_FIELDS } from '../../ewacc-service/ewacc-service';
+import { EWACC_FIELDS } from '../../ewacc-service/ewacc-fields';
 import { WorkGroup, conditionToWork } from './rules/condition-work';
 import { StepFieldChoice } from './condition-group-editor.component';
 import { CondKind, EWACC, OpenCondition, THIS_STEP, WTN, applyOpenCondition, copyActivation, fillChoices, fillSourceId, moveFillUp } from './rules/definition-edits';
@@ -63,7 +62,7 @@ import { FieldChecksBoxComponent } from './field-checks-box.component';
 import { operandChoices, withChecks, withoutIncompleteChecks } from './rules/check-edits';
 import type { FieldCheck } from '../../../data/signoff-type-forms';
 import type { Choice } from './choice-select.component';
-import { JOINT_AND_FABRICATION_FIELDS, fieldChoiceLabel } from '../../catalogs/field-choices';
+import { JOINT_AND_FABRICATION_FIELDS, fieldChoiceLabel, formFieldValues } from '../../catalogs/field-choices';
 import { DefinitionLayoutListComponent } from './definition-layout-list.component';
 import { withNewField } from '../../signoff-forms-logic/definition-layout';
 import { SETTINGS_JOINT_TYPE } from '../joint-type-settings/joint-type-settings';

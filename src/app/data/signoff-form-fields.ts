@@ -8,6 +8,7 @@
 import { STORAGE } from './storage-keys';
 import { RT_DEGREE_OPTIONS } from './jobs';
 import { nqcStepId } from './welding-step-ids';
+import { migrateSignoffFormField } from './signoff-form-fields-migration';
 
 export type SignoffFormFieldType = 'text' | 'number' | 'select' | 'checkbox' | 'radio';
 
@@ -198,23 +199,6 @@ const DEFAULT_SIGNOFF_FORM_FIELDS: SignoffFormField[] = [
 
 /* ── Storage ── */
 
-/* MIGRATION (temporary, Tasks.md Cleanup): a table saved before PH/IP became Text marks them as
-   Number with allowsNc; read as Text with the Number or NC format */
-function numberOrNcAsText(row: SignoffFormField): SignoffFormField {
-  const { allowsNc, ...rest } = row as SignoffFormField & { allowsNc?: boolean };
-  return allowsNc ? { ...rest, type: 'text', textFormat: 'numberOrNc' } : row;
-}
-
-/* MIGRATION (temporary, Tasks.md Cleanup): Options from saved before it named one source ("EWACC",
-   "Navwald", "Admin > Penetrant Types") takes the starting row's source */
-const OLD_OPTIONS_FROM = new Set(['EWACC', 'Navwald', 'Admin > Penetrant Types']);
-function namedSource(row: SignoffFormField): SignoffFormField {
-  if (!row.optionsFrom || !OLD_OPTIONS_FROM.has(row.optionsFrom)) return row;
-  const start = DEFAULT_SIGNOFF_FORM_FIELDS.find(f => f.key === row.key)?.optionsFrom;
-  const { optionsFrom: _old, ...rest } = row;
-  return start ? { ...rest, optionsFrom: start } : rest;
-}
-
 /* a Text field that takes a number or NC */
 export const isNumberOrNc = (f: Pick<SignoffFormField, 'type' | 'textFormat'>) => f.type === 'text' && f.textFormat === 'numberOrNc';
 
@@ -229,7 +213,7 @@ export function getSignoffFormFields(): SignoffFormField[] {
     const saved = localStorage.getItem(STORAGE.signoffFormFields);
     const rows: unknown = saved ? JSON.parse(saved) : undefined;
     cache = Array.isArray(rows) && rows.every(r => r && typeof r.key === 'string' && typeof r.label === 'string' && typeof r.type === 'string')
-      ? (rows as SignoffFormField[]).map(r => namedSource(numberOrNcAsText(r))) : structuredClone(DEFAULT_SIGNOFF_FORM_FIELDS);
+      ? (rows as SignoffFormField[]).map(r => migrateSignoffFormField(r, DEFAULT_SIGNOFF_FORM_FIELDS)) : structuredClone(DEFAULT_SIGNOFF_FORM_FIELDS);
   } catch {
     cache = structuredClone(DEFAULT_SIGNOFF_FORM_FIELDS);
   }

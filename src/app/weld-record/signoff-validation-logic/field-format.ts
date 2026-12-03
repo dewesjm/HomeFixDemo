@@ -2,16 +2,9 @@
    max length, and a Number field's decimal places and lowest and highest allowed. A Text field with
    the Number or NC format (PH/IP) must be a number or NC, then is checked like a Number. Blank is
    left to the required check. */
+import { isNumberOrNc, SignoffFormField } from '../../data/signoff-form-fields';
 
-interface FormatRules {
-  label: string;
-  type: string;
-  textFormat?: string;
-  maxLength?: number;
-  decimals?: number;
-  min?: number;
-  max?: number;
-}
+type FormatRules = Pick<SignoffFormField, 'label' | 'type' | 'textFormat' | 'maxLength' | 'decimals' | 'min' | 'max'>;
 
 /* how many digits a number has after the decimal point ("2.50" has 2) */
 function decimalPlaces(text: string): number {
@@ -23,7 +16,7 @@ function decimalPlaces(text: string): number {
 export function formatError(f: FormatRules, raw: string | undefined): string {
   const value = String(raw ?? '').trim();
   if (!value) return '';
-  const numberOrNc = f.type === 'text' && f.textFormat === 'numberOrNc';
+  const numberOrNc = isNumberOrNc(f);
   if (f.type === 'text' && !numberOrNc) {
     return f.maxLength !== undefined && value.length > f.maxLength ? `${f.label} must be ${f.maxLength} characters or fewer` : '';
   }
