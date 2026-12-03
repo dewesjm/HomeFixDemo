@@ -40,8 +40,8 @@ describe('Procedure Lookup', () => {
     procedures.set([steel, alloy, hidden]);
     sessionStorage.removeItem(STORAGE.procedureLookupState);
     router = fakeRouter();
-    TestBed.configureTestingModule({});
-    page = TestBed.runInInjectionContext(() => new ProcedureLookupComponent(router, {} as ConfirmService));
+    TestBed.configureTestingModule({ providers: [{ provide: ConfirmService, useValue: {} }] });
+    page = TestBed.runInInjectionContext(() => new ProcedureLookupComponent(router));
     TestBed.flushEffects();
   });
 
@@ -109,18 +109,18 @@ describe('Procedure Lookup', () => {
 
   it('shows filler types by their labels', () => {
     const row = page.table.rows().find(r => r.gwp === 'LK-1')!;
-    expect(page.cellText(row, page.field('fillerMetalTypes')!)).toBe('MIL-70S-3, MIL-70S-6');
+    expect(page.cellText(row, page.search.field('fillerMetalTypes')!)).toBe('MIL-70S-3, MIL-70S-6');
   });
 
   it('takes column headings from the field definitions, so a renamed field shows its new name', () => {
-    expect(page.field('baseMetal1Type')!.label).toBe('Base Metal 1 Type');
+    expect(page.search.field('baseMetal1Type')!.label).toBe('Base Metal 1 Type');
     renameField('baseMetal1Type', 'Material A');
-    expect(page.field('baseMetal1Type')!.label).toBe('Material A');
+    expect(page.search.field('baseMetal1Type')!.label).toBe('Material A');
   });
 
   describe('filter bar conditions on any field', () => {
     const cond = (c: Partial<Condition>): Condition => ({ op: 'is', value: '', to: '', values: [], ...c });
-    const filter = (key: string, ...conds: Partial<Condition>[]) => page.setValues({ [key]: conds.map(cond) });
+    const filter = (key: string, ...conds: Partial<Condition>[]) => page.search.setValues({ [key]: conds.map(cond) });
 
     it('a number field: between and greater than', () => {
       filter('grooveAngle', { op: 'between', value: '40', to: '60' });
@@ -153,19 +153,19 @@ describe('Procedure Lookup', () => {
       if (!added.ok) return fail(added.error);
       const key = added.data.field.key;
       procedures.update(list => list.map(p => p.gwp === 'LK-2' ? { ...p, extraFields: { ...p.extraFields, [key]: 12 } } : p));
-      expect(page.field(key)!.kind).toBe('number');
+      expect(page.search.field(key)!.kind).toBe('number');
       filter(key, { op: 'gt', value: '10' });
       expect(ids()).toEqual(['LK-2']);
-      page.columnKeys.set(['gwp', key]);
+      page.search.columnKeys.set(['gwp', key]);
       const row = (TestBed.flushEffects(), page.table.rows()[0]);
-      expect(page.cellText(row, page.field(key)!)).toBe('12');
+      expect(page.cellText(row, page.search.field(key)!)).toBe('12');
     });
 
     it('chips say what each field matches, and Clear all empties the bar', () => {
-      page.filterKeys.set(['amperageRange', 'requiredQuals']);
-      page.setValues({ amperageRange: [cond({ op: 'includes', value: '150' })], requiredQuals: [cond({ values: ['WELD412'] })] });
-      expect(page.activeChips().map(c => c.label)).toEqual(['Amperage (A): includes 150', 'Welder Qualifications: requires WELD412']);
-      page.clear();
+      page.search.filterKeys.set(['amperageRange', 'requiredQuals']);
+      page.search.setValues({ amperageRange: [cond({ op: 'includes', value: '150' })], requiredQuals: [cond({ values: ['WELD412'] })] });
+      expect(page.search.activeChips().map(c => c.label)).toEqual(['Amperage (A): includes 150', 'Welder Qualifications: requires WELD412']);
+      page.search.clear();
       expect(ids()).toEqual(['LK-1', 'LK-2', 'LK-3']);
     });
   });

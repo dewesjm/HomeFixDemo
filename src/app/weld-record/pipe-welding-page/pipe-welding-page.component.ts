@@ -25,14 +25,13 @@ import { bannerFor } from '../../data/banner';
 
 import { JOBS } from '../../data/jobs';
 import {
-  SearchField, SearchRow, FilterVariant, SearchLayout, STANDARD_VARIANT,
+  SearchField, SearchRow, SearchLayout,
   searchFields, buildRow, isExtraKey, standardLayout,
   loadVariants, saveVariants, loadSearchState, loadTabSearchState, saveSearchState,
   loadDefaultVariant, saveDefaultVariant
 } from './filter-schema';
-import {
-  FilterValues, activeConditions, applyFilters, chipLabel
-} from '../../shared/filter-engine';
+import { applyFilters } from '../../shared/filter-engine';
+import { SavedViewSearch } from '../../shared/saved-view-search';
 import { allStepAnswerFields } from '../catalogs/field-choices';
 import { WorkflowStore } from '../services/workflow-store.service';
 import { JointSignoffService } from '../joint-service/joint-signoff.service';
@@ -59,7 +58,6 @@ const PAGE_SIZES = [10, 25, 50, 100];
 export class PipeWeldingPageComponent {
   private adaptDlg = viewChild<ElementRef<HTMLDialogElement>>('adaptDlg');
 
-  readonly STANDARD = STANDARD_VARIANT;
   banner = signal(bannerFor('pipe-welding'));
   readonly viewer = inject(ViewerService);
   roleOptions = computed(() => this.viewer.roles().map(role => ({
@@ -69,9 +67,7 @@ export class PipeWeldingPageComponent {
   private defaultRole = this.viewer.defaultRole;
 
   fields = searchFields();
-  private fieldMap = new Map(this.fields.map(f => [f.key, f]));
   private stepFields = new Map(allStepAnswerFields('pipe').map(f => [f.key, f]));
-  field = (key: string) => this.fieldMap.get(key);
 
   /* column header filters: list columns get a multiselect, so they need the in-list predicate */
   table = new TableState<SearchRow>(
@@ -87,31 +83,33 @@ export class PipeWeldingPageComponent {
       return this.defaultRole();
     },
   });
-  filterKeys = signal<string[]>([]);
-  values = signal<FilterValues>({});
-  columnKeys = signal<string[]>([]);
-  /* name of the variant chosen in the droplist; Standard = the built-in Pipe Welding look */
-  selectedVariant = signal<string>(STANDARD_VARIANT);
-  /* filter bar folded away (chips still show what's active); remembered, not part of a variant */
-  filtersHidden = signal(false);
-  colDrag = new ColumnDrag(this.columnKeys);
+  /* filter bar, columns, saved views (with a default per browser), Customize filters and the column picker;
+     a view also keeps the role (Standard opens on the viewer's default role) */
+  search = new SavedViewSearch<SearchField, SearchLayout>({
+    table: this.table, fields: () => this.fields, standardLayout,
+    loadViews: loadVariants, saveViews: saveVariants,
+    loadDefault: loadDefaultVariant, saveDefault: saveDefaultVariant,
+    confirm: inject(ConfirmService), adaptDialog: this.adaptDlg,
+    ownLayout: () => ({ role: this.selectedRole() ?? '' }),
+    onApply: (l, standard) => {
+      this.setRole(standard ? null : l.role);
+      this.selectedIds.set(new Set());
+    },
+  });
+  colDrag = new ColumnDrag(this.search.columnKeys);
 
-  constructor(private router: Router, private store: WorkflowStore, private jointSignoff: JointSignoffService,
-              private confirm: ConfirmService) {
-    /* this tab's state (refresh, back from a joint), else a new visit: the default variant */
+  constructor(private router: Router, private store: WorkflowStore, private jointSignoff: JointSignoffService) {
+    /* this tab's state (refresh, back from a joint), else a new visit: the default view */
     const saved = loadTabSearchState();
     if (saved) {
       const savedViewer = saved.viewerId ?? DEFAULT_DEMO_PERSON.id;
-      this.applyLayout(saved, !this.viewer.actingStatus() && savedViewer === this.viewer.person().id ? saved.role : null);
-    } else this.pickVariant(this.defaultVariant() || STANDARD_VARIANT);
+      this.search.restore(saved, saved.variant, !!saved.filtersHidden);
+      this.setRole(!this.viewer.actingStatus() && savedViewer === this.viewer.person().id ? saved.role : null);
+      this.table.page.set(saved.page ?? 0);
+    } else this.search.openDefault();
     /* a new visit starts with the filter bar hidden; page size carries over */
     const last = saved ?? loadSearchState();
-    this.filtersHidden.set(saved ? !!saved.filtersHidden : true);
     if (last) this.table.pageSize.set(PAGE_SIZES.includes(last.pageSize) ? last.pageSize : 10);
-    if (saved) {
-      this.selectedVariant.set(saved.variant || STANDARD_VARIANT);
-      this.table.page.set(saved.page ?? 0);
-    }
 
     effect(() => this.table.setRows(this.filtered()));
     effect(() => {
@@ -119,28 +117,21 @@ export class PipeWeldingPageComponent {
       this.selectedIds.set(new Set());
     });
     effect(() => saveSearchState({
-      ...this.currentLayout(),
-      variant: this.selectedVariant(),
+      ...this.search.currentLayout(),
+      variant: this.search.selectedView(),
       viewerId: this.viewer.person().id,
-      filtersHidden: this.filtersHidden(),
+      filtersHidden: this.search.filtersHidden(),
       page: this.table.page(),
       pageSize: this.table.pageSize(),
     }));
-    effect(() => {
-      const open = this.showAdapt();
-      const el = this.adaptDlg()?.nativeElement;
-      if (!el) return;
-      if (open && !el.open) el.showModal();
-      if (!open && el.open) el.close();
-    });
   }
 
   // --- Rows ---
 
   /* fabrication / step fields only get worked out when a column, filter or sort uses them */
   private extraKeys = computed(() => [...new Set([
-    ...this.columnKeys(), ...this.filterKeys(), this.table.sortField() ?? '',
-  ])].filter(k => k && this.fieldMap.has(k) && isExtraKey(k)));
+    ...this.search.columnKeys(), ...this.search.filterKeys(), this.table.sortField() ?? '',
+  ])].filter(k => k && !!this.search.field(k) && isExtraKey(k)));
 
   /* every job as a row, before any filter: also what the list fields' choices come from */
   private allRows = computed<SearchRow[]>(() => {
@@ -158,7 +149,7 @@ export class PipeWeldingPageComponent {
     });
   });
 
-  filtered = computed<SearchRow[]>(() => applyFilters(this.roleRows(), this.fields, this.values()));
+  filtered = computed<SearchRow[]>(() => applyFilters(this.roleRows(), this.fields, this.search.values()));
   totalJobs = JOBS.length;
 
   /* choices for a list field: the values it actually has */
@@ -175,188 +166,17 @@ export class PipeWeldingPageComponent {
   optionsFor(key: string) { return this.optionCache().get(key) ?? []; }
   optionsFn = (key: string) => this.optionsFor(key);
 
-  filterFields = computed<SearchField[]>(() =>
-    this.filterKeys().map(k => this.field(k)).filter((f): f is SearchField => !!f));
-  visibleColumns = computed<SearchField[]>(() =>
-    this.columnKeys().map(k => this.field(k)).filter((f): f is SearchField => !!f));
-
-  activeChips = computed(() => this.filterFields()
-    .filter(f => activeConditions(f, this.values()[f.key]).length)
-    .map(f => ({ key: f.key, label: chipLabel(f, this.values()[f.key]) })));
-
-  // --- Layout (what a variant saves) ---
-
-  currentLayout(): SearchLayout {
-    return {
-      filterKeys: this.filterKeys(),
-      values: this.values(),
-      columnKeys: this.columnKeys(),
-      columnFilters: this.table.columnFilters(),
-      globalFilter: this.table.globalFilter(),
-      sortField: this.table.sortField(),
-      sortOrder: this.table.sortOrder(),
-      role: this.selectedRole() ?? '',
-    };
-  }
-
-  private applyLayout(l: SearchLayout, role: string | null = l.role) {
-    const known = (keys: string[]) => keys.filter(k => this.fieldMap.has(k));
-    this.filterKeys.set(known(l.filterKeys));
-    this.values.set(JSON.parse(JSON.stringify(l.values ?? {})));
-    this.columnKeys.set(known(l.columnKeys));
-    this.table.columnFilters.set({ ...(l.columnFilters ?? {}) });
-    this.table.globalFilter.set(l.globalFilter ?? '');
-    this.table.sortField.set(l.sortField ?? null);
-    this.table.sortOrder.set(l.sortOrder ?? 1);
-    this.selectedRole.set(this.viewer.roles().find(option => option === role) ?? this.defaultRole());
-    this.table.page.set(0);
-    this.selectedIds.set(new Set());
-  }
-
-  // --- Variants ---
-  variants = signal<FilterVariant[]>(loadVariants());
-  variantName = signal<string>('');
-  savingVariant = signal(false);
-
-  pickVariant(name: string) {
-    this.selectedVariant.set(name);
-    if (name === STANDARD_VARIANT) { this.applyLayout(standardLayout(), null); return; }
-    const v = this.variants().find(x => x.name === name);
-    if (v) this.applyLayout(v);
-  }
-
-  /* prefill with the chosen variant's name, so saving again updates it */
-  startSaveVariant() {
-    this.variantName.set(this.selectedVariant() === STANDARD_VARIANT ? '' : this.selectedVariant());
-    this.savingVariant.set(true);
-  }
-
-  canSaveVariant = computed(() => {
-    const n = this.variantName().trim();
-    return !!n && n.toLowerCase() !== STANDARD_VARIANT.toLowerCase();
-  });
-
-  saveCurrentVariant() {
-    if (!this.canSaveVariant()) return;
-    const name = this.variantName().trim();
-    const next: FilterVariant = { name, ...JSON.parse(JSON.stringify(this.currentLayout())) };
-    const merged = [...this.variants().filter(v => v.name !== name), next];
-    this.variants.set(merged);
-    saveVariants(merged);
-    this.selectedVariant.set(name);
-    this.savingVariant.set(false);
-  }
-
-  /* this browser's default: what a new visit opens on. '' = none (Standard is the built-in default) */
-  defaultVariant = signal<string>((() => {
-    const name = loadDefaultVariant();
-    return name && loadVariants().some(v => v.name === name) ? name : '';
-  })());
-
-  isDefault = (name: string) => name === STANDARD_VARIANT ? !this.defaultVariant() : this.defaultVariant() === name;
-
-  /* the star: makes the chosen variant the default, or (already the default) goes back to Standard */
-  toggleDefault() {
-    const name = this.selectedVariant();
-    this.setDefault(this.isDefault(name) ? STANDARD_VARIANT : name);
-  }
-
-  /* the View menu's default item; nothing to offer when Standard is already the default */
-  defaultMenuLabel = computed(() => {
-    const name = this.selectedVariant();
-    if (!this.isDefault(name)) return 'Make this my default';
-    return name === STANDARD_VARIANT ? '' : 'Stop using as my default';
-  });
-
-  private setDefault(name: string) {
-    const next = name === STANDARD_VARIANT ? '' : name;
-    this.defaultVariant.set(next);
-    saveDefaultVariant(next);
-  }
-
-  deleteVariant(name: string) {
-    this.confirm.confirm({
-      header: 'Delete View',
-      message: `Delete the view "${name}"?`,
-      acceptLabel: 'Delete',
-      accept: () => {
-        const merged = this.variants().filter(v => v.name !== name);
-        this.variants.set(merged);
-        saveVariants(merged);
-        if (this.defaultVariant() === name) this.setDefault(STANDARD_VARIANT);
-        if (this.selectedVariant() === name) this.selectedVariant.set(STANDARD_VARIANT);
-      },
-    });
-  }
-
-  // --- Adapt Filters dialog ---
-  showAdapt = signal(false);
-  draftKeys = signal<string[]>([]);
-  adaptFilter = signal<string>('');
-
-  openAdapt() {
-    this.draftKeys.set([...this.filterKeys()]);
-    this.adaptFilter.set('');
-    this.showAdapt.set(true);
-  }
-
-  applyAdapt() {
-    const keys = this.draftKeys();
-    const prev = this.values();
-    this.filterKeys.set(keys);
-    /* show the bar, or the fields just added would be out of sight */
-    if (keys.length) this.filtersHidden.set(false);
-    /* a field taken out of the bar stops filtering */
-    this.values.set(Object.fromEntries(Object.entries(prev).filter(([k]) => keys.includes(k))));
-    this.showAdapt.set(false);
-  }
-
-  /* the x beside a field in the bar: same as unticking it in Add field */
-  removeFilterField(key: string) {
-    this.filterKeys.update(keys => keys.filter(k => k !== key));
-    this.values.update(v => Object.fromEntries(Object.entries(v).filter(([k]) => k !== key)));
-  }
-
-  // --- Column picker ---
-  showColPicker = signal(false);
-  draftColKeys = signal<string[]>([]);
-  colFilter = signal<string>('');
-
-  openColPicker() {
-    this.draftColKeys.set([...this.columnKeys()]);
-    this.colFilter.set('');
-    this.showColPicker.set(true);
-  }
-
-  applyColPicker() {
-    const keys = this.draftColKeys();
-    this.columnKeys.set(keys);
-    /* a hidden column's header filter and sort would keep acting with nothing on screen to show it */
-    this.table.columnFilters.update(f => Object.fromEntries(Object.entries(f).filter(([k]) => keys.includes(k))));
-    if (this.table.sortField() && !keys.includes(this.table.sortField()!)) this.table.sortField.set(null);
-    this.showColPicker.set(false);
-  }
-
-  // --- Filter bar values ---
-
-  setValues(v: FilterValues) {
-    this.values.set(v);
-    this.table.page.set(0);
-  }
-
-  clearField(key: string) { this.setValues({ ...this.values(), [key]: [] }); }
-
   /* anything narrowing the rows: filter bar, heading filters, keyword search or role */
-  isFiltering = computed(() =>
-    this.activeChips().length > 0
-    || Object.values(this.table.columnFilters()).some(v => Array.isArray(v) ? v.length : !!v)
-    || !!this.table.globalFilter()
-    || this.selectedRole() !== this.defaultRole());
+  isFiltering = computed(() => this.search.isFiltering() || this.selectedRole() !== this.defaultRole());
 
   clear() {
-    this.values.set({});
-    this.table.clearFilters();
+    this.search.clear();
     this.selectedRole.set(this.defaultRole());
+  }
+
+  /* a role the viewer has, else their default */
+  private setRole(role: string | null) {
+    this.selectedRole.set(this.viewer.roles().find(option => option === role) ?? this.defaultRole());
   }
 
   onRoleChange(role: Role) {
@@ -421,7 +241,7 @@ export class PipeWeldingPageComponent {
   }
 
   exportCsv() {
-    downloadCsv('pipe-welding', this.visibleColumns().map(f => ({
+    downloadCsv('pipe-welding', this.search.visibleColumns().map(f => ({
       header: f.label,
       value: (r: SearchRow) => f.kind === 'date' ? (r[f.key] ? formatDate(r[f.key]) : '') : String(r[f.key] ?? ''),
     })), this.table.sorted());

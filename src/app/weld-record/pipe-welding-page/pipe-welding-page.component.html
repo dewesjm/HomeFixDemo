@@ -7,48 +7,48 @@
   <span class="spacer"></span>
   <span class="fw-bold">View</span>
   <select class="select select-sm select-bordered w-auto"
-          [ngModel]="selectedVariant()" (ngModelChange)="pickVariant($event)">
-    <option [value]="STANDARD">{{ STANDARD }}{{ isDefault(STANDARD) ? ' (default)' : '' }}</option>
-    @for (v of variants(); track v.name) {
-      <option [value]="v.name">{{ v.name }}{{ isDefault(v.name) ? ' (default)' : '' }}</option>
+          [ngModel]="search.selectedView()" (ngModelChange)="search.pickView($event)">
+    <option [value]="search.STANDARD">{{ search.STANDARD }}{{ search.isDefault(search.STANDARD) ? ' (default)' : '' }}</option>
+    @for (v of search.views(); track v.name) {
+      <option [value]="v.name">{{ v.name }}{{ search.isDefault(v.name) ? ' (default)' : '' }}</option>
     }
   </select>
-  @if (savingVariant()) {
+  @if (search.savingView()) {
     <input type="text" class="input input-sm input-bordered" style="min-width: 180px" placeholder="View name"
-           [ngModel]="variantName()" (ngModelChange)="variantName.set($event)"
-           (keydown.enter)="saveCurrentVariant()" (keydown.escape)="savingVariant.set(false)" />
-    <button type="button" class="btn btn-sm btn-primary" [disabled]="!canSaveVariant()"
-            (click)="saveCurrentVariant()">
+           [ngModel]="search.viewName()" (ngModelChange)="search.viewName.set($event)"
+           (keydown.enter)="search.saveCurrentView()" (keydown.escape)="search.savingView.set(false)" />
+    <button type="button" class="btn btn-sm btn-primary" [disabled]="!search.canSaveView()"
+            (click)="search.saveCurrentView()">
       <svg lucideSave class="size-4"></svg> Save
     </button>
-    <button type="button" class="btn btn-sm btn-ghost" (click)="savingVariant.set(false)">Cancel</button>
+    <button type="button" class="btn btn-sm btn-ghost" (click)="search.savingView.set(false)">Cancel</button>
   } @else {
     <app-menu-button label="View options">
-      <li><button type="button" (click)="startSaveVariant()"><svg lucideSave class="size-4"></svg> Save view…</button></li>
-      @if (defaultMenuLabel(); as label) {
-        <li><button type="button" (click)="toggleDefault()">
-          <svg lucideStar class="size-4" [class.fill-current]="isDefault(selectedVariant())"></svg> {{ label }}
+      <li><button type="button" (click)="search.startSaveView()"><svg lucideSave class="size-4"></svg> Save view…</button></li>
+      @if (search.defaultMenuLabel(); as label) {
+        <li><button type="button" (click)="search.toggleDefault()">
+          <svg lucideStar class="size-4" [class.fill-current]="search.isDefault(search.selectedView())"></svg> {{ label }}
         </button></li>
       }
-      @if (selectedVariant() !== STANDARD) {
-        <li><button type="button" class="text-error" (click)="deleteVariant(selectedVariant())">
+      @if (search.selectedView() !== search.STANDARD) {
+        <li><button type="button" class="text-error" (click)="search.deleteView(search.selectedView())">
           <svg lucideTrash2 class="size-4"></svg> Delete view
         </button></li>
       }
     </app-menu-button>
   }
-  <button type="button" class="btn btn-sm btn-outline ml-4" (click)="filtersHidden.set(!filtersHidden())">
-    @if (filtersHidden()) { <svg lucideChevronDown class="size-4"></svg> } @else { <svg lucideChevronUp class="size-4"></svg> }
-    Filters{{ filterFields().length ? ' (' + filterFields().length + ')' : '' }}
+  <button type="button" class="btn btn-sm btn-outline ml-4" (click)="search.filtersHidden.set(!search.filtersHidden())">
+    @if (search.filtersHidden()) { <svg lucideChevronDown class="size-4"></svg> } @else { <svg lucideChevronUp class="size-4"></svg> }
+    Filters{{ search.filterFields().length ? ' (' + search.filterFields().length + ')' : '' }}
   </button>
 </div>
 
 <app-banner-pill [banner]="banner()" placement="below" />
 
 <!-- Filter bar: each field stacks its own conditions -->
-@if (!filtersHidden()) {
-  <app-condition-bar [fields]="filterFields()" [values]="values()" [optionsFor]="optionsFn"
-                     (valuesChange)="setValues($event)" (adapt)="openAdapt()" (removeField)="removeFilterField($event)" />
+@if (!search.filtersHidden()) {
+  <app-condition-bar [fields]="search.filterFields()" [values]="search.values()" [optionsFor]="optionsFn"
+                     (valuesChange)="search.setValues($event)" (adapt)="search.openAdapt()" (removeField)="search.removeFilterField($event)" />
 }
 
 <!-- Role, release, active filters, then keyword search / columns / export -->
@@ -81,10 +81,10 @@
       <p class="text-sm">No active Makeup status.</p>
     }
   }
-  @for (c of activeChips(); track c.key) {
+  @for (c of search.activeChips(); track c.key) {
     <span class="badge badge-outline gap-1 h-auto py-0.5">
       {{ c.label }}
-      <button type="button" class="btn btn-ghost btn-xs btn-circle" (click)="clearField(c.key)">
+      <button type="button" class="btn btn-ghost btn-xs btn-circle" (click)="search.clearField(c.key)">
         <svg lucideX class="size-3"></svg>
       </button>
     </span>
@@ -106,7 +106,7 @@
     }
   </label>
   <app-menu-button [alignEnd]="true">
-    <li><button type="button" (click)="openColPicker()"><svg lucideColumns3 class="size-4"></svg> Columns…</button></li>
+    <li><button type="button" (click)="search.openColPicker()"><svg lucideColumns3 class="size-4"></svg> Columns…</button></li>
     <li><button type="button" (click)="exportCsv()"><svg lucideFileSpreadsheet class="size-4"></svg> Export</button></li>
   </app-menu-button>
 </div>
@@ -119,7 +119,7 @@
         <input type="checkbox" class="checkbox checkbox-xs" aria-label="Select all on this page"
                [checked]="allSelected()" (change)="toggleSelectAll()" />
       </th>
-      @for (col of visibleColumns(); track col.key) {
+      @for (col of search.visibleColumns(); track col.key) {
         <!-- drag a heading (not its filter box) onto another to move the column -->
         <th appSortHeader [class]="(col.width || '') + ' col-drag'" [table]="table" [field]="col.key" [label]="col.label"
             [filter]="headerFilter(col)" [options]="optionsFor(col.key)" [clickToFilter]="true"
@@ -138,7 +138,7 @@
         <td class="w-8">
           <input type="checkbox" class="checkbox checkbox-xs" [checked]="selectedIds().has(row.id)" (change)="toggleSelect(row.id)" />
         </td>
-        @for (col of visibleColumns(); track col.key) {
+        @for (col of search.visibleColumns(); track col.key) {
           <td>{{ cellText(row, col) }}</td>
         }
         <td class="col-freeze-actions">
@@ -157,7 +157,7 @@
         </td>
       </tr>
     } @empty {
-      <tr><td [attr.colspan]="visibleColumns().length + 2" class="empty">No jobs match your filters.</td></tr>
+      <tr><td [attr.colspan]="search.visibleColumns().length + 2" class="empty">No jobs match your filters.</td></tr>
     }
   </tbody>
 </table>
@@ -168,7 +168,7 @@
 
 <!-- Customize Filters dialog -->
 <dialog #adaptDlg class="modal">
-  @if (showAdapt()) {
+  @if (search.showAdapt()) {
     <div class="modal-box max-w-3xl">
       <h3 class="text-lg font-semibold mb-2">Customize filters</h3>
       <p class="dialog-hint">
@@ -178,53 +178,53 @@
 
       <div class="row mb-sm">
         <input type="text" class="input input-sm input-bordered flex-1" placeholder="Search fields…"
-               [ngModel]="adaptFilter()" (ngModelChange)="adaptFilter.set($event)" />
-        <button type="button" class="btn btn-ghost btn-sm" (click)="draftKeys.set([])">Clear</button>
+               [ngModel]="search.adaptFilter()" (ngModelChange)="search.adaptFilter.set($event)" />
+        <button type="button" class="btn btn-ghost btn-sm" (click)="search.draftKeys.set([])">Clear</button>
       </div>
 
       <div class="field-scroll">
-        <app-ordered-pick-list [items]="fields" [(keys)]="draftKeys" [filter]="adaptFilter()" />
+        <app-ordered-pick-list [items]="fields" [(keys)]="search.draftKeys" [filter]="search.adaptFilter()" />
       </div>
 
       <div class="modal-action">
-        <button type="button" class="btn btn-ghost" (click)="showAdapt.set(false)">Cancel</button>
-        <button type="button" class="btn btn-primary" (click)="applyAdapt()">
+        <button type="button" class="btn btn-ghost" (click)="search.showAdapt.set(false)">Cancel</button>
+        <button type="button" class="btn btn-primary" (click)="search.applyAdapt()">
           <svg lucideCheck class="size-4"></svg> Apply
         </button>
       </div>
     </div>
     <form method="dialog" class="modal-backdrop">
-      <button type="button" (click)="showAdapt.set(false)">close</button>
+      <button type="button" (click)="search.showAdapt.set(false)">close</button>
     </form>
   }
 </dialog>
 
 <!-- Column Picker dialog -->
-@if (showColPicker()) {
-  <dialog class="modal" [class.modal-open]="showColPicker()" (close)="showColPicker.set(false)">
+@if (search.showColPicker()) {
+  <dialog class="modal" [class.modal-open]="search.showColPicker()" (close)="search.showColPicker.set(false)">
     <div class="modal-box max-w-lg">
       <h3 class="text-lg font-semibold mb-2">Pick result columns</h3>
       <p class="dialog-hint">Check the columns you want in the results grid, then drag them (or use the arrows) into the order you want.</p>
 
       <div class="row mb-sm">
         <input type="text" class="input input-sm input-bordered flex-1" placeholder="Search columns…"
-               [ngModel]="colFilter()" (ngModelChange)="colFilter.set($event)" />
-        <button type="button" class="btn btn-ghost btn-sm" (click)="draftColKeys.set([])">Clear</button>
+               [ngModel]="search.colFilter()" (ngModelChange)="search.colFilter.set($event)" />
+        <button type="button" class="btn btn-ghost btn-sm" (click)="search.draftColKeys.set([])">Clear</button>
       </div>
 
       <div class="field-scroll">
-        <app-ordered-pick-list [items]="fields" [(keys)]="draftColKeys" [filter]="colFilter()" />
+        <app-ordered-pick-list [items]="fields" [(keys)]="search.draftColKeys" [filter]="search.colFilter()" />
       </div>
 
       <div class="modal-action">
-        <button type="button" class="btn btn-ghost" (click)="showColPicker.set(false)">Cancel</button>
-        <button type="button" class="btn btn-primary" (click)="applyColPicker()">
+        <button type="button" class="btn btn-ghost" (click)="search.showColPicker.set(false)">Cancel</button>
+        <button type="button" class="btn btn-primary" (click)="search.applyColPicker()">
           <svg lucideCheck class="size-4"></svg> Apply
         </button>
       </div>
     </div>
     <form method="dialog" class="modal-backdrop">
-      <button type="button" (click)="showColPicker.set(false)">close</button>
+      <button type="button" (click)="search.showColPicker.set(false)">close</button>
     </form>
   </dialog>
 }

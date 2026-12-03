@@ -23,8 +23,8 @@ describe('Structural Welding page', () => {
     const fixture = TestBed.createComponent(StructuralWeldingPageComponent);
     const page = fixture.componentInstance;
     fixture.detectChanges();
-    expect(page.selectedVariant()).toBe('Standard');
-    expect(page.visibleColumns().map(c => c.key)).toEqual(['xrefid', 'hull', 'drawing', 'joint', 'order', 'sequenceNumber', 'currentRouting']);
+    expect(page.search.selectedView()).toBe('Standard');
+    expect(page.search.visibleColumns().map(c => c.key)).toEqual(['xrefid', 'hull', 'drawing', 'joint', 'order', 'sequenceNumber', 'currentRouting']);
     const store = TestBed.inject(WorkflowStore);
     expect(page.table.paged().every(r => r.currentRouting === currentRoutingLabel(store.workflowFor(r)().stages))).toBeTrue();
     expect(page.table.paged().some(r => r.currentRouting !== '')).toBeTrue();

@@ -21,8 +21,8 @@ describe('Non-Numbered Joints page', () => {
     const fixture = TestBed.createComponent(NonNumberedJointsPageComponent);
     const page = fixture.componentInstance;
     fixture.detectChanges();
-    expect(page.selectedVariant()).toBe('Standard');
-    expect(page.visibleColumns().map(c => c.key)).toEqual(
+    expect(page.search.selectedView()).toBe('Standard');
+    expect(page.search.visibleColumns().map(c => c.key)).toEqual(
       ['interimPartNumber', 'sequenceNumber', 'findNumber1', 'findNumber2', 'manufacturingDrawingItem', 'currentRouting']);
     expect(page.table.total()).toBe(NON_NUMBERED_JOINTS.length);
     expect(page.table.paged().every(r => r.currentRouting === '')).toBeTrue();
@@ -50,10 +50,10 @@ describe('Non-Numbered Joints page', () => {
     fixture.detectChanges();
     const hull = NON_NUMBERED_JOINTS[0].hulls[0];
     expect(page.optionsFor('hulls').some(o => o.value === hull)).toBeTrue();
-    page.setValues({ hulls: [{ ...newCondition('list'), values: [hull] }] });
+    page.search.setValues({ hulls: [{ ...newCondition('list'), values: [hull] }] });
     fixture.detectChanges();
     expect(page.table.total()).toBe(NON_NUMBERED_JOINTS.filter(j => j.hulls.includes(hull)).length);
-    page.setValues({});
+    page.search.setValues({});
     page.table.setColumnFilter('hulls', [hull]);
     expect(page.table.total()).toBe(NON_NUMBERED_JOINTS.filter(j => j.hulls.includes(hull)).length);
   });
