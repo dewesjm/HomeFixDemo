@@ -15,17 +15,6 @@ import { ConfirmService } from './confirm.service';
             <h3 class="text-lg font-semibold">{{ req.header }}</h3>
           }
           <p class="py-4">{{ req.message }}</p>
-          @if (req.password) {
-            <div class="mb-4">
-              <label class="meta mb-1 block">Password</label>
-              <input #focusInput type="password" class="input input-bordered w-full"
-                     autocomplete="off" data-lpignore="true" data-1p-ignore="true"
-                     placeholder="Enter password to confirm"
-                     [ngModel]="confirm.inputValue()"
-                     (ngModelChange)="confirm.inputValue.set($event)"
-                     (keydown.enter)="respond(true)" />
-            </div>
-          }
           @if (req.textInput; as ti) {
             <div class="mb-4">
               <label class="meta mb-1 block">{{ ti.label }}</label>
@@ -41,7 +30,7 @@ import { ConfirmService } from './confirm.service';
               {{ req.rejectLabel ?? 'Cancel' }}
             </button>
             <button type="button" class="btn btn-primary"
-                    [disabled]="(req.password || req.textInput) && !confirm.inputValue().trim()"
+                    [disabled]="req.textInput && !confirm.inputValue().trim()"
                     (click)="respond(true)">
               {{ req.acceptLabel ?? 'Confirm' }}
             </button>
@@ -72,10 +61,10 @@ export class ConfirmDialogComponent {
     });
   }
 
-  /* Enter in the text/password box follows the same rule as the disabled accept button */
+  /* Enter in the text box follows the same rule as the disabled accept button */
   respond(accepted: boolean) {
     const req = this.confirm.request();
-    if (accepted && (req?.password || req?.textInput) && !this.confirm.inputValue().trim()) return;
+    if (accepted && req?.textInput && !this.confirm.inputValue().trim()) return;
     this.confirm.resolve(accepted);
   }
 

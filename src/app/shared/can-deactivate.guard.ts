@@ -16,7 +16,6 @@ export const canDeactivateGuard: CanDeactivateFn<CanComponentDeactivate> = (comp
       message: 'You have unsaved signoff data. Are you sure you want to leave?',
       acceptLabel: 'Leave',
       rejectLabel: 'Stay',
-      password: false,
       accept: () => resolve(true),
       reject: () => resolve(false),
     });

@@ -52,15 +52,15 @@ export async function fillAndLeave(field: Locator, value: string) {
   await field.blur();
 }
 
-/* presses Signoff and confirms with a password; the app goes back to Pipe Welding */
+/* presses Signoff, continues past the attestation and enters a YubiKey PIN; the app goes back to Pipe Welding */
 export async function signAndConfirm(page: Page) {
   await signoffPanel(page).getByRole('button', { name: 'Signoff' }).click();
   const dialog = page.getByRole('dialog');
   await expect(dialog.getByRole('heading', { name: 'Confirm sign-off' })).toBeVisible();
-  const confirm = dialog.getByRole('button', { name: 'Signoff' });
-  await expect(confirm).toBeDisabled();
-  await dialog.getByRole('textbox', { name: 'Enter password to confirm' }).fill('demo');
-  await confirm.click();
+  await dialog.getByRole('button', { name: 'Continue' }).click();
+  const key = page.getByRole('dialog', { name: 'Verify with YubiKey' });
+  await key.getByLabel('PIN').fill('123456');
+  await key.getByRole('button', { name: 'Verify' }).click();
   await expect(page).toHaveURL(/\/pipe-welding$/);
 }
 

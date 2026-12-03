@@ -10,6 +10,7 @@ import { CompactNavDirective } from './shared/compact-nav.directive';
 import { AvatarMenuComponent } from './shared/avatar-menu/avatar-menu.component';
 import { ToastHostComponent } from './shared/toast-host.component';
 import { ConfirmDialogComponent } from './shared/confirm-dialog.component';
+import { SecurityKeyPromptComponent } from './shared/security-key-prompt.component';
 import { SyncStatusComponent } from './shared/sync-status/sync-status.component';
 import {
   LucideTable, LucideHistory, LucideSlidersHorizontal, LucideTextCursorInput, LucideSettings, LucideWorkflow, LucideTag,
@@ -40,7 +41,7 @@ function systemForUrl(url: string): string {
   standalone: true,
   imports: [
     AdminTableScopeDirective, RouterOutlet, RouterLink, RouterLinkActive,
-    AvatarMenuComponent, ToastHostComponent, ConfirmDialogComponent, CompactNavDirective, SyncStatusComponent,
+    AvatarMenuComponent, ToastHostComponent, ConfirmDialogComponent, SecurityKeyPromptComponent, CompactNavDirective, SyncStatusComponent,
     LucideCircleArrowUp, LucideRefreshCw, LucideMapPin, LucideTarget,
     LucideTable, LucideHistory, LucideSlidersHorizontal, LucideTextCursorInput, LucideSettings, LucideWorkflow, LucideTag,
   LucideStepForward, LucideMegaphone, LucideClipboardList, LucideLayers,

@@ -1,13 +1,16 @@
 /* Signal-based confirm dialog request queue. */
-import { Injectable, signal } from '@angular/core';
+import { Injectable, inject, signal } from '@angular/core';
+import { SecurityKeyService } from './security-key.service';
 
 interface ConfirmRequest {
   header?: string;
   message: string;
   acceptLabel?: string;
   rejectLabel?: string;
-  password?: boolean;
-  /* a plain (unmasked) text field, e.g. capturing a reason — mutually exclusive with password */
+  /* sign-off: after this attestation, the YubiKey PIN screen; accept runs only once it verifies,
+     reject if it's cancelled */
+  securityKey?: boolean;
+  /* a plain text field, e.g. capturing a reason */
   textInput?: { label: string; placeholder?: string };
   accept: (value?: string) => void;
   reject?: () => void;
@@ -16,7 +19,8 @@ interface ConfirmRequest {
 @Injectable({ providedIn: 'root' })
 export class ConfirmService {
   request = signal<ConfirmRequest | null>(null);
-  /* captured value for either password or textInput requests */
+  private keys = inject(SecurityKeyService);
+  /* captured value for textInput requests */
   inputValue = signal('');
 
   confirm(req: ConfirmRequest) {
@@ -35,7 +39,8 @@ export class ConfirmService {
     this.request.set(null);
     this.inputValue.set('');
     if (!req) return;
-    if (accepted) req.accept(value);
-    else req.reject?.();
+    if (!accepted) req.reject?.();
+    else if (req.securityKey) this.keys.verify({ verified: () => req.accept(), cancelled: () => req.reject?.() });
+    else req.accept(value);
   }
 }

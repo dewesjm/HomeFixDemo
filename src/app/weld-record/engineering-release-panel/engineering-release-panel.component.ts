@@ -51,13 +51,13 @@ export class EngineeringReleasePanelComponent {
     if (!this.comments().trim() || !this.routeTo()) return;
     const label = this.steps().find(s => s.id === this.routeTo())?.label ?? '';
     const comments = this.comments().trim(), target = this.routeTo();
-    /* same password confirm as any other signoff */
+    /* same attestation + YubiKey PIN as any other signoff */
     this.confirm.confirm({
       header: 'Confirm sign-off',
       message: 'By signing, I certify that all recorded values are accurate and the work has been performed in accordance with applicable standards.',
-      acceptLabel: 'Signoff',
+      acceptLabel: 'Continue',
       rejectLabel: 'Cancel',
-      password: true,
+      securityKey: true,
       accept: () => {
         this.deviationService.disposition(this.job(), comments, target);
         this.messages.add({ severity: 'success', summary: 'Joint Signoff Complete', detail: `Engineering Hold, routing set to ${label}`, life: 3000 });

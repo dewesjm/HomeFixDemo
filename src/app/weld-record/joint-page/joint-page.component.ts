@@ -402,9 +402,9 @@ export class JointPageComponent implements OnDestroy {
     this.confirm.confirm({
       header: 'Confirm sign-off',
       message: `By signing, I certify that all recorded values are accurate and the work has been performed in accordance with applicable standards.`,
-      acceptLabel: 'Signoff',
+      acceptLabel: 'Continue',
       rejectLabel: 'Cancel',
-      password: true,
+      securityKey: true,
       accept: () => {
         const live = this.wf?.().stages.find(s => s.id === st.id);
         if (!live || live.signoffType !== st.signoffType || !this.editable(live)) return;

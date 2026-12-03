@@ -1,6 +1,7 @@
 import { ActivatedRoute, convertToParamMap, provideRouter, Router } from '@angular/router';
 import { JointPageComponent } from '../../joint-page/joint-page.component';
 import { ConfirmService } from '../../../shared/confirm.service';
+import { SecurityKeyService } from '../../../shared/security-key.service';
 import { fakeAsync, TestBed, tick } from '@angular/core/testing';
 import { JOBS, Job } from '../../../data/jobs';
 import { STORAGE } from '../../../data/storage-keys';
@@ -275,7 +276,13 @@ describe('Ordinary insertion execution and preview', () => {
     expect(confirm.request()?.header).toBe('Confirm sign-off');
     confirm.resolve(false);
     expect(current().signed).toBeFalse();
-    button.click(); confirm.resolve(true); fixture.detectChanges(); tick(250);
+    /* Continue opens the YubiKey screen; cancelling it signs nothing */
+    button.click(); confirm.resolve(true);
+    const keys = TestBed.inject(SecurityKeyService);
+    expect(keys.request()).not.toBeNull();
+    keys.resolve(false);
+    expect(current().signed).toBeFalse();
+    button.click(); confirm.resolve(true); keys.resolve(true); fixture.detectChanges(); tick(250);
     expect(wf().stages.find(s => s.id === id)!.signed).toBeTrue();
     expect(wf().history.find(h => h.stageId === id)?.inputs).toContain(jasmine.objectContaining({ label: 'Comments', value: 'Inspection recorded' }));
     fixture.destroy();
