@@ -1,7 +1,8 @@
-import { checkError, checkRuleText, standardCheckMessage } from './field-checks';
+import { checkBehaviorText, checkError, checkRuleText, checkWhenText, operandText, stageCheckError, standardCheckMessage } from './field-checks';
 import { ConditionContext } from '../conditions-logic/form-conditions';
 import { FieldCheck } from '../../data/signoff-type-forms';
-import { operandChoices, withoutIncompleteChecks } from '../admin/signoff-type-forms/rules/check-edits';
+import { NUMBER_ID, blankCheck, isCompleteCheck, operandChoices, operandFromId, operandId, withChecks, withoutIncompleteChecks } from '../admin/signoff-type-forms/rules/check-edits';
+import { WorkflowStage } from '../model/workflow-types';
 
 const ctx = (inputs: Record<string, string>, joint: Record<string, string> = {}): ConditionContext => ({
   stageId: 'root-weld',
@@ -68,5 +69,73 @@ describe('field checks', () => {
   it('Compared to keeps a saved field the list no longer has', () => {
     const choices = operandChoices([{ key: 'b', label: 'B' }], [], [{ from: 'field', key: 'gone' }]);
     expect(choices.map(c => c.id)).toEqual(['field|gone', '#number', 'field|b']);
+  });
+
+  it('equals / not equals compare text when either side is not a number; no value to compare passes', () => {
+    const eq: FieldCheck = { rule: 'equals', value: { from: 'jointDetail', key: 'grade' } };
+    expect(checkError([eq], 'X', 'A', ctx({}, { grade: 'A' }))).toBe('');
+    expect(checkError([eq], 'X', 'B', ctx({}, { grade: 'A' }))).toBe('X must be A');
+    expect(checkError([eq], 'X', 'B', ctx({}))).toBe('');
+    expect(checkError([{ ...eq, rule: 'notEquals' }], 'X', 'B', ctx({}, { grade: 'A' }))).toBe('');
+  });
+
+  it('at least / at most skip a value or limit that is not a number, and a missing operand', () => {
+    const atMost: FieldCheck = { rule: 'atMost', value: { from: 'number', value: 'x' } };
+    expect(checkError([atMost], 'X', '5', ctx({}))).toBe('');
+    expect(checkError([{ rule: 'atLeast', value: { from: 'number', value: '10' } }], 'X', 'abc', ctx({}))).toBe('');
+    expect(checkError([{ rule: 'atLeast', value: undefined as never }], 'X', '5', ctx({}))).toBe('');
+    expect(checkError(undefined, 'X', '5', ctx({}))).toBe('');
+    expect(checkError([between], 'X', '10', ctx({ phMin: '50' }))).toBe('X must be at least 50');
+  });
+
+  it('a step\'s field with no checks has no error', () => {
+    const stage = { id: 'root-weld', definition: {} } as unknown as WorkflowStage;
+    expect(stageCheckError(stage, { key: 'none', label: 'None' }, '5', ctx({}))).toBe('');
+  });
+
+  it('admin text for each rule, operand and When', () => {
+    expect(operandText(undefined)).toBe('?');
+    expect(operandText({ from: 'number', value: '' })).toBe('?');
+    expect(operandText({ from: 'field', key: 'notInCatalog' })).toBe('notInCatalog');
+    expect(operandText({ from: 'jointDetail', key: 'notAJointField' })).toBe('Joint Details: notAJointField');
+    expect(checkRuleText({ rule: 'between', value: { from: 'number', value: '1' }, high: { from: 'number', value: '2' } })).toBe('Between 1 and 2');
+    expect(checkRuleText({ rule: 'notEquals', value: { from: 'number', value: '3' } })).toBe('Does not equal 3');
+    expect(checkBehaviorText({ rule: 'atLeast', value: { from: 'number', value: '1' } })).toBe('Check: at least 1');
+    expect(checkBehaviorText({ rule: 'atMost', value: { from: 'number', value: '9' }, message: ' Too big ' })).toBe('Check: at most 9 ("Too big")');
+    expect(standardCheckMessage({ rule: 'equals', value: { from: 'number', value: '4' } }, 'X')).toBe('X must be 4');
+    expect(standardCheckMessage({ rule: 'notEquals', value: { from: 'number', value: '4' } }, 'X')).toBe('X must not be 4');
+    expect(standardCheckMessage({ rule: 'atLeast', value: { from: 'number', value: '4' } }, 'X')).toBe('X must be at least 4');
+    expect(standardCheckMessage({ rule: 'between', value: { from: 'number', value: '1' }, high: { from: 'number', value: '2' } }, 'X')).toBe('X must be between 1 and 2');
+    expect(checkWhenText({ rule: 'atLeast', value: { from: 'number', value: '1' } })).toBe('');
+    expect(checkWhenText({ rule: 'atLeast', value: { from: 'number', value: '1' }, when: { all: [{ source: 'field', key: 'mode', equals: 'hot' }] } })).not.toBe('');
+  });
+
+  it('Compared to ids go both ways; a number keeps the one typed before', () => {
+    expect(operandId(undefined)).toBe('');
+    expect(operandId({ from: 'number', value: '5' })).toBe(NUMBER_ID);
+    expect(operandId({ from: 'field', key: '' })).toBe('');
+    expect(operandId({ from: 'jointDetail', key: 'thk' })).toBe('jointDetail|thk');
+    expect(operandFromId(NUMBER_ID, { from: 'number', value: '5' })).toEqual({ from: 'number', value: '5' });
+    expect(operandFromId(NUMBER_ID, { from: 'field', key: 'a' })).toEqual({ from: 'number', value: '' });
+    expect(operandFromId(NUMBER_ID)).toEqual({ from: 'number', value: '' });
+    expect(operandFromId('field|a')).toEqual({ from: 'field', key: 'a' });
+    expect(operandFromId('jointDetail|thk')).toEqual({ from: 'jointDetail', key: 'thk' });
+    expect(operandFromId('other|x')).toBeUndefined();
+    expect(operandFromId('')).toBeUndefined();
+  });
+
+  it('Compared to lists a number, form fields and joint fields; saved numbers and listed picks are not repeated', () => {
+    const choices = operandChoices([], [{ key: 'thk', label: 'Thickness' }], [undefined, { from: 'number', value: '1' }, { from: 'jointDetail', key: 'thk' }, { from: 'jointDetail', key: 'gone' }]);
+    expect(choices.map(c => c.label)).toEqual(['Joint Details: gone', 'A number', 'Thickness']);
+  });
+
+  it('complete checks, and setting a field\'s checks', () => {
+    expect(isCompleteCheck(blankCheck())).toBeFalse();
+    expect(isCompleteCheck({ rule: 'between', value: { from: 'number', value: '1' } })).toBeFalse();
+    expect(isCompleteCheck({ rule: 'atLeast', value: { from: 'field', key: '' } })).toBeFalse();
+    expect(isCompleteCheck(between)).toBeTrue();
+    expect(withChecks({ key: 'a', checks: [between] }, [])).toEqual({ key: 'a' });
+    expect(withChecks({ key: 'a' }, [between])).toEqual({ key: 'a', checks: [between] });
+    expect(withoutIncompleteChecks([{ key: 'b' }])).toEqual([{ key: 'b' }]);
   });
 });

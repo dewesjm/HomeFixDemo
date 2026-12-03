@@ -1,12 +1,28 @@
-/* Engineering journeys: a deviation accepted at signoff puts the joint on Engineering Hold until Engineering
-   releases it; and the engineering override on a joint the external system sends no GWP/WTN for. */
+/* Engineering journeys: an Actual PH over its limit (Out of Range while deviations are off; with them on, a
+   deviation accepted at signoff puts the joint on Engineering Hold until Engineering releases it); and the engineering override on a joint the external system sends no GWP/WTN for. */
 import { test, expect } from '@playwright/test';
 import {
   TACK_JOINT, ENGINEERING_ENTRY_JOINT, openJoint, expectRouting, signoffPanel, signAndConfirm, fillAndLeave,
   openHistory, answerConfirm, routingPanel,
 } from './support/joint-page';
+import { DEVIATIONS_ON } from '../src/app/weld-record/deviation-logic/deviations-switch';
+
+test('Tack with Actual PH Max over the limit: Out of Range on the field blocks Signoff', async ({ page }) => {
+  test.skip(DEVIATIONS_ON, 'deviations are on: the next test covers this');
+  await openJoint(page, TACK_JOINT);
+  const panel = signoffPanel(page);
+  await fillAndLeave(panel.getByRole('textbox', { name: 'Actual PH Min*' }), '200');
+  await fillAndLeave(panel.getByRole('textbox', { name: 'Actual PH Max*' }), '999');
+  await fillAndLeave(panel.getByRole('textbox', { name: 'Actual IP Min*' }), '150');
+  await fillAndLeave(panel.getByRole('textbox', { name: 'Actual IP Max*' }), '250');
+  await panel.getByRole('button', { name: 'Signoff' }).click();
+  await expect(panel.locator('.field-error')).toHaveText(['Out of Range']);
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expectRouting(page, 'Tack');
+});
 
 test('Tack with Actual PH Max over the limit: accepted as a deviation, held for Engineering, then released', async ({ page }) => {
+  test.skip(!DEVIATIONS_ON, 'deviations are switched off (DEVIATIONS_ON)');
   await openJoint(page, TACK_JOINT);
   const panel = signoffPanel(page);
   /* inside every seeded WTN's limits except PH Max, which is over all of them (max 400) */
