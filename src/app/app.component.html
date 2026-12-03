@@ -267,12 +267,14 @@
     </div>
     <div class="topnav-right">
       <app-sync-status />
-      <!-- Quick Links: admin-configurable shortcuts, demo only -->
+      <!-- Quick Links: Forge shortcuts and admin-configured links -->
       <div class="dropdown-wrapper">
         <details #qlDetails (toggle)="onQlToggle()">
           <summary title="Quick Links"><svg lucideExternalLink class="size-4"></svg></summary>
           <ul class="dropdown-menu">
             <li><a href="https://compass-rosy-mu.vercel.app/"><svg lucideExternalLink class="size-4"></svg> Back to Forge</a></li>
+            <li><a href="https://ewacc.vercel.app/" target="_blank" rel="noopener"><svg lucideExternalLink class="size-4"></svg> eWACC</a></li>
+            <li><a href="https://home-fix-demo.vercel.app/weld-engineering" target="_blank" rel="noopener"><svg lucideExternalLink class="size-4"></svg> NavWald</a></li>
             @for (link of quickLinks(); track link.id) {
               <li><a [href]="link.url" target="_blank" rel="noopener"><svg lucideExternalLink class="size-4"></svg> {{ link.label }}</a></li>
             } @empty {
