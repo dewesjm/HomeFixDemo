@@ -292,21 +292,21 @@ const withStartingRules = (a: FieldActivation): FieldActivation => structuredClo
 const finishForm = (d: TypeDefinition): TypeDefinition => ({ ...d, fields: numberLines(d.fields.map(withStartingRules)) });
 
 export const DEFAULT_TYPE_DEFINITIONS: TypeDefinition[] = ([
-  { typeId: 'pre-fit', fields: [...INSERT_FIELDS, ...RING_FIELDS, COMMENTS] },
+  { typeId: 'pre-fit', fields: [TYPE, ...INSERT_FIELDS, ...RING_FIELDS, COMMENTS] },
   { typeId: 'fit', fields: [TYPE, ...INSERT_FIELDS, ...RING_FIELDS, { key: 'deferTack' }, COMMENTS] },
   weldType(WELD_BUILDUP_TYPE, [...AFFECTED_ITEM_FIELDS, ...WELD_FIELDS]),
   weldType('tack', TACK_FIELDS),
   weldType('deferred-tack', TACK_FIELDS),
-  { typeId: 'fitup-insp', fields: FITUP_INSP_FIELDS, verifyAgainst: 'fabrication' },
-  { typeId: 'fitup-release', fields: [COMMENTS] },
+  { typeId: 'fitup-insp', fields: [TYPE, ...FITUP_INSP_FIELDS], verifyAgainst: 'fabrication' },
+  { typeId: 'fitup-release', fields: [TYPE, COMMENTS] },
   weldType('root', ROOT_FIELDS),
   ...NDT_TYPES,
   weldType('interim'),
   weldType('final-weld'),
   { typeId: 'repair', fields: [TYPE, { key: 'repairType' }, { key: 'allowableThicknessExceededN1' }, { key: 'allowableThicknessExceededN23' }, { key: 'references' }, COMMENTS] },
-  { typeId: 'review-o63', fields: [...RECORDS_REVIEW_FIELDS, SIGNOFF_HISTORY, DECISION, COMMENTS], verifyAgainst: 'record' },
-  { typeId: 'review-o04', fields: [...RECORDS_REVIEW_FIELDS, SIGNOFF_HISTORY, DECISION, COMMENTS], verifyAgainst: 'record' },
-  { typeId: 'sold', fields: [] },
+  { typeId: 'review-o63', fields: [TYPE, ...RECORDS_REVIEW_FIELDS, SIGNOFF_HISTORY, DECISION, COMMENTS], verifyAgainst: 'record' },
+  { typeId: 'review-o04', fields: [TYPE, ...RECORDS_REVIEW_FIELDS, SIGNOFF_HISTORY, DECISION, COMMENTS], verifyAgainst: 'record' },
+  { typeId: 'sold', fields: [TYPE] },
 ] satisfies TypeDefinition[]).map(finishForm);
 
 /* ── Storage ── */

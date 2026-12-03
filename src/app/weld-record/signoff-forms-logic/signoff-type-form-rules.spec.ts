@@ -5,15 +5,15 @@ describe('signoff section fields (Type, Inspection Results, Comments)', () => {
     expect(definitionFields([{ key: 'a' }, { key: DECISION_KEY }])).toEqual([{ key: 'a' }, { key: DECISION_KEY }]);
   });
 
-  it('are seeded where they showed: Inspection Results only on Types with a reject target, Comments on every Type but Sold', () => {
+  it('are seeded: Type on every Type, Inspection Results only on Types with a reject target, Comments on every Type but Sold', () => {
     const keys = (id: string) => DEFAULT_TYPE_DEFINITIONS.find(a => a.typeId === id)!.fields.map(f => f.key);
     for (const id of ['vt', '5x', 'mt', 'pt', 'ut', 'rt', 'fitup-insp', 'review-o63']) expect(keys(id)).withContext(id).toContain(DECISION_KEY);
     expect(keys('root')).not.toContain(DECISION_KEY);
     expect(keys('root')[0]).toBe(TYPE_KEY);
-    expect(keys('pre-fit')).not.toContain(TYPE_KEY);
+    for (const id of ['pre-fit', 'fitup-insp', 'review-o63', 'review-o04']) expect(keys(id)[0]).withContext(id).toBe(TYPE_KEY);
     expect(keys('weld-buildup')[0]).toBe(TYPE_KEY);
-    expect(keys('fitup-release')).toEqual([COMMENTS_KEY]);
-    expect(keys('sold')).toEqual([]);
+    expect(keys('fitup-release')).toEqual([TYPE_KEY, COMMENTS_KEY]);
+    expect(keys('sold')).toEqual([TYPE_KEY]);
   });
 });
 
