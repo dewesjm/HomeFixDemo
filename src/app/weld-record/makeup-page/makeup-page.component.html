@@ -92,7 +92,7 @@
                 <button type="button" class="btn btn-ghost btn-xs" (click)="startEdit(row)" title="Edit dates">
                   <svg lucidePencil class="size-4"></svg>
                 </button>
-                <button type="button" class="btn btn-ghost btn-xs text-error" (click)="removeGrant(row)" title="Remove">
+                <button type="button" class="btn btn-ghost btn-xs text-error" (click)="removeStatus(row)" title="Remove">
                   <svg lucideTrash2 class="size-4"></svg>
                 </button>
               }
@@ -101,7 +101,7 @@
         </tr>
       } @empty {
         @if (!viewer.canManageMakeup() || !adding()) {
-          <tr><td colspan="6" class="empty">{{ grants().length ? 'No makeup status records to show.' : 'No makeup status has been set.' }}</td></tr>
+          <tr><td colspan="6" class="empty">{{ statuses().length ? 'No makeup status records to show.' : 'No makeup status has been set.' }}</td></tr>
         }
       }
     </tbody>

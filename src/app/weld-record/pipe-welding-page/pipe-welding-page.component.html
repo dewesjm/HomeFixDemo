@@ -68,16 +68,16 @@
   @if (viewer.hasMakeupStatus()) {
     <label class="flex items-center gap-2">
       <span class="text-sm">Acting as</span>
-      <select class="select select-sm select-bordered w-auto" [disabled]="!viewer.activeMakeupGrants().length"
-              [ngModel]="viewer.actingGrant()?.id ?? ''"
-              (ngModelChange)="viewer.selectActingGrant($event)">
+      <select class="select select-sm select-bordered w-auto" [disabled]="!viewer.activeMakeupStatuses().length"
+              [ngModel]="viewer.actingStatus()?.id ?? ''"
+              (ngModelChange)="viewer.selectActingStatus($event)">
         <option value="">Myself</option>
-        @for (grant of viewer.activeMakeupGrants(); track grant.id) {
-          <option [value]="grant.id">Foreman for {{ viewer.personName(grant.foremanId) }} (through {{ grant.endDate }})</option>
+        @for (entry of viewer.activeMakeupStatuses(); track entry.id) {
+          <option [value]="entry.id">Foreman for {{ viewer.personName(entry.foremanId) }} (through {{ entry.endDate }})</option>
         }
       </select>
     </label>
-    @if (!viewer.activeMakeupGrants().length) {
+    @if (!viewer.activeMakeupStatuses().length) {
       <p class="text-sm">No active Makeup status.</p>
     }
   }

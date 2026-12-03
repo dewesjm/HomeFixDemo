@@ -10,7 +10,7 @@ export interface SignoffAttribution {
   signerName: string;
   foremanId?: string;
   foremanName?: string;
-  makeupGrantId?: string;
+  makeupStatusId?: string;
 }
 
 /* every History section, in the order getHistory's section option lists them */

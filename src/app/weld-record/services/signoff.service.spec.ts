@@ -5,7 +5,7 @@ import { TestBed } from '@angular/core/testing';
 import { Job, JOBS } from '../../data/jobs';
 import { SignoffService } from './signoff.service';
 import { MakeupService } from './makeup.service';
-import { saveMakeupGrants } from '../../data/makeup-grants';
+import { saveMakeupStatuses } from '../../data/makeup-statuses';
 import { makeupDate } from '../makeup-logic/makeup-rules';
 import { RoutingService } from './routing.service';
 import { WorkflowStore } from './workflow-store.service';
@@ -769,20 +769,20 @@ describe('SignoffService', () => {
     const makeup = TestBed.inject(MakeupService);
     const job = weldingJob();
     const today = makeupDate();
-    saveMakeupGrants([]);
+    saveMakeupStatuses([]);
     try {
       viewer.select('fitter');
-      expect(makeup.addMakeupGrant('E10238', today, today).ok).toBeFalse();
+      expect(makeup.addMakeupStatus('E10238', today, today).ok).toBeFalse();
       viewer.select('foreman');
-      expect(makeup.addMakeupGrant('E20411', today, today).ok).toBeFalse();
-      expect(makeup.addMakeupGrant('E10238', today, '2026-02-31').ok).toBeFalse();
-      const grant = makeup.addMakeupGrant('E10238', today, today);
-      if (!grant.ok) throw new Error(grant.error);
-      const id = grant.data.id;
+      expect(makeup.addMakeupStatus('E20411', today, today).ok).toBeFalse();
+      expect(makeup.addMakeupStatus('E10238', today, '2026-02-31').ok).toBeFalse();
+      const added = makeup.addMakeupStatus('E10238', today, today);
+      if (!added.ok) throw new Error(added.error);
+      const id = added.data.id;
 
       viewer.select('E10238');
       expect(service.signStage(job, 'fitup-insp')).toBeFalse();
-      viewer.selectActingGrant(id);
+      viewer.selectActingStatus(id);
       expect(viewer.canManageMakeup()).toBeFalse();
       expect(viewer.canSignRouting(routing('fit'), 'fit')).toBeFalse();
       expect(viewer.canSignRouting(routing('nqc-fitup-insp'), 'fitup-insp')).toBeFalse();
@@ -790,20 +790,20 @@ describe('SignoffService', () => {
       expect(service.signStage(job, 'fitup-insp')).toBeTrue();
       expect(service.releaseFitUp(job)).toBeTrue();
       const attribution = {
-        signerId: 'E10238', signerName: 'Riley Chen', foremanId: 'foreman', foremanName: 'Morgan', makeupGrantId: id,
+        signerId: 'E10238', signerName: 'Riley Chen', foremanId: 'foreman', foremanName: 'Morgan', makeupStatusId: id,
       };
       expect(store.workflowFor(job)().stages.find(stage => stage.id === 'fitup-release')?.attribution).toEqual(attribution);
 
       viewer.select('foreman');
-      expect(makeup.revokeMakeupGrant(id).ok).toBeTrue();
+      expect(makeup.removeMakeupStatus(id).ok).toBeTrue();
       viewer.select('E10238');
-      viewer.selectActingGrant(id);
-      expect(viewer.actingGrant()).toBeUndefined();
+      viewer.selectActingStatus(id);
+      expect(viewer.actingStatus()).toBeUndefined();
       expect(service.releaseFitUp(job)).toBeFalse();
       expect(signoffEntries(store.workflowFor(job)(), 'fitup-insp').at(-1)?.attribution).toEqual(attribution);
       expect(store.workflowFor(job)().history.find(entry => entry.section === 'Release')?.attribution).toEqual(attribution);
     } finally {
-      saveMakeupGrants([]);
+      saveMakeupStatuses([]);
     }
   });
 

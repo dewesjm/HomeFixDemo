@@ -13,22 +13,22 @@ import { downloadCsv } from '../../shared/export-csv';
 import { AppDatePipe, formatDate } from '../../shared/date-format';
 import { DEMO_PEOPLE } from '../../data/demo-people';
 import { PEOPLE, Person, fullName } from '../../data/people';
-import { loadMakeupExamples, saveMakeupExamples, type MakeupExample } from '../../data/makeup-grants';
+import { loadMakeupExamples, saveMakeupExamples, type MakeupExample } from '../../data/makeup-statuses';
 import { ViewerService } from '../access-logic/viewer.service';
 import { MakeupService } from '../services/makeup.service';
-import { grantStatus, MAKEUP_TITLES, makeupDate, makeupLatestDate, validateMakeupDates, type GrantStatus } from '../makeup-logic/makeup-rules';
+import { makeupState, MAKEUP_TITLES, makeupDate, makeupLatestDate, validateMakeupDates, type MakeupState } from '../makeup-logic/makeup-rules';
 
-interface GrantRow {
+interface StatusRow {
   id: string;
   person: string;
-  status: GrantStatus;
+  status: MakeupState;
   startDate: string;
   endDate: string;
   changedBy: string;
   sample: boolean;
 }
 
-const STATUS_ORDER: Record<GrantStatus, number> = { Active: 0, Upcoming: 1, Inactive: 2 };
+const STATUS_ORDER: Record<MakeupState, number> = { Active: 0, Upcoming: 1, Inactive: 2 };
 
 @Component({
   selector: 'app-makeup-page',
@@ -43,7 +43,7 @@ export class MakeupPageComponent {
 
   readonly viewer = inject(ViewerService);
   private makeup = inject(MakeupService);
-  readonly grants = this.makeup.grants;
+  readonly statuses = this.makeup.statuses;
   readonly eligibleTitles = MAKEUP_TITLES;
   today = makeupDate();
   latest = makeupLatestDate();
@@ -63,7 +63,7 @@ export class MakeupPageComponent {
     return DEMO_PEOPLE.find(person => person.id === id)?.employeeId;
   }
 
-  /* Only attribute an ID when the recorded name matches the granting foreman. */
+  /* Only attribute an ID when the recorded name matches the foreman who set the makeup status. */
   private changedByLabel(foremanId: string, name: string): string {
     const id = this.employeeId(foremanId);
     const foreman = this.personById.get(foremanId);
@@ -71,23 +71,23 @@ export class MakeupPageComponent {
     return id && name === foremanName ? id + ' · ' + name : name;
   }
 
-  /* one row per grant; with no column sorted, Active first, then Upcoming, then Inactive,
+  /* one row per makeup status; with no column sorted, Active first, then Upcoming, then Inactive,
      each by start date, most recent first */
   private readonly examples = signal(loadMakeupExamples(this.today));
-  private readonly allRows = computed<GrantRow[]>(() => {
-    const examples = this.examples().filter(grant => this.viewer.canReviewAllMakeup() ||
-      (this.viewer.canManageMakeup() && grant.foremanId === this.viewer.person().id));
+  private readonly allRows = computed<StatusRow[]>(() => {
+    const examples = this.examples().filter(entry => this.viewer.canReviewAllMakeup() ||
+      (this.viewer.canManageMakeup() && entry.foremanId === this.viewer.person().id));
     return [
-      ...this.grants().map(grant => ({ grant, person: this.personLabel(grant.personId), sample: false })),
-      ...examples.map(grant => ({ grant, person: grant.personId + ' · ' + grant.personName, sample: true })),
-    ].map(({ grant, person, sample }) => ({
-      id: grant.id,
+      ...this.statuses().map(entry => ({ entry, person: this.personLabel(entry.personId), sample: false })),
+      ...examples.map(entry => ({ entry, person: entry.personId + ' · ' + entry.personName, sample: true })),
+    ].map(({ entry, person, sample }) => ({
+      id: entry.id,
       person,
       sample,
-      status: grantStatus(grant, this.today),
-      startDate: grant.startDate,
-      endDate: grant.endDate,
-      changedBy: this.changedByLabel(grant.foremanId, grant.changedBy),
+      status: makeupState(entry, this.today),
+      startDate: entry.startDate,
+      endDate: entry.endDate,
+      changedBy: this.changedByLabel(entry.foremanId, entry.changedBy),
     }));
   });
 
@@ -95,7 +95,7 @@ export class MakeupPageComponent {
     .filter(row => this.showInactive() || row.status !== 'Inactive')
     .sort((a, b) => STATUS_ORDER[a.status] - STATUS_ORDER[b.status] || b.startDate.localeCompare(a.startDate)));
 
-  table = new TableState<GrantRow>(['person', 'id', 'changedBy']);
+  table = new TableState<StatusRow>(['person', 'id', 'changedBy']);
   inactiveCount = computed(() => this.allRows().filter(row => row.status === 'Inactive').length);
 
   constructor() {
@@ -121,24 +121,24 @@ export class MakeupPageComponent {
   }
 
   saveAdd() {
-    const result = this.makeup.addMakeupGrant(this.newPerson()?.id ?? '', this.newStartDate(), this.newEndDate());
+    const result = this.makeup.addMakeupStatus(this.newPerson()?.id ?? '', this.newStartDate(), this.newEndDate());
     if (!result.ok) return this.warn(result.error);
     this.adding.set(false);
     this.messages.add({ severity: 'success', summary: 'Makeup status set', life: 3000 });
   }
 
-  canChange(row: GrantRow): boolean {
+  canChange(row: StatusRow): boolean {
     return row.status !== 'Inactive' && this.viewer.canManageMakeup();
   }
 
-  removeGrant(row: GrantRow) {
+  removeStatus(row: StatusRow) {
     if (!this.canChange(row)) return;
     this.confirm.confirmDelete(`makeup for ${row.person}`, () => {
       if (!this.canChange(row)) return;
       if (row.sample) {
         if (!this.saveExamples(this.examples().filter(example => example.id !== row.id))) return;
       } else {
-        const result = this.makeup.revokeMakeupGrant(row.id);
+        const result = this.makeup.removeMakeupStatus(row.id);
         if (!result.ok) return this.warn(result.error);
       }
       if (this.editingId() === row.id) this.editingId.set(null);
@@ -153,7 +153,7 @@ export class MakeupPageComponent {
   editStart = signal('');
   editEnd = signal('');
 
-  startEdit(row: GrantRow) {
+  startEdit(row: StatusRow) {
     if (!this.canChange(row)) return;
     this.adding.set(false);
     this.editingId.set(row.id);
@@ -165,7 +165,7 @@ export class MakeupPageComponent {
     this.editingId.set(null);
   }
 
-  confirmEdit(row: GrantRow) {
+  confirmEdit(row: StatusRow) {
     if (!this.canChange(row)) return;
     const dates = { startDate: this.editStart(), endDate: this.editEnd() };
     if (row.sample) {
@@ -174,7 +174,7 @@ export class MakeupPageComponent {
       const updated = this.examples().map(example => example.id === row.id ? { ...example, ...dates } : example);
       if (!this.saveExamples(updated)) return;
     } else {
-      const result = this.makeup.updateMakeupGrant(row.id, dates.startDate, dates.endDate);
+      const result = this.makeup.updateMakeupStatus(row.id, dates.startDate, dates.endDate);
       if (!result.ok) return this.warn(result.error);
     }
     this.editingId.set(null);
@@ -197,11 +197,11 @@ export class MakeupPageComponent {
 
   exportCsv() {
     downloadCsv('makeup', [
-      { header: 'Person', value: (r: GrantRow) => r.person },
-      { header: 'Status', value: (r: GrantRow) => r.status },
-      { header: 'Start', value: (r: GrantRow) => formatDate(r.startDate) },
-      { header: 'End', value: (r: GrantRow) => formatDate(r.endDate) },
-      { header: 'Changed by', value: (r: GrantRow) => r.changedBy },
+      { header: 'Person', value: (r: StatusRow) => r.person },
+      { header: 'Status', value: (r: StatusRow) => r.status },
+      { header: 'Start', value: (r: StatusRow) => formatDate(r.startDate) },
+      { header: 'End', value: (r: StatusRow) => formatDate(r.endDate) },
+      { header: 'Changed by', value: (r: StatusRow) => r.changedBy },
     ], this.table.sorted());
   }
 }

@@ -12,28 +12,28 @@ export function makeupServiceOperations(service: MakeupService): ServiceOperatio
   ];
   return [
     {
-      name: 'getMakeupGrants', signature: 'getMakeupGrants()',
+      name: 'getMakeupStatuses', signature: 'getMakeupStatuses()',
       description: 'Lists the Makeup status records visible to the signed-in viewer.',
-      writes: false, params: [], call: () => [], fn: () => service.getMakeupGrants(),
+      writes: false, params: [], call: () => [], fn: () => service.getMakeupStatuses(),
     },
     {
-      name: 'addMakeupGrant', signature: 'addMakeupGrant(personId, startDate, endDate)',
+      name: 'addMakeupStatus', signature: 'addMakeupStatus(personId, startDate, endDate)',
       description: 'Sets Makeup status for a fitter or welder to sign for the signed-in foreman.',
       writes: true, params: [personId, ...dates],
       call: args => [args['personId'], args['startDate'], args['endDate']],
-      fn: (personId, startDate, endDate) => service.addMakeupGrant(personId, startDate, endDate),
+      fn: (personId, startDate, endDate) => service.addMakeupStatus(personId, startDate, endDate),
     },
     {
-      name: 'updateMakeupGrant', signature: 'updateMakeupGrant(id, startDate, endDate)',
+      name: 'updateMakeupStatus', signature: 'updateMakeupStatus(id, startDate, endDate)',
       description: 'Changes the dates of Makeup status set by the signed-in foreman.',
       writes: true, params: [id, ...dates],
       call: args => [args['id'], args['startDate'], args['endDate']],
-      fn: (id, startDate, endDate) => service.updateMakeupGrant(id, startDate, endDate),
+      fn: (id, startDate, endDate) => service.updateMakeupStatus(id, startDate, endDate),
     },
     {
-      name: 'revokeMakeupGrant', signature: 'revokeMakeupGrant(id)',
+      name: 'removeMakeupStatus', signature: 'removeMakeupStatus(id)',
       description: 'Removes Makeup status set by the signed-in foreman.',
-      writes: true, params: [id], call: args => [args['id']], fn: id => service.revokeMakeupGrant(id),
+      writes: true, params: [id], call: args => [args['id']], fn: id => service.removeMakeupStatus(id),
     },
   ];
 }

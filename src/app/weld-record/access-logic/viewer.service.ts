@@ -8,8 +8,8 @@ import { isExcavationNdtStageId } from '../../data/welding-step-ids';
 import type { WorkflowStage } from '../model/workflow-types';
 import { STORAGE } from '../../data/storage-keys';
 import { closesJoint } from '../routing-logic/current-routing';
-import { makeupGrants, refreshMakeupGrants } from '../../data/makeup-grants';
-import { grantStatus, makeupDate } from '../makeup-logic/makeup-rules';
+import { makeupStatuses, refreshMakeupStatuses } from '../../data/makeup-statuses';
+import { makeupState, makeupDate } from '../makeup-logic/makeup-rules';
 import type { SignoffAttribution } from '../model/history';
 import { GroupsStore } from './groups.store';
 
@@ -27,17 +27,17 @@ export class ViewerService {
   readonly people = DEMO_PEOPLE;
   readonly person = computed(() => this.people.find(person => person.id === this.currentId()) ?? DEFAULT_DEMO_PERSON);
   readonly memberships = computed(() => this.groups().filter(group => this.person().groupIds.includes(group.id)));
-  private readonly selectedGrantId = signal('');
+  private readonly selectedStatusId = signal('');
   private readonly today = signal(makeupDate());
-  readonly activeMakeupGrants = computed(() => makeupGrants().filter(grant =>
-    grant.personId === this.person().id && grantStatus(grant, this.today()) === 'Active' &&
-    this.isMakeupForeman(grant.foremanId)));
-  readonly actingGrant = computed(() => this.activeMakeupGrants().find(grant => grant.id === this.selectedGrantId()));
+  readonly activeMakeupStatuses = computed(() => makeupStatuses().filter(entry =>
+    entry.personId === this.person().id && makeupState(entry, this.today()) === 'Active' &&
+    this.isMakeupForeman(entry.foremanId)));
+  readonly actingStatus = computed(() => this.activeMakeupStatuses().find(entry => entry.id === this.selectedStatusId()));
   readonly actingLabel = computed(() => {
-    const grant = this.actingGrant();
-    return grant ? 'Foreman for ' + this.personName(grant.foremanId) : '';
+    const entry = this.actingStatus();
+    return entry ? 'Foreman for ' + this.personName(entry.foremanId) : '';
   });
-  private readonly signoffGroups = computed(() => this.actingGrant()
+  private readonly signoffGroups = computed(() => this.actingStatus()
     ? this.groups().filter(group => group.id === FOREMAN_GROUP_ID)
     : this.memberships());
 
@@ -50,7 +50,7 @@ export class ViewerService {
     this.memberships().some(group => !GROUPS_WITHOUT_LEGACY_ACTIONS.includes(group.id)));
   readonly canManageMakeup = computed(() => this.isMakeupForeman(this.person().id));
   readonly canReviewAllMakeup = computed(() => this.memberships().some(group => group.id === DEVELOPER_GROUP_ID));
-  readonly hasMakeupStatus = computed(() => makeupGrants().some(grant => grant.personId === this.person().id));
+  readonly hasMakeupStatus = computed(() => makeupStatuses().some(entry => entry.personId === this.person().id));
   readonly canViewMakeup = computed(() => this.canReviewAllMakeup() || this.canManageMakeup() || this.hasMakeupStatus());
   readonly canEditFabrication = computed(() => this.permissions().has(EDIT_FABRICATION_PERMISSION));
   readonly canReleaseEngineeringHold = computed(() =>
@@ -76,7 +76,7 @@ export class ViewerService {
 
   readonly defaultRole = computed<Role | null>(() => {
     const roles = this.roles();
-    if (this.actingGrant() && roles.includes('Foreman')) return 'Foreman';
+    if (this.actingStatus() && roles.includes('Foreman')) return 'Foreman';
     if (this.hasFullWorkflowAccess() && roles.includes('View')) return 'View';
     return roles[0] ?? null;
   });
@@ -106,13 +106,13 @@ export class ViewerService {
       const date = makeupDate();
       if (date !== this.today()) zone.run(() => this.today.set(date));
     }, 30_000));
-    window.addEventListener('storage', refreshMakeupGrants);
+    window.addEventListener('storage', refreshMakeupStatuses);
     inject(DestroyRef).onDestroy(() => {
       clearInterval(timer);
-      window.removeEventListener('storage', refreshMakeupGrants);
+      window.removeEventListener('storage', refreshMakeupStatuses);
     });
     effect(() => {
-      if (this.selectedGrantId() && !this.actingGrant()) this.selectedGrantId.set('');
+      if (this.selectedStatusId() && !this.actingStatus()) this.selectedStatusId.set('');
     });
   }
 
@@ -126,27 +126,27 @@ export class ViewerService {
     return person ? demoPersonName(person) : id;
   }
 
-  selectActingGrant(id: string): void {
+  selectActingStatus(id: string): void {
     this.today.set(makeupDate());
-    this.selectedGrantId.set(this.activeMakeupGrants().some(grant => grant.id === id) ? id : '');
+    this.selectedStatusId.set(this.activeMakeupStatuses().some(entry => entry.id === id) ? id : '');
   }
 
   signoffAttribution(): SignoffAttribution | null {
-    const selected = this.selectedGrantId();
+    const selected = this.selectedStatusId();
     this.today.set(makeupDate());
-    const acting = this.actingGrant();
+    const acting = this.actingStatus();
     if (selected && !acting) return null;
     return {
       signerId: this.person().id,
       signerName: demoPersonName(this.person()),
-      ...(acting ? { foremanId: acting.foremanId, foremanName: this.personName(acting.foremanId), makeupGrantId: acting.id } : {}),
+      ...(acting ? { foremanId: acting.foremanId, foremanName: this.personName(acting.foremanId), makeupStatusId: acting.id } : {}),
     };
   }
 
   select(id: string) {
     if (!this.people.some(person => person.id === id)) return;
     localStorage.setItem(STORAGE.viewer, id);
-    this.selectedGrantId.set('');
+    this.selectedStatusId.set('');
     this.currentId.set(id);
   }
 }

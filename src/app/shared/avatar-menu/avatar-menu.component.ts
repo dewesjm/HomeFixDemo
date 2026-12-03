@@ -34,14 +34,14 @@ import { ThemePickerComponent } from './theme-picker.component';
           }
         </select>
       </label>
-      @if (viewer.activeMakeupGrants().length) {
+      @if (viewer.activeMakeupStatuses().length) {
         <label class="block px-2 py-2">
           <span class="block mb-1 text-sm font-semibold">Acting as</span>
-          <select class="select select-sm w-full" [ngModel]="viewer.actingGrant()?.id ?? ''"
-                  (ngModelChange)="viewer.selectActingGrant($event)">
+          <select class="select select-sm w-full" [ngModel]="viewer.actingStatus()?.id ?? ''"
+                  (ngModelChange)="viewer.selectActingStatus($event)">
             <option value="">Myself</option>
-            @for (grant of viewer.activeMakeupGrants(); track grant.id) {
-              <option [value]="grant.id">Foreman for {{ viewer.personName(grant.foremanId) }} (through {{ grant.endDate }})</option>
+            @for (entry of viewer.activeMakeupStatuses(); track entry.id) {
+              <option [value]="entry.id">Foreman for {{ viewer.personName(entry.foremanId) }} (through {{ entry.endDate }})</option>
             }
           </select>
         </label>

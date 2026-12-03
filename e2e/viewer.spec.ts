@@ -180,8 +180,8 @@ test('a new Signoff Type generates a grant that can be saved and renamed', async
 test('Foreman can manage Makeup through Services and Riley can switch capacity', async ({ page }) => {
   await page.goto('/makeup');
   await expect(page.getByRole('heading', { name: 'Makeup' })).toBeVisible();
-  const rileyGrant = page.getByRole('row', { name: /10238 · Riley Chen/ });
-  await expect(rileyGrant.getByRole('cell', { name: '30511 · Morgan' })).toBeVisible();
+  const rileyStatus = page.getByRole('row', { name: /10238 · Riley Chen/ });
+  await expect(rileyStatus.getByRole('cell', { name: '30511 · Morgan' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Add makeup' })).toHaveCount(0);
   const avatar = page.getByRole('button', { name: 'User menu' });
   await avatar.click();
@@ -224,13 +224,13 @@ test('Foreman can manage Makeup through Services and Riley can switch capacity',
   await page.goto('/admin/services');
   const operations = page.getByLabel('Operation');
   await expect(operations.locator('option')).toHaveText([
-    'getMakeupGrants (Read)', 'addMakeupGrant (Write)', 'updateMakeupGrant (Write)', 'revokeMakeupGrant (Write)',
+    'getMakeupStatuses (Read)', 'addMakeupStatus (Write)', 'updateMakeupStatus (Write)', 'removeMakeupStatus (Write)',
   ]);
-  await operations.selectOption('revokeMakeupGrant');
+  await operations.selectOption('removeMakeupStatus');
   await page.getByRole('button', { name: 'Run', exact: true }).click();
-  await operations.selectOption('addMakeupGrant');
+  await operations.selectOption('addMakeupStatus');
   await page.getByRole('button', { name: 'Run', exact: true }).click();
-  await operations.selectOption('getMakeupGrants');
+  await operations.selectOption('getMakeupStatuses');
   await page.getByRole('button', { name: 'Run', exact: true }).click();
   await expect(page.locator('pre').filter({ hasText: '"foremanId": "foreman"' })).toContainText('E10238');
 

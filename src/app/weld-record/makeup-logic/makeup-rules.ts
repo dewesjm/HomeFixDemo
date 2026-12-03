@@ -1,4 +1,4 @@
-import type { MakeupGrant } from '../../data/makeup-grants';
+import type { MakeupStatus } from '../../data/makeup-statuses';
 
 /* the furthest out a makeup end date can be set, in days from today */
 export const MAKEUP_MAX_DAYS_OUT = 60;
@@ -16,16 +16,16 @@ export function validMakeupDate(value: string): boolean {
 }
 
 /* Active = today is inside the dates, Upcoming = starts later, Inactive = already ended */
-export type GrantStatus = 'Active' | 'Upcoming' | 'Inactive';
-export function grantStatus(g: MakeupGrant, today = makeupDate()): GrantStatus {
+export type MakeupState = 'Active' | 'Upcoming' | 'Inactive';
+export function makeupState(g: MakeupStatus, today = makeupDate()): MakeupState {
   if (g.endDate < today) return 'Inactive';
   return g.startDate > today ? 'Upcoming' : 'Active';
 }
 
-type MakeupDates = Pick<MakeupGrant, 'startDate' | 'endDate'>;
+type MakeupDates = Pick<MakeupStatus, 'startDate' | 'endDate'>;
 
-export function validateMakeupDates(grant: MakeupDates, existing?: MakeupDates): string | undefined {
-  const { startDate, endDate } = grant;
+export function validateMakeupDates(entry: MakeupDates, existing?: MakeupDates): string | undefined {
+  const { startDate, endDate } = entry;
   if (!validMakeupDate(startDate) || !validMakeupDate(endDate) || endDate < startDate) {
     return 'Enter a valid date range with the end on or after the start.';
   }

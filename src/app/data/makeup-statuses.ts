@@ -2,7 +2,7 @@ import { signal } from '@angular/core';
 import { makeupDate } from '../weld-record/makeup-logic/makeup-rules';
 import { STORAGE } from './storage-keys';
 
-export interface MakeupGrant {
+export interface MakeupStatus {
   id: string;
   personId: string;
   foremanId: string;
@@ -11,7 +11,7 @@ export interface MakeupGrant {
   changedBy: string;
 }
 
-export type MakeupExample = MakeupGrant & { personName: string };
+export type MakeupExample = MakeupStatus & { personName: string };
 
 function seedMakeupExamples(today: string): MakeupExample[] {
   const dateAt = (offset: number) => {
@@ -36,7 +36,7 @@ function seedMakeupExamples(today: string): MakeupExample[] {
   }));
 }
 
-/** These examples are stored separately from the grants used for acting access. */
+/** These examples are stored separately from the makeup statuses used for acting access. */
 export function loadMakeupExamples(today: string): MakeupExample[] {
   try {
     const saved = localStorage.getItem(STORAGE.makeupExamples);
@@ -52,11 +52,11 @@ export function saveMakeupExamples(rows: MakeupExample[]): void {
   localStorage.setItem(STORAGE.makeupExamples, JSON.stringify(rows));
 }
 
-function load(): MakeupGrant[] {
+function load(): MakeupStatus[] {
   try {
     const raw = localStorage.getItem(STORAGE.makeup);
     if (raw) return JSON.parse(raw);
-  } catch { /* Use the sample grant when saved data is unavailable. */ }
+  } catch { /* Use the sample makeup status when saved data is unavailable. */ }
   const today = makeupDate();
   return [{
     id: 'mk-demo', personId: 'E10238', foremanId: 'foreman',
@@ -64,16 +64,16 @@ function load(): MakeupGrant[] {
   }];
 }
 
-const grants = signal(load());
-export const makeupGrants = grants.asReadonly();
+const statuses = signal(load());
+export const makeupStatuses = statuses.asReadonly();
 
-export function refreshMakeupGrants(event: StorageEvent): void {
+export function refreshMakeupStatuses(event: StorageEvent): void {
   if (event.storageArea === localStorage && (event.key === STORAGE.makeup || event.key === null)) {
-    grants.set(load());
+    statuses.set(load());
   }
 }
 
-export function saveMakeupGrants(rows: MakeupGrant[]): void {
+export function saveMakeupStatuses(rows: MakeupStatus[]): void {
   localStorage.setItem(STORAGE.makeup, JSON.stringify(rows));
-  grants.set(rows);
+  statuses.set(rows);
 }
