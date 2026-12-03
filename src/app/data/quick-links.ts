@@ -8,15 +8,15 @@ export interface QuickLink {
 }
 
 const LS_KEY = STORAGE.quickLinks;
-const DEFAULT_QUICK_LINKS: QuickLink[] = [
-  { id: 'ql-1', label: 'Google', url: 'https://www.google.com' },
-];
-
 export function getQuickLinks(): QuickLink[] {
   try {
     const raw = localStorage.getItem(LS_KEY);
-    return raw ? JSON.parse(raw) : DEFAULT_QUICK_LINKS;
-  } catch { return DEFAULT_QUICK_LINKS; }
+    const links: QuickLink[] = raw ? JSON.parse(raw) : [];
+    // Hide the old sample shortcut if a browser saved it with its custom links.
+    return links.filter(link =>
+      !(link?.id === 'ql-1' && link.label === 'Google' && link.url === 'https://www.google.com'),
+    );
+  } catch { return []; }
 }
 
 export function setQuickLinks(links: QuickLink[]) {
