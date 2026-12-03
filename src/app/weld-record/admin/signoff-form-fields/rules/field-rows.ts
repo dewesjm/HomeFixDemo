@@ -1,6 +1,7 @@
 /* Admin > Signoff Form Fields: one table row per catalog field, with its Type, Options from and
    Format as the page and its export show them. */
 import { isNumberOrNc } from '../../../../data/signoff-form-fields';
+import { DEVIATIONS_ON } from '../../../deviation-logic/deviations-switch';
 import { catalogFieldOptionsFrom, catalogFieldTypeLabel, lookupCatalogField, SignoffFormEntry } from '../../../catalogs/field-catalog';
 
 export interface SignoffFormFieldRow {
@@ -25,7 +26,8 @@ export function fieldFormat(f: Pick<SignoffFormEntry, 'type' | 'textFormat' | 'u
   if (f.decimals !== undefined) parts.push(`${f.decimals} ${f.decimals === 1 ? 'decimal' : 'decimals'}`);
   if (f.min !== undefined) parts.push(`At least ${f.min}`);
   if (f.max !== undefined) parts.push(`At most ${f.max}`);
-  if (f.minField && f.maxField) parts.push(`Between ${labelOf(f.minField)} and ${labelOf(f.maxField)}`);
+  /* the pair the deviation check reads; with deviations off the range is a Check on Signoff Type Forms */
+  if (DEVIATIONS_ON && f.minField && f.maxField) parts.push(`Between ${labelOf(f.minField)} and ${labelOf(f.maxField)}`);
   if (f.unit) parts.push(f.unit);
   return parts.join(', ');
 }

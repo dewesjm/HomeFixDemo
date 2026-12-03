@@ -29,6 +29,9 @@ export interface FieldActivation {
   /* Degree of RT Performed: at least the joint's RT Degree for the routing's phase (Root or Final);
      unset = no minimum from the form (Attribute Code Exceptions can still set one) */
   minimum?: 'jointRtDegree';
+  /* Checks on the value typed in, in order (signoff-validation-logic/field-checks.ts): the first that
+     fails is the field's error and blocks signing */
+  checks?: FieldCheck[];
   /* the form line it's drawn on: items with the same number sit side by side, in list order. The
      list is kept sorted by it (one count for the whole form, headings included) */
   line?: number;
@@ -48,6 +51,26 @@ export const TYPE_KEY = 'type';
 export const DECISION_KEY = 'decision';
 export const COMMENTS_KEY = 'comments';
 
+
+/* ── Checks ──
+   A field's value compared with a number, another field on the form, or a joint detail. Numbers are
+   compared as numbers; NC or blank on either side skips the comparison (blank is the Required rule's). */
+export type CheckRule = 'atLeast' | 'atMost' | 'between' | 'equals' | 'notEquals';
+export type CheckOperand =
+  | { from: 'number'; value: string }
+  | { from: 'field'; key: string }
+  | { from: 'jointDetail'; key: string };
+export interface FieldCheck {
+  rule: CheckRule;
+  /* what it's compared with; for between, the low end */
+  value: CheckOperand;
+  /* between only: the high end */
+  high?: CheckOperand;
+  /* checked only while this holds; unset or empty = always */
+  when?: FieldCondition;
+  /* the error shown when it fails; unset = the standard wording */
+  message?: string;
+}
 
 /* what a step's verify-grid rows are checked against: the joint's Fabrication values (Fit-Up Insp)
    or its record (Records Review) */
@@ -69,6 +92,9 @@ const fillFromWtn = (fieldKey: string): FieldFill => ({ from: 'wtn', fieldKey, w
 const fillFromEwacc = (fieldKey: string): FieldFill => ({ from: 'ewacc', fieldKey, when: ENGINEERING_OVERRIDE_OFF });
 /* an actual is NC, and can't be typed, while its requirement is NC */
 const ifNc = (requirement: string): FieldCondition => ({ all: [{ source: 'field', key: requirement, equals: 'NC' }] });
+/* an Actual PH/IP between its requirement pair, with the wording the warning had before checks */
+const betweenFields = (low: string, high: string): FieldCheck[] =>
+  [{ rule: 'between', value: { from: 'field', key: low }, high: { from: 'field', key: high }, message: 'Out of Range' }];
 const ncFrom = (requirement: string): FieldFill => ({ from: 'thisStep', fieldKey: requirement, when: ifNc(requirement) });
 const fieldIs = (key: string, equals: string): FieldCondition => ({ all: [{ source: 'field', key, equals }] });
 const jointIs = (key: string, equals: string): FieldCondition => ({ all: [{ source: 'jointDetail', key, equals }] });
@@ -213,10 +239,10 @@ const STARTING_RULES: Record<string, Partial<FieldActivation>> = {
   phMax: { fills: [fillFromWtn('phMax')], disabledIf: ENGINEERING_OVERRIDE_OFF },
   ipMin: { fills: [fillFromWtn('ipMin')], disabledIf: ENGINEERING_OVERRIDE_OFF },
   ipMax: { fills: [fillFromWtn('ipMax')], disabledIf: ENGINEERING_OVERRIDE_OFF },
-  actualPhMin: { ...REQ, fills: [ncFrom('phMin')], disabledIf: ifNc('phMin') },
-  actualPhMax: { ...REQ, fills: [ncFrom('phMax')], disabledIf: ifNc('phMax') },
-  actualIpMin: { ...REQ, fills: [ncFrom('ipMin')], disabledIf: ifNc('ipMin') },
-  actualIpMax: { ...REQ, fills: [ncFrom('ipMax')], disabledIf: ifNc('ipMax') },
+  actualPhMin: { ...REQ, fills: [ncFrom('phMin')], disabledIf: ifNc('phMin'), checks: betweenFields('phMin', 'phMax') },
+  actualPhMax: { ...REQ, fills: [ncFrom('phMax')], disabledIf: ifNc('phMax'), checks: betweenFields('phMin', 'phMax') },
+  actualIpMin: { ...REQ, fills: [ncFrom('ipMin')], disabledIf: ifNc('ipMin'), checks: betweenFields('ipMin', 'ipMax') },
+  actualIpMax: { ...REQ, fills: [ncFrom('ipMax')], disabledIf: ifNc('ipMax'), checks: betweenFields('ipMin', 'ipMax') },
   weldPosition: { ...REQ, showIf: jointIs('nInd', '1') },
   fillerMetalType: { ...REQ, fills: [fillFromEwacc('fillerMetalType')] },
   fillerMetalSize: { ...REQ, fills: [fillFromEwacc('fillerMetalSize')] },

@@ -13,7 +13,8 @@ describe('Signoff Form Fields rows', () => {
     const row = signoffFormFieldRow(lookupCatalogField('actualPhMin')!);
     expect(row.typeLabel).toBe('Text');
     expect(row.optionsFrom).toBe('');
-    expect(row.format).toBe('Number or NC, Between PH Min and PH Max');
+    /* the PH/IP pair isn't shown while deviations are switched off: the range is a Check on Signoff Type Forms */
+    expect(row.format).toBe('Number or NC');
 
     expect(signoffFormFieldRow(lookupCatalogField('weldPosition')!).optionsFrom).toBe('Navwald > Weld Positions');
     expect(signoffFormFieldRow(lookupCatalogField('weldProcess')!).optionsFrom).toBe('Typed list');

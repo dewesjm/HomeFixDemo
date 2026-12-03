@@ -15,6 +15,9 @@ import { standardRequiredMessage } from '../signoff-forms-logic/field-rules';
 import { DrawnFieldRule, drawnFieldRule, visibleSignoffFields } from '../signoff-forms-logic/shown-fields';
 import { buildConditionContext } from '../signoff-forms-logic/condition-context';
 import { formatError } from './field-format';
+import { stageCheckError } from './field-checks';
+import { ConditionContext } from '../conditions-logic/form-conditions';
+import { QUAL_CHECK_FAILED, qualCheckLocked } from '../qualifications-logic/qual-check-lock';
 
 export interface SignContext {
   job: Job | undefined;
@@ -83,15 +86,17 @@ export function signProblems(stage: WorkflowStage, ctx: SignContext): SignProble
   /* Fabrication: its fields are red on the Fabrication panel all the time; a step that checks it
      stops on any of them, with a line beside Signoff */
   if (checksFabrication(stage.id) && Object.keys(ctx.fabErrors).length) out.push({ message: FABRICATION_PROBLEM });
+  if (qualCheckLocked(stage, ctx.job, ctx.stages ?? [], ctx.fab)) out.push({ message: QUAL_CHECK_FAILED });
   const unverified = unverifiedRows(stage, ctx);
 
-  /* the shown fields, required as their rules say now (a definition's field need not be in the template).
-     Actual PH/IP out of range isn't an error: it's a deviation (fieldWarning, detectDeviations) */
+  /* the shown fields, required as their rules say now (a definition's field need not be in the template),
+     then their Format and their Checks (field-checks.ts) */
+  const condCtx = buildConditionContext(stage, ctx.job, ctx.stages ?? [], ctx.fab);
   for (const f of ctx.visibleFields) {
     const val = stage.inputs?.[f.key];
     if (f.required && (f.type === 'checkbox' ? val !== 'yes' : val === undefined || val === null || val === '')) onField(f.key, requiredError(f));
-    const format = f.disabled ? '' : formatError(f, val);
-    if (format) onField(f.key, format);
+    const problem = f.disabled ? '' : formatError(f, val) || stageCheckError(stage, f, val, condCtx);
+    if (problem) onField(f.key, problem);
   }
   const visibleKeys = new Set(ctx.visibleFields.map(f => f.key));
   for (const pair of ACTUAL_MIN_MAX) {
@@ -125,8 +130,9 @@ export function signProblems(stage: WorkflowStage, ctx: SignContext): SignProble
   if (rt) onField('degreeRt', rt);
   for (const f of missingSignoffFields(stage, ctx)) onField(f.key, requiredError(f));
   for (const f of visibleSignoffFields(stage, ctx.job, ctx.fab)) {
-    const format = f.disabled ? '' : formatError(f, stage.signoffInputs[f.key]);
-    if (format) onField(f.key, format);
+    const val = stage.signoffInputs[f.key];
+    const problem = f.disabled ? '' : formatError(f, val) || stageCheckError(stage, f, val, condCtx);
+    if (problem) onField(f.key, problem);
   }
   return out;
 }
@@ -154,16 +160,16 @@ export function errorsAfterSelect(errors: Record<string, string>, stage: Workflo
   return next;
 }
 
-/* `errors` after one field loses focus: its required / Format check is redone, and an
-   Actual Min above Max is flagged on the Max field (rechecked when either one changes). `stage` is
-   the live stage, not a possibly stale copy from the click handler. */
-export function errorsAfterBlur(errors: Record<string, string>, stage: WorkflowStage | undefined, stageId: string, field: FormField): Record<string, string> {
+/* `errors` after one field loses focus: its required / Format / Checks are redone (Checks when
+   `condCtx` is given), and an Actual Min above Max is flagged on the Max field (rechecked when either
+   one changes). `stage` is the live stage, not a possibly stale copy from the click handler. */
+export function errorsAfterBlur(errors: Record<string, string>, stage: WorkflowStage | undefined, stageId: string, field: FormField, condCtx?: ConditionContext): Record<string, string> {
   const key = `${stageId}:${field.key}`;
   const val = stage?.inputs?.[field.key];
   const next = { ...errors };
   delete next[key];
   if (field.required && (val === undefined || val === null || val === '')) next[key] = requiredError(field);
-  const format = formatError(field, val);
+  const format = formatError(field, val) || (stage && condCtx ? stageCheckError(stage, field, val, condCtx) : '');
   if (format) next[key] = format;
   const pair = ACTUAL_MIN_MAX.find(p => p.min === field.key || p.max === field.key);
   if (pair) {

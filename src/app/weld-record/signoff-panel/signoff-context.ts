@@ -29,6 +29,8 @@ export interface SignoffContext {
   engineeringEntryOnly: (stage: WorkflowStage) => boolean;
   editable: (stage: WorkflowStage) => boolean;
   inputsEditable: (stage: WorkflowStage, idx: number) => boolean;
+  /* a failed Qualification Check locks the form (qual-check-lock.ts); the Type stays pickable */
+  qualLocked: (stage: WorkflowStage) => boolean;
   visibleFields: (stage: WorkflowStage) => FormField[];
   visibleSignoffFields: (stage: WorkflowStage) => FormField[];
   fieldError: (stageId: string, fieldKey: string) => string | undefined;

@@ -3,19 +3,31 @@
    (AGENTS.md: seeded data is configuration), so an admin knows what a change or Inactive would affect.
    Keep it in step with the code: a rule that starts or stops reading a field updates its line here. */
 
-const PH_IP_REQUIREMENT = 'Its Actual is checked against it as a number (out of range = a deviation); NC makes its Actual NC and locked.';
-const PH_IP_ACTUAL = 'Checked against its PH/IP requirement (out of range = a deviation); Actual Min above Actual Max stops the sign-off.';
+import { DEVIATIONS_ON } from '../deviation-logic/deviations-switch';
+
+/* the texts that mention deviations have a second wording while they're switched off (DEVIATIONS_ON) */
+const PH_IP_REQUIREMENT = DEVIATIONS_ON
+  ? 'Its Actual is checked against it as a number (out of range = a deviation); NC makes its Actual NC and locked.'
+  : 'NC makes its Actual NC and locked.';
+const PH_IP_ACTUAL = DEVIATIONS_ON
+  ? 'Checked against its PH/IP requirement (out of range = a deviation); Actual Min above Actual Max stops the sign-off.'
+  : 'Actual Min above Actual Max stops the sign-off.';
+const OFF_LIST_FILLER = DEVIATIONS_ON
+  ? 'A value the WTN doesn\'t allow is a deviation; '
+  : 'A value the WTN doesn\'t allow is recorded with the Foreman Override that opened the list; ';
 
 const FIELD_USES: Record<string, string> = {
-  weldProcedure: 'The WTN and Filler Metal Type/Size lists follow the GWP picked here; the WTN fill, filler checks and deviations read it.',
-  wtn: 'Filler Metal Type/Size lists, the Weld Process and PH/IP fills and the filler deviation check read the WTN.',
+  weldProcedure: `The WTN and Filler Metal Type/Size lists follow the GWP picked here; the WTN fill, filler checks${DEVIATIONS_ON ? ' and deviations' : ''} read it.`,
+  wtn: `Filler Metal Type/Size lists, the Weld Process and PH/IP fills and the filler ${DEVIATIONS_ON ? 'deviation ' : ''}check read the WTN.`,
   weldProcess: 'Filled from the WTN by its stored value.',
   phMin: PH_IP_REQUIREMENT, phMax: PH_IP_REQUIREMENT, ipMin: PH_IP_REQUIREMENT, ipMax: PH_IP_REQUIREMENT,
   actualPhMin: PH_IP_ACTUAL, actualPhMax: PH_IP_ACTUAL, actualIpMin: PH_IP_ACTUAL, actualIpMax: PH_IP_ACTUAL,
-  fillerMetalType: 'A value the WTN doesn\'t allow is a deviation; Root copies Fit\'s Consumable Insert into it when Only Consumable Insert is checked.',
-  fillerMetalSize: 'A value the WTN doesn\'t allow is a deviation; Root copies Fit\'s Consumable Insert into it when Only Consumable Insert is checked.',
+  fillerMetalType: OFF_LIST_FILLER + 'Root copies Fit\'s Consumable Insert into it when Only Consumable Insert is checked.',
+  fillerMetalSize: OFF_LIST_FILLER + 'Root copies Fit\'s Consumable Insert into it when Only Consumable Insert is checked.',
   consumableInsertOnly: 'Checked, Root\'s Filler Metal Type/Size/MIC come from Fit\'s Consumable Insert.',
-  qualificationCheck: 'Shows the qualification check, worked out by code; a failed check is a deviation.',
+  qualificationCheck: DEVIATIONS_ON
+    ? 'Shows the qualification check, worked out by code; a failed check is a deviation.'
+    : 'Shows the qualification check, worked out by code; a failed check locks the form and blocks signing.',
   performed5x: 'Yes signs Root NDT 5X/VT as 5X SAT together with Root.',
   idAccessible: 'The inner-surface (ID accessible) attribute rules read the answer.',
   degreeRt: 'Checked against the joint\'s required RT degree.',

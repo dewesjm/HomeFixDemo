@@ -6,7 +6,8 @@ describe('insertion condition sources', () => {
   it('identifies default rejects, accepted insertions and their editable source', () => {
     expect(insertionTriggers('pipe', [source], 'repair')).toEqual([{ sourceId: 'inspection', mode: 'reject', label: 'Inspection: UNSAT' }]);
     expect(insertionTriggers('pipe', [source], 'extra')[0]).toEqual(jasmine.objectContaining({ sourceId: 'inspection', mode: 'then' }));
-    expect(insertionTriggers('pipe', [source], 'engineering-hold').at(-1)).toEqual({ label: 'Accepted deviation at signoff (automatic)' });
+    /* deviations are switched off (DEVIATIONS_ON), so nothing adds an Engineering Hold at signoff */
+    expect(insertionTriggers('pipe', [source], 'engineering-hold').some(t => t.label === 'Accepted deviation at signoff (automatic)')).toBeFalse();
   });
   it('omits unreachable rules and a default shadowed by an unconditional reject', () => {
     const rules = [{ when: [], to: 'engineering-hold' }, { when: [], to: 'repair' }];

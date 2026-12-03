@@ -9,6 +9,7 @@ import { isEngineeringHoldId } from '../../data/welding-step-ids';
 import { ViewerService } from '../access-logic/viewer.service';
 import { fabricationErrors } from '../fabrication-logic/fabrication-form';
 import { detectDeviations } from '../deviation-logic/deviations';
+import { DEVIATIONS_ON } from '../deviation-logic/deviations-switch';
 import { conditionRequirements, heldQuals } from '../qualifications-logic/qual-conditions';
 import { activeStage, activeStageId, closesJoint, currentRoutingLabel } from '../routing-logic/current-routing';
 import { DeviationService } from '../services/deviation.service';
@@ -52,7 +53,7 @@ export class JointSignoffService {
       job, fab, fabErrors: fabricationErrors(job, fab), visibleFields, stages: wf.stages, referenceCount: wf.references.length,
     });
     if (problems.length) return blocked(problems.map(p => p.message).join('\n'));
-    const deviations = detectDeviations(stage, new Set(visibleFields.map(f => f.key)), heldQuals(), {
+    const deviations = !DEVIATIONS_ON ? [] : detectDeviations(stage, new Set(visibleFields.map(f => f.key)), heldQuals(), {
       type1: job.materialType1, type2: job.materialType2,
     }, conditionRequirements(job, stage, fab, wf.stages));
     if (deviations.length || stage.engineeringEntry) {

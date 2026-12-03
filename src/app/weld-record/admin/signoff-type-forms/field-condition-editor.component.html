@@ -13,6 +13,7 @@
     <div class="text-xs font-semibold mb-1">
       {{ kind() === 'show' ? 'Show when (no clauses = always shown)'
          : kind() === 'required' ? 'Required when (no clauses = always required)'
+         : kind() === 'check' ? 'Check when (no clauses = always checked)'
          : 'Disabled when (no clauses = never disabled)' }}
     </div>
   }

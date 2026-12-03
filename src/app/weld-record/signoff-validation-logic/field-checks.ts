@@ -1,0 +1,109 @@
+/* A field's Checks from Admin > Signoff Type Forms (FieldActivation.checks): its value compared with a
+   number, another field on the form, or a joint detail. The first check that fails is the field's
+   error and blocks signing. Numbers compare as numbers; equals / not equals compare text when either
+   side isn't a number. NC or blank on either side skips the comparison (blank is the Required rule's,
+   and a value that isn't a number is the Format's). */
+import { CheckOperand, CheckRule, FieldCheck } from '../../data/signoff-type-forms';
+import { ConditionContext, evaluateCondition, hasClauses } from '../conditions-logic/form-conditions';
+import { fieldChoiceLabel, jointOrFabricationField } from '../catalogs/field-choices';
+import { lookupCatalogField } from '../catalogs/field-catalog';
+import { conditionText } from '../signoff-forms-logic/field-rules';
+import { fieldActivation } from '../signoff-forms-logic/signoff-type-form-rules';
+import { WorkflowStage } from '../model/workflow-types';
+
+export const CHECK_RULES: { value: CheckRule; label: string }[] = [
+  { value: 'atLeast', label: 'At least' },
+  { value: 'atMost', label: 'At most' },
+  { value: 'between', label: 'Between' },
+  { value: 'equals', label: 'Equals' },
+  { value: 'notEquals', label: 'Does not equal' },
+];
+
+/* an operand's value right now ('' = nothing to compare with) */
+function operandValue(o: CheckOperand | undefined, ctx: ConditionContext): string {
+  if (!o) return '';
+  const raw = o.from === 'number' ? o.value : o.from === 'field' ? ctx.inputs[o.key] ?? '' : ctx.jointDetail(o.key);
+  const v = String(raw ?? '').trim();
+  return v.toUpperCase() === 'NC' ? '' : v;
+}
+
+const asNumber = (v: string): number => (v === '' ? NaN : Number(v));
+
+/* the standard wording, with the values compared against */
+function standardMessage(rule: CheckRule, label: string, low: string, high: string): string {
+  if (rule === 'between') {
+    if (low && high) return `${label} must be between ${low} and ${high}`;
+    return low ? `${label} must be at least ${low}` : `${label} must be at most ${high}`;
+  }
+  if (rule === 'atLeast') return `${label} must be at least ${low}`;
+  if (rule === 'atMost') return `${label} must be at most ${low}`;
+  if (rule === 'equals') return `${label} must be ${low}`;
+  return `${label} must not be ${low}`;
+}
+
+/* true when the check fails; false when it passes or there is nothing to compare */
+function fails(rule: CheckRule, value: string, low: string, high: string): boolean {
+  if (rule === 'equals' || rule === 'notEquals') {
+    if (!low) return false;
+    const n = asNumber(value), m = asNumber(low);
+    const same = Number.isFinite(n) && Number.isFinite(m) ? n === m : value === low;
+    return rule === 'equals' ? !same : same;
+  }
+  const n = asNumber(value);
+  if (!Number.isFinite(n)) return false;
+  const lo = asNumber(low), hi = asNumber(high);
+  if (rule === 'atLeast') return Number.isFinite(lo) && n < lo;
+  if (rule === 'atMost') return Number.isFinite(lo) && n > lo;
+  return (Number.isFinite(lo) && n < lo) || (Number.isFinite(hi) && n > hi);
+}
+
+/* the error from the first failing check ('' = none) */
+export function checkError(checks: FieldCheck[] | undefined, label: string, raw: string | undefined, ctx: ConditionContext): string {
+  const value = String(raw ?? '').trim();
+  if (!value || value.toUpperCase() === 'NC') return '';
+  for (const c of checks ?? []) {
+    if (hasClauses(c.when) && !evaluateCondition(c.when, ctx)) continue;
+    const low = operandValue(c.value, ctx);
+    const high = c.rule === 'between' ? operandValue(c.high, ctx) : '';
+    if (fails(c.rule, value, low, high)) return c.message?.trim() || standardMessage(c.rule, label, low, high);
+  }
+  return '';
+}
+
+/* the error for one field of a step ('' = none) */
+export function stageCheckError(stage: WorkflowStage, field: { key: string; label: string }, raw: string | undefined, ctx: ConditionContext): string {
+  return checkError(fieldActivation(stage, field.key).checks, field.label, raw, ctx);
+}
+
+/* ── Text for Admin > Signoff Type Forms ── */
+
+/* e.g. "12", "PH Min", "Joint Details: Thickness" */
+export function operandText(o: CheckOperand | undefined): string {
+  if (!o) return '?';
+  if (o.from === 'number') return o.value || '?';
+  if (o.from === 'field') return lookupCatalogField(o.key)?.label ?? o.key;
+  const f = jointOrFabricationField(o.key);
+  return f ? fieldChoiceLabel(f) : `Joint Details: ${o.key}`;
+}
+
+/* e.g. "Between PH Min and PH Max" */
+export function checkRuleText(c: FieldCheck): string {
+  const rule = CHECK_RULES.find(r => r.value === c.rule)?.label ?? c.rule;
+  return c.rule === 'between' ? `${rule} ${operandText(c.value)} and ${operandText(c.high)}` : `${rule} ${operandText(c.value)}`;
+}
+
+/* e.g. "Check: between PH Min and PH Max (\"Out of Range\")" */
+export function checkBehaviorText(c: FieldCheck): string {
+  const text = checkRuleText(c);
+  return `Check: ${text.charAt(0).toLowerCase()}${text.slice(1)}${c.message?.trim() ? ` ("${c.message.trim()}")` : ''}`;
+}
+
+/* the standard wording with the operands named, for the empty Error message box */
+export function standardCheckMessage(c: FieldCheck, label: string): string {
+  return standardMessage(c.rule, label, operandText(c.value), c.rule === 'between' ? operandText(c.high) : '');
+}
+
+/* the check's When as text, or '' for always */
+export function checkWhenText(c: FieldCheck): string {
+  return hasClauses(c.when) ? conditionText(c.when) : '';
+}

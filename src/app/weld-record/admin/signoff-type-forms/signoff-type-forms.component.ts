@@ -2,8 +2,8 @@
    Excavation NDT's own (one shared by every round). A row expands to one line per field, its rules
    stacked as Conditions | Behaviors; editing picks any field from the catalog and sets when it shows,
    when it's prepopulated (from a routing step, this step, the WTN or EWACC; several rules are tried in
-   order, the first that holds wins), when it's disabled, and when it's
-   required (Never / Always / When). The dialog's Layout list sets each field's and heading's line
+   order, the first that holds wins), when it's disabled, when it's
+   required (Never / Always / When), and its Checks (field-checks-box, check-edits.ts). The dialog's Layout list sets each field's and heading's line
    number (which also places Inspection Results) and the fields' widths, and a definition with
    verify-grid rows says what they're checked against. Conditions are AND/OR groups
    (field-condition-editor, condition-group-editor; their edits are written back by
@@ -59,6 +59,11 @@ import { WorkGroup, conditionToWork } from './rules/condition-work';
 import { StepFieldChoice } from './condition-group-editor.component';
 import { CondKind, EWACC, OpenCondition, THIS_STEP, WTN, applyOpenCondition, copyActivation, fillChoices, fillSourceId, moveFillUp } from './rules/definition-edits';
 import { FieldConditionEditorComponent } from './field-condition-editor.component';
+import { FieldChecksBoxComponent } from './field-checks-box.component';
+import { operandChoices, withChecks, withoutIncompleteChecks } from './rules/check-edits';
+import type { FieldCheck } from '../../../data/signoff-type-forms';
+import type { Choice } from './choice-select.component';
+import { JOINT_AND_FABRICATION_FIELDS, fieldChoiceLabel } from '../../catalogs/field-choices';
 import { DefinitionLayoutListComponent } from './definition-layout-list.component';
 import { withNewField } from '../../signoff-forms-logic/definition-layout';
 import { SETTINGS_JOINT_TYPE } from '../joint-type-settings/joint-type-settings';
@@ -91,7 +96,7 @@ let seq = 0;
   imports: [
     JointTypeSelectComponent,
     CommonModule, FormsModule, TableToolbarComponent, SortHeaderComponent,
-    FieldConditionEditorComponent, DefinitionLayoutListComponent,
+    FieldConditionEditorComponent, FieldChecksBoxComponent, DefinitionLayoutListComponent,
     LucidePencil, LucideCheck, LucideTrash2, LucideChevronDown, LucideChevronRight,
   ],
   templateUrl: './signoff-type-forms.component.html',
@@ -222,8 +227,8 @@ export class AdminSignoffTypeFormsComponent {
       return;
     }
 
-    /* commit any open condition editor first */
-    const fieldActivations = applyOpenCondition(e.fieldActivations, e);
+    /* commit any open condition editor first; checks with nothing to compare with are dropped */
+    const fieldActivations = withoutIncompleteChecks(applyOpenCondition(e.fieldActivations, e));
 
     const updated = this.toRow(e.typeId, fieldActivations, this.hasVerifyRows(e) ? e.verifyAgainst ?? 'record' : undefined);
 
@@ -445,10 +450,11 @@ export class AdminSignoffTypeFormsComponent {
     });
   }
 
-  /* `index`: which Prepopulated from rule */
+  /* `index`: which Prepopulated from rule or Check */
   isCondOpen(key: string, kind: CondKind = 'show', index = 0): boolean {
     const e = this.editing();
-    return !!e && e.condKey === key && e.condKind === kind && (kind !== 'fill' || e.fillIndex === index);
+    return !!e && e.condKey === key && e.condKind === kind
+      && (kind === 'fill' ? e.fillIndex === index : kind === 'check' ? e.checkIndex === index : true);
   }
 
   isAnyCondOpen(key: string): boolean {
@@ -467,9 +473,60 @@ export class AdminSignoffTypeFormsComponent {
       const fill = kind === 'fill' ? effectiveFills(act)[index] : undefined;
       const current = kind === 'show' ? act.showIf
         : kind === 'disabled' ? act.disabledIf
-        : kind === 'required' ? act.requiredIf : fill?.when;
-      return { ...e, fieldActivations, condKey: key, condKind: kind, condGroup: conditionToWork(current), fillIndex: index, fillStepId: fillSourceId(fill), fillFieldKey: fill?.fieldKey ?? '' };
+        : kind === 'required' ? act.requiredIf
+        : kind === 'check' ? act.checks?.[index]?.when : fill?.when;
+      return { ...e, fieldActivations, condKey: key, condKind: kind, condGroup: conditionToWork(current),
+        fillIndex: kind === 'fill' ? index : 0, checkIndex: kind === 'check' ? index : undefined,
+        fillStepId: fillSourceId(fill), fillFieldKey: fill?.fieldKey ?? '' };
     });
+  }
+
+  /* ── Checks ── */
+
+  /* the field's checks with an open When editor's working copy applied, so an edit keeps it */
+  checksOf(key: string): FieldCheck[] {
+    const e = this.editing();
+    if (!e) return [];
+    const acts = e.condKey === key && e.condKind === 'check' ? applyOpenCondition(e.fieldActivations, e) : e.fieldActivations;
+    return acts.find(a => a.key === key)?.checks ?? [];
+  }
+
+  /* a check added or removed closes its When editor (the list already holds what it had) */
+  setChecks(key: string, checks: FieldCheck[]) {
+    this.editing.update(e => {
+      if (!e) return e;
+      const openHere = e.condKey === key && e.condKind === 'check';
+      const close = openHere && checks.length !== this.checksOf(key).length;
+      const fieldActivations = e.fieldActivations.map(a => a.key === key ? withChecks(a, checks) : a);
+      return { ...e, fieldActivations, ...(close ? { condKey: null } : {}) };
+    });
+  }
+
+  /* which check's When is open on this field, or null */
+  openCheckIndex(key: string): number | null {
+    const e = this.editing();
+    return e?.condKey === key && e.condKind === 'check' ? e.checkIndex ?? null : null;
+  }
+
+  /* Compared to: a number, the definition's other typed-in fields, then Joint Details and Fabrication */
+  checkChoices(key: string): Choice[] {
+    const e = this.editing();
+    if (!e) return [];
+    const form = definitionFields(e.fieldActivations)
+      .filter(a => a.key !== key && !drawnByOwnForm({ jointType: this.jointType, typeId: e.typeId }, a.key))
+      .flatMap(a => { const cat = lookupCatalogField(a.key); return cat ? [{ key: a.key, label: cat.label }] : []; });
+    const joint = JOINT_AND_FABRICATION_FIELDS.map(f => ({ key: f.key, label: fieldChoiceLabel(f) }));
+    return operandChoices(form, joint, this.checksOf(key).flatMap(c => [c.value, c.high]));
+  }
+
+  /* Checks are for fields a value is typed into: Text and Number */
+  canCheck(key: string): boolean {
+    const type = lookupCatalogField(key)?.type;
+    return (type === 'text' || type === 'number') && !isAlwaysReadOnly(key);
+  }
+
+  fieldLabel(key: string): string {
+    return lookupCatalogField(key)?.label ?? key;
   }
 
   setCondGroup(group: WorkGroup) {

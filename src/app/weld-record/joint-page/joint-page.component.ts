@@ -27,6 +27,7 @@ import { JointRoutingWritesService } from '../joint-service/joint-routing-writes
 import { SignoffService } from '../services/signoff.service';
 import { ReferenceService } from '../services/reference.service';
 import { JointRecordEditsService } from '../joint-service/joint-record-edits.service';
+import { qualCheckLocked } from '../qualifications-logic/qual-check-lock';
 import { DeviationService } from '../services/deviation.service';
 import { WeldAssignmentService } from '../services/weld-assignment.service';
 import { WorkflowStore } from '../services/workflow-store.service';
@@ -199,9 +200,14 @@ export class JointPageComponent implements OnDestroy {
     return this.canSign(stage) && stage.required && !stage.signed && stage.id === this.activeStage() && !this.soldSigned() && !this.heldAt(stage);
   }
   /* inputs editable on active or unlocked optional stage; someone who can't sign it but may enter
-     engineering values gets only those (definition-field.component) */
+     engineering values gets only those (definition-field.component). A failed Qualification Check
+     locks them (the Type stays pickable, canChooseType). */
   inputsEditable(stage: WorkflowStage, i: number): boolean {
-    return (this.canSign(stage) || this.canEnterEngineering(stage)) && this.canSelectType(stage, i);
+    return (this.canSign(stage) || this.canEnterEngineering(stage)) && this.canSelectType(stage, i) && !this.qualLocked(stage);
+  }
+
+  qualLocked(stage: WorkflowStage): boolean {
+    return !!this.wf && qualCheckLocked(stage, this.job, this.wf().stages, this.fab());
   }
 
   /* an unsigned welding routing the external system sent nothing for, and a viewer who may type its
@@ -279,6 +285,7 @@ export class JointPageComponent implements OnDestroy {
       engineeringEntryOnly: (s) => !this.canSign(s) && this.canEnterEngineering(s),
       editable: (s) => this.editable(s),
       inputsEditable: (s, i) => this.inputsEditable(s, i),
+      qualLocked: (s) => this.qualLocked(s),
       visibleFields: (s) => this.visibleFields(s),
       visibleSignoffFields: (s) => this.visibleSignoffFields(s),
       fieldError: (sid, fk) => errors.fieldError(sid, fk),

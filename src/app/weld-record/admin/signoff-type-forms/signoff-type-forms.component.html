@@ -185,8 +185,8 @@
 </ng-template>
 
 <!-- A checked field's rules, each in its own bordered box: when it shows, when it's prepopulated,
-     when it's disabled, and when it's required (Never / Always / When, with its error message;
-     each rule opens the condition editor). Defer Tack and Release to welding and Affected Item
+     when it's disabled, when it's required (Never / Always / When, with its error message), and its
+     Checks (each rule and each check's When opens the condition editor). Defer Tack and Release to welding and Affected Item
      have fixed rules (hasFixedRules). -->
 <ng-template #fieldRules let-key="key">
   <div class="flex flex-col items-stretch gap-1 text-right max-w-[65%]">
@@ -234,6 +234,11 @@
           </label>
         }
       </div>
+      @if (canCheck(key)) {
+      <app-field-checks-box [checks]="checksOf(key)" [choices]="checkChoices(key)" [fieldLabel]="fieldLabel(key)"
+                            [openIndex]="openCheckIndex(key)" (checksChange)="setChecks(key, $event)"
+                            (toggleWhen)="toggleCondEditor(key, 'check', $event)" />
+      }
       @if (key === 'degreeRt') {
         <label class="flex items-center gap-1 text-xs px-2 py-1 border border-base-300 rounded-box">
           At least

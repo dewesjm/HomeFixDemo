@@ -1,7 +1,7 @@
 /* A field's rules on a step as Condition | Behaviors lines, for the expanded step rows on
    Admin > Signoff Type Forms. Rules with the same condition share a line; a field with no
    conditions reads "Always | Show"; a Required with its own error message quotes it; several
-   Prepopulated from rules say their order. Never-required, never-disabled and not-prepopulated add no line. */
+   Prepopulated from rules say their order; each Check is a line of its own. Never-required, never-disabled and not-prepopulated add no line. */
 import { FieldActivation } from '../../data/signoff-type-forms';
 import { lookupCatalogField } from '../catalogs/field-catalog';
 import { FieldCondition, hasClauses } from '../conditions-logic/form-conditions';
@@ -9,6 +9,7 @@ import {
   builtInShowCondition, conditionText, effectiveShowIf, effectiveFills, effectiveDisabledIf, effectiveRequired,
   effectiveRequiredIf, hasFixedRules, isAlwaysReadOnly, fillSourceText, fillOrdinal,
 } from './field-rules';
+import { checkBehaviorText, checkWhenText } from '../signoff-validation-logic/field-checks';
 
 export interface FieldRuleLine {
   condition: string;
@@ -46,6 +47,10 @@ export function fieldRuleLines(act: FieldActivation, stepLabel: (stepId: string)
     }
     if (effectiveRequired(act)) {
       rules.push([whenText(effectiveRequiredIf(act)), act.requiredMessage ? `Required: "${act.requiredMessage}"` : 'Required']);
+    }
+    for (const c of act.checks ?? []) {
+      const when = checkWhenText(c);
+      rules.push([when ? capitalize(when) : ALWAYS, checkBehaviorText(c)]);
     }
   }
 

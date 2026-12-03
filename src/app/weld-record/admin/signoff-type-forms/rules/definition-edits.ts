@@ -1,6 +1,6 @@
 /* Admin > Signoff Type Forms's edits to a definition's field list that aren't layout: the
    condition editor's working copy written back to the field it's open on (Show when, Disabled when,
-   Required when, one of its Prepopulated from rules), the fill source picker's values, and moving a
+   Required when, one of its Prepopulated from rules, one of its Checks' When), the fill source picker's values, and moving a
    Prepopulated from rule up the order. */
 import { FieldActivation } from '../../../../data/signoff-type-forms';
 import { conditionToStore, effectiveFills, fillsToStore } from '../../../signoff-forms-logic/field-rules';
@@ -10,10 +10,11 @@ import { WorkGroup, workToCondition } from './condition-work';
 import type { Choice } from '../choice-select.component';
 
 /* which of a field's conditions the editor is changing */
-export type CondKind = 'show' | 'disabled' | 'fill' | 'required';
+export type CondKind = 'show' | 'disabled' | 'fill' | 'required' | 'check';
 
-/* the condition editor open on one field: its working copy, and for Prepopulated from which rule
-   (its place in the order; one past the last = a new rule) and its source */
+/* the condition editor open on one field: its working copy, for Prepopulated from which rule
+   (its place in the order; one past the last = a new rule) and its source, and for a Check's When
+   which check (checkIndex) */
 export interface OpenCondition {
   condKey: string | null;
   condKind: CondKind;
@@ -21,6 +22,7 @@ export interface OpenCondition {
   fillIndex: number;
   fillStepId: string;     /* a step id, THIS_STEP, WTN or EWACC; '' = no source, the rule is removed */
   fillFieldKey: string;
+  checkIndex?: number;
 }
 
 /* the fill source picker's entries for this same step, the WTN and EWACC, beside the other steps' ids */
@@ -31,7 +33,8 @@ export const EWACC = '@ewacc';
 const copyCondition = (c?: FieldCondition): FieldCondition | undefined => c ? structuredClone(c) : undefined;
 const copyFill = (f: FieldFill): FieldFill => ({ ...f, when: copyCondition(f.when)! });
 export const copyActivation = (f: FieldActivation): FieldActivation =>
-  ({ ...f, showIf: copyCondition(f.showIf), disabledIf: copyCondition(f.disabledIf), requiredIf: copyCondition(f.requiredIf), fills: f.fills?.map(copyFill) });
+  ({ ...f, showIf: copyCondition(f.showIf), disabledIf: copyCondition(f.disabledIf), requiredIf: copyCondition(f.requiredIf), fills: f.fills?.map(copyFill),
+    ...(f.checks ? { checks: structuredClone(f.checks) } : {}) });
 
 /* a fill's source as the picker's value, and back */
 export const fillSourceId = (f: FieldFill | undefined) => !f ? '' : f.from === 'wtn' ? WTN : f.from === 'ewacc' ? EWACC : f.from === 'thisStep' ? THIS_STEP : f.stepId;
@@ -80,6 +83,17 @@ export function applyOpenCondition(acts: FieldActivation[], o: OpenCondition): F
   const key = o.condKey;
   if (!key) return acts;
   const cond = workToCondition(o.condGroup);
+  if (o.condKind === 'check') {
+    const when = conditionToStore(cond);
+    return acts.map(a => a.key !== key || !a.checks ? a : {
+      ...a,
+      checks: a.checks.map((c, i) => {
+        if (i !== o.checkIndex) return c;
+        const { when: _old, ...rest } = c;
+        return when ? { ...rest, when } : rest;
+      }),
+    });
+  }
   if (o.condKind === 'fill') {
     const fill = o.fillStepId && o.fillFieldKey ? fillFromSource(o.fillStepId, o.fillFieldKey, cond) : undefined;
     return acts.map(a => {

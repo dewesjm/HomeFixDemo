@@ -137,7 +137,8 @@ export class DefinitionFormComponent {
   }
 
   referencesDisabled(): boolean {
-    return this.rule('references').disabled || (!this.ctx().canUseWorkflowActions() && !this.ctx().editable(this.stage()));
+    return this.rule('references').disabled || this.ctx().qualLocked(this.stage())
+      || (!this.ctx().canUseWorkflowActions() && !this.ctx().editable(this.stage()));
   }
 
   /* the widths the definition gives its fields */

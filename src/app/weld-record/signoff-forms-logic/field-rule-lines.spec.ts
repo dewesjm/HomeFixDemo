@@ -23,7 +23,7 @@ describe('field rule lines', () => {
       { condition: 'Always', behaviors: ['Required'] },
     ]);
     expect(fieldRuleLines(onForm('root', 'actualPhMin'), label)).toEqual([
-      { condition: 'Always', behaviors: ['Show', 'Required'] },
+      { condition: 'Always', behaviors: ['Show', 'Required', 'Check: between PH Min and PH Max ("Out of Range")'] },
       { condition: 'PH Min is NC', behaviors: ['Prepopulated from this signoff\'s PH Min', 'Disabled'] },
     ]);
   });

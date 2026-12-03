@@ -18,7 +18,7 @@ import { SignoffContext } from './signoff-context';
     <div class="result-radios">
       @for (o of ctx().resultOptions; track o.value) {
         <label>
-          <input type="radio" class="radio radio-sm" [class.radio-error]="!!ctx().fieldError(st.id, '__decision')" [name]="'result-' + st.id" [disabled]="!ctx().editable(st) || r.disabled"
+          <input type="radio" class="radio radio-sm" [class.radio-error]="!!ctx().fieldError(st.id, '__decision')" [name]="'result-' + st.id" [disabled]="!ctx().editable(st) || ctx().qualLocked(st) || r.disabled"
                  [checked]="st.result === o.value" (change)="ctx().setStageResult(st, o.value)" />
           <span>{{ o.label }}</span>
         </label>

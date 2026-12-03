@@ -44,7 +44,7 @@ export class DefinitionFieldComponent {
   /* disabled by its rules, or an engineering override value saved on an earlier visit */
   disabled(): boolean {
     const st = this.stage(), f = this.field();
-    if (this.signoff()) return !this.ctx().editable(st) || !!f.disabled;
+    if (this.signoff()) return !this.ctx().editable(st) || this.ctx().qualLocked(st) || !!f.disabled;
     return !this.ctx().inputsEditable(st, this.ctx().selectedRouting()) || !!f.disabled
       || isFieldLocked(st, f) || this.ctx().engineeringLocked(st, f.key)
       || (this.ctx().engineeringEntryOnly(st) && !ENGINEERING_ENTRY_KEYS.has(f.key));
