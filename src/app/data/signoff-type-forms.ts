@@ -77,7 +77,7 @@ export interface FieldCheck {
 export type VerifyAgainst = 'fabrication' | 'record';
 
 export interface TypeDefinition {
-  /* the Type's value (Signoff Types),  */
+  /* the Type's value (Signoff Types) */
   typeId: string;
   fields: FieldActivation[];
   /* unset = the default definition's, else the record */

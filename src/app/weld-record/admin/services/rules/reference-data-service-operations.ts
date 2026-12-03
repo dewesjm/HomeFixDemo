@@ -28,7 +28,7 @@ export const referenceDataServiceOperations: ServiceOperation[] = [
   read('getSignoffFormFields', 'Every field a signoff form can show (Admin > Signoff Form Fields), Pipe and Structural, Inactive ones included.', getSignoffFormFields),
   {
     name: 'saveSignoffFormField', signature: 'saveSignoffFormField(field)',
-    description: 'Saves one Signoff Form Field, sent whole as getSignoffFormFields answers it. With a key it changes that field (label, format, typed choices, Active for added fields); without one it adds a field.',
+    description: 'Saves one Signoff Form Field, sent whole as getSignoffFormFields answers it. With a key it changes that field (label, format, Options from, typed choices, Active); without one it adds a field.',
     writes: true,
     params: [{
       name: 'field', label: 'Field', type: 'json', required: true,

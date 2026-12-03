@@ -45,7 +45,7 @@ export function getSignoffFormFields() {
 }
 
 /* saves one field, sent whole as getSignoffFormFields answers it: with its key it changes that field
-   (only what the field allows: label, format, typed choices, Active for added fields),
+   (only what the field allows: label, format, Options from, typed choices, Active),
    without a key it adds a field whose key is made from its label. The Admin page saves through this. */
 export function saveSignoffFormField(field: unknown) {
   const result = savedFormFields(loadSignoffFormFields(), field);

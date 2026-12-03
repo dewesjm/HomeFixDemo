@@ -298,10 +298,6 @@ export class AdminSignoffTypeFormsComponent {
     return !!e?.typeId && isDefinitionLockedField(e.typeId, key) && this.hasField(key);
   }
 
-  /* what taking a routing-read field off this step does (e.g. Release to welding), or that routing
-     ignores it on this step */
-
-
   toggleField(key: string) {
     if (this.isLocked(key)) return;
     this.editing.update(e => {

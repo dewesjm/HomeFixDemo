@@ -59,7 +59,7 @@ export interface SignoffFormField {
   /* the Type shown in admin when it isn't a plain input (References, Signoff History, Affected Item: 'Special') */
   typeLabel?: string;
   fixedAnswer?: FixedAnswer;
-  /* an added field taken out of use: off every form and its values hidden on screen, while the
+  /* a field taken out of use (any field, seeded ones included): off every form and its values hidden on screen, while the
      values already saved stay on the joint records */
   inactive?: boolean;
 }

@@ -10,7 +10,7 @@ export interface SignoffFormFieldRow {
   typeLabel: string;
   optionsFrom: string;
   format: string;
-  /* Yes, or No for an added field made Inactive */
+  /* Yes, or No for a field made Inactive */
   active: string;
 }
 
