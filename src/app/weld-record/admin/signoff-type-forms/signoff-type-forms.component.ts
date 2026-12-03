@@ -7,7 +7,7 @@
    number (which also places Inspection Results) and the fields' widths, and a definition with
    verify-grid rows says what they're checked against. Conditions are AND/OR groups
    (field-condition-editor, condition-group-editor; their edits are written back by
-   definition-edits.ts); the Layout list is definition-layout-list. Add's list is the Types; picking
+   definition-edits.ts; which fields a rule can draw on is field-sources.ts); the Layout list is definition-layout-list. Add's list is the Types; picking
    one that already has a definition edits it. Stored by data/signoff-type-forms.ts. */
 import { Component, computed, effect, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
@@ -29,7 +29,6 @@ import {
 } from '../../../data/signoff-type-forms';
 import { getActivationForStep, definitionFields } from '../../signoff-forms-logic/signoff-type-form-rules';
 import { activeFormFields, catalogFieldOptionsFrom, catalogFieldTypeLabel, isVerifyRow, lookupCatalogField } from '../../catalogs/field-catalog';
-import { ewaccSourceField } from '../../catalogs/option-sources';
 import { getTemplates } from '../../routing-logic/routing-settings-rules';
 import {
   isAlwaysReadOnly,
@@ -45,21 +44,19 @@ import {
   effectiveFills,
   fillRuleTexts,
 } from '../../signoff-forms-logic/field-rules';
-import { signoffTypeOptions } from '../../signoff-forms-logic/signoff-type-routing-rules';
 import { getSignoffTypes } from '../../../data/signoff-types';
 import { isDefinitionLockedField } from '../../signoff-forms-logic/stage-rules';
 import { drawnByOwnForm } from '../../signoff-forms-logic/signoff-parts';
 import { fieldRuleLines } from '../../signoff-forms-logic/field-rule-lines';
 import type { FieldRuleLine } from '../../signoff-forms-logic/field-rule-lines';
 import type { RequiredMode } from '../../signoff-forms-logic/field-rules';
-import { WTN_FILL_FIELDS } from '../../../future/weld-engineering/procedure-service/procedure-usage';
-import { EWACC_FIELDS } from '../../ewacc-service/ewacc-fields';
 import { WorkGroup, conditionToWork } from './rules/condition-work';
 import { StepFieldChoice } from './condition-group-editor.component';
 import { CondKind, EWACC, OpenCondition, THIS_STEP, WTN, applyOpenCondition, copyActivation, fillChoices, fillSourceId, moveFillUp } from './rules/definition-edits';
 import { FieldConditionEditorComponent } from './field-condition-editor.component';
 import { FieldChecksBoxComponent } from './field-checks-box.component';
 import { operandChoices, withChecks, withoutIncompleteChecks } from './rules/check-edits';
+import { canCheck, ewaccMismatchWarning, fillSourceFields, ownTypedFields } from './rules/field-sources';
 import type { FieldCheck } from '../../../data/signoff-type-forms';
 import type { Choice } from './choice-select.component';
 import { JOINT_AND_FABRICATION_FIELDS, fieldChoiceLabel, formFieldValues } from '../../catalogs/field-choices';
@@ -386,15 +383,9 @@ export class AdminSignoffTypeFormsComponent {
     return effectiveFills(this.activation(key)).length;
   }
 
-  /* a field whose Options from is one EWACC field but whose Prepopulated from EWACC rule fills from
-     another: the droplist would offer one field's values and fill in the other's ('' = they agree) */
+  /* Options from and Prepopulated from EWACC name different EWACC fields ('' = they agree) */
   ewaccMismatch(key: string): string {
-    const listed = ewaccSourceField(lookupCatalogField(key)?.optionsFrom);
-    if (!listed) return '';
-    const filled = effectiveFills(this.activation(key)).find(f => f.from === 'ewacc' && f.fieldKey !== listed);
-    if (!filled) return '';
-    const label = (k: string) => EWACC_FIELDS.find(f => f.key === k)?.label ?? k;
-    return `Options from is EWACC > ${label(listed)}, but Prepopulated from EWACC fills from ${label(filled.fieldKey)}.`;
+    return ewaccMismatchWarning(this.activation(key));
   }
 
   /* the open Prepopulated from rule moves one place earlier in the order, and stays open */
@@ -406,22 +397,13 @@ export class AdminSignoffTypeFormsComponent {
     });
   }
 
-  /* a source's fields: the WTN's values, what EWACC returns, this step's other fields, or the fields of every Type that step offers */
-  private fillSourceFields(sourceId: string, e: EditState): { key: string; label: string }[] {
-    if (sourceId === WTN) return WTN_FILL_FIELDS.map(f => ({ key: f.key, label: f.label }));
-    if (sourceId === EWACC) return EWACC_FIELDS.map(f => ({ key: f.key, label: f.label }));
-    const acts = sourceId === THIS_STEP ? e.fieldActivations.filter(a => a.key !== e.condKey)
-      : (signoffTypeOptions(this.jointType, sourceId) ?? []).flatMap(o => this.rows().find(r => r.typeId === o.value)?.fieldActivations ?? getActivationForStep({ jointType: this.jointType, typeId: o.value }).fields);
-    const keys = [...new Set(definitionFields(acts).map(a => a.key))];
-    return keys.map(key => ({ key, label: lookupCatalogField(key)?.label ?? key }));
-  }
-
   /* everything a field can be prepopulated from, as one list: this step, the WTN, EWACC, then the routing steps */
   fillChoiceList = computed(() => {
     const e = this.editing();
     if (!e) return [];
     const sources = [{ stepId: THIS_STEP, stepLabel: 'This signoff' }, { stepId: WTN, stepLabel: 'WTN' }, { stepId: EWACC, stepLabel: 'EWACC' }, ...this.routingSteps]
-      .map(s => ({ ...s, fields: this.fillSourceFields(s.stepId, e) }));
+      .map(s => ({ ...s, fields: fillSourceFields(s.stepId, { acts: e.fieldActivations, except: e.condKey }, this.jointType,
+        typeId => this.rows().find(r => r.typeId === typeId)?.fieldActivations ?? getActivationForStep({ jointType: this.jointType, typeId }).fields) }));
     return fillChoices(sources, { stepId: e.fillStepId, key: e.fillFieldKey }, key => lookupCatalogField(key)?.label ?? key);
   });
 
@@ -507,18 +489,13 @@ export class AdminSignoffTypeFormsComponent {
   checkChoices(key: string): Choice[] {
     const e = this.editing();
     if (!e) return [];
-    const form = definitionFields(e.fieldActivations)
-      .filter(a => a.key !== key && !drawnByOwnForm({ jointType: this.jointType, typeId: e.typeId }, a.key))
-      .flatMap(a => { const cat = lookupCatalogField(a.key); return cat ? [{ key: a.key, label: cat.label }] : []; });
+    const form = ownTypedFields(e.fieldActivations, this.jointType, e.typeId, key).map(f => ({ key: f.key, label: f.label }));
     const joint = JOINT_AND_FABRICATION_FIELDS.map(f => ({ key: f.key, label: fieldChoiceLabel(f) }));
     return operandChoices(form, joint, this.checksOf(key).flatMap(c => [c.value, c.high]));
   }
 
   /* Checks are for fields a value is typed into: Text and Number */
-  canCheck(key: string): boolean {
-    const type = lookupCatalogField(key)?.type;
-    return (type === 'text' || type === 'number') && !isAlwaysReadOnly(key);
-  }
+  readonly canCheck = canCheck;
 
   fieldLabel(key: string): string {
     return lookupCatalogField(key)?.label ?? key;
@@ -535,13 +512,8 @@ export class AdminSignoffTypeFormsComponent {
   condStepFields = computed((): StepFieldChoice[] => {
     const e = this.editing();
     if (!e) return [];
-    const own = definitionFields(e.fieldActivations)
-      .filter(a => a.key !== e.condKey && !drawnByOwnForm({ jointType: this.jointType, typeId: e.typeId }, a.key))
-      .flatMap(a => {
-        const cat = lookupCatalogField(a.key);
-        if (!cat) return [];
-        return [{ key: a.key, label: cat.label, values: formFieldValues(cat), yesNo: cat.type === 'checkbox' }];
-      });
+    const own = ownTypedFields(e.fieldActivations, this.jointType, e.typeId, e.condKey)
+      .map(cat => ({ key: cat.key, label: cat.label, values: formFieldValues(cat), yesNo: cat.type === 'checkbox' }));
     const result = e.fieldActivations.some(a => a.key === DECISION_KEY)
       ? [{ key: 'result', label: 'Inspection Results (SAT/UNSAT)', values: [{ value: 'sat', label: 'SAT' }, { value: 'unsat', label: 'UNSAT' }] }] : [];
     return [...result, ...own];
