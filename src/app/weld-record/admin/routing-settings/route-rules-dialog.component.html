@@ -1,0 +1,57 @@
+<dialog class="modal modal-open" (close)="closed.emit()">
+  <div class="modal-box max-w-3xl max-h-[85vh]">
+    <h3 class="text-lg font-semibold mb-1">{{ state().mode === 'then' ? 'Then go to' : 'Reject rules' }}: {{ state().routingName }}</h3>
+    @if (configurationError()) { <p role="alert" class="text-error">{{ configurationError() }}</p> }
+    @for (rule of rules(); track $index; let ri = $index) {
+      <div class="border border-base-300 rounded-box p-3 mb-3">
+        <div class="flex items-center justify-between mb-2">
+          <span class="font-semibold">Rule {{ ri + 1 }}</span>
+          <div class="row-tight">
+            <button type="button" class="btn btn-ghost btn-xs" [disabled]="ri === 0" (click)="moveRule(ri, -1)" aria-label="Check this rule earlier">
+              <svg lucideArrowUp class="size-4"></svg>
+            </button>
+            <button type="button" class="btn btn-ghost btn-xs" [disabled]="ri === rules().length - 1" (click)="moveRule(ri, 1)" aria-label="Check this rule later">
+              <svg lucideArrowDown class="size-4"></svg>
+            </button>
+            <button type="button" class="btn btn-ghost btn-xs text-error" (click)="removeRule(ri)" aria-label="Remove rule">
+              <svg lucideTrash2 class="size-4"></svg>
+            </button>
+          </div>
+        </div>
+        <app-condition-editor [group]="rule.when" [sections]="state().sections" emptyText="Always" (changed)="setWhen(ri, $event)" />
+        <div class="flex flex-wrap items-center gap-2 mt-3">
+          <span class="font-semibold">Routes to</span>
+          <select class="select select-bordered select-sm" [attr.aria-label]="'Rule ' + (ri + 1) + ' destination'" [ngModel]="rule.to" (ngModelChange)="setTo(ri, $event)">
+            @for (t of state().targets; track t.id) { <option [ngValue]="t.id">{{ t.label }}</option> }
+          </select>
+        </div>
+      </div>
+    } @empty {
+      @if (state().mode === 'then') { <p class="font-semibold">No rules.</p> } @else {
+      <p class="font-semibold">No rules.</p>
+      }
+    }
+
+    @if (state().mode === 'reject') {
+      <label class="flex gap-2 items-center my-3">Otherwise
+        <select class="select select-bordered select-sm" aria-label="Otherwise reject destination" [ngModel]="defaultTarget()" (ngModelChange)="defaultTarget.set($event)">
+          <option value="">Continue in order</option>
+          @for (target of state().targets; track target.id) { <option [ngValue]="target.id">{{ target.label }}</option> }
+        </select>
+      </label>
+    }
+    <button type="button" class="btn btn-sm btn-outline mt-1" (click)="addRule()">
+      <svg lucidePlus class="size-4"></svg> Add rule
+    </button>
+
+    <div class="modal-action">
+      <button type="button" class="btn btn-ghost" (click)="closed.emit()">Cancel</button>
+      <button type="button" class="btn btn-primary" [disabled]="!valid()" (click)="save()">
+        <svg lucideCheck class="size-4"></svg> Save {{ state().mode === 'then' ? 'Then go to rules' : 'reject rules' }}
+      </button>
+    </div>
+  </div>
+  <form method="dialog" class="modal-backdrop">
+    <button type="button" (click)="closed.emit()">close</button>
+  </form>
+</dialog>

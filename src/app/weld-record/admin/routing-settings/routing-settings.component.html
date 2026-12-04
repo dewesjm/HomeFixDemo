@@ -226,65 +226,9 @@
   </dialog>
 }
 
-<!-- Reject rules dialog -->
-@if (rejRow(); as row) {
-  <dialog class="modal modal-open" (close)="rejRow.set(null)">
-    <div class="modal-box max-w-3xl max-h-[85vh]">
-      <h3 class="text-lg font-semibold mb-1">{{ ruleMode() === 'then' ? 'Then go to' : 'Reject rules' }}: {{ row.routing }}</h3>
-      @if (ruleConfigurationError()) { <p role="alert" class="text-error">{{ ruleConfigurationError() }}</p> }
-      @for (rule of rejRules(); track $index; let ri = $index) {
-        <div class="border border-base-300 rounded-box p-3 mb-3">
-          <div class="flex items-center justify-between mb-2">
-            <span class="font-semibold">Rule {{ ri + 1 }}</span>
-            <div class="row-tight">
-              <button type="button" class="btn btn-ghost btn-xs" [disabled]="ri === 0" (click)="moveRejectRule(ri, -1)" aria-label="Check this rule earlier">
-                <svg lucideArrowUp class="size-4"></svg>
-              </button>
-              <button type="button" class="btn btn-ghost btn-xs" [disabled]="ri === rejRules().length - 1" (click)="moveRejectRule(ri, 1)" aria-label="Check this rule later">
-                <svg lucideArrowDown class="size-4"></svg>
-              </button>
-              <button type="button" class="btn btn-ghost btn-xs text-error" (click)="removeRejectRule(ri)" aria-label="Remove rule">
-                <svg lucideTrash2 class="size-4"></svg>
-              </button>
-            </div>
-          </div>
-          <app-condition-editor [group]="rule.when" [sections]="rejSections()" emptyText="Always" (changed)="setRejectWhen(ri, $event)" />
-          <div class="flex flex-wrap items-center gap-2 mt-3">
-            <span class="font-semibold">Routes to</span>
-            <select class="select select-bordered select-sm" [attr.aria-label]="'Rule ' + (ri + 1) + ' destination'" [ngModel]="rule.to" (ngModelChange)="setRejectTo(ri, $event)">
-              @for (t of rejectTargets(row); track t.id) { <option [ngValue]="t.id">{{ t.label }}</option> }
-            </select>
-          </div>
-        </div>
-      } @empty {
-        @if (ruleMode() === 'then') { <p class="font-semibold">No rules.</p> } @else {
-        <p class="font-semibold">No rules.</p>
-        }
-      }
-
-      @if (ruleMode() === 'reject') {
-        <label class="flex gap-2 items-center my-3">Otherwise
-          <select class="select select-bordered select-sm" aria-label="Otherwise reject destination" [ngModel]="rejDefaultTarget()" (ngModelChange)="rejDefaultTarget.set($event)">
-            <option value="">Continue in order</option>
-            @for (target of rejectTargets(row); track target.id) { <option [ngValue]="target.id">{{ target.label }}</option> }
-          </select>
-        </label>
-      }
-      <button type="button" class="btn btn-sm btn-outline mt-1" (click)="addRejectRule()">
-        <svg lucidePlus class="size-4"></svg> Add rule
-      </button>
-
-      <div class="modal-action">
-        <button type="button" class="btn btn-ghost" (click)="rejRow.set(null)">Cancel</button>
-        <button type="button" class="btn btn-primary" [disabled]="!rejectRulesValid()" (click)="saveRejectRules()">
-          <svg lucideCheck class="size-4"></svg> Save {{ ruleMode() === 'then' ? 'Then go to rules' : 'reject rules' }}
-        </button>
-      </div>
-    </div>
-    <form method="dialog" class="modal-backdrop">
-      <button type="button" (click)="rejRow.set(null)">close</button>
-    </form>
-  </dialog>
+<!-- Reject rules / Then go to dialog -->
+@if (ruleDialog(); as open) {
+  <app-route-rules-dialog [state]="open.state" (saved)="rulesSaved(open.row, open.state.mode, $event)" (closed)="ruleDialog.set(null)" />
 }
 
 @if (personaRow(); as row) {
