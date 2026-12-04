@@ -4,13 +4,13 @@ import { WorkflowStage } from '../model/workflow-types';
 import { newWorkflow } from '../routing-logic/build-stages';
 import { routeSignoff } from '../routing-logic/on-signoff/signoff-routing';
 import '../routing-logic/routing-settings-rules';
-import { buildConditionContext } from './condition-context';
+import { formReader } from './condition-context';
 import { FieldActivation, TypeDefinition, getStepFieldConfig, setStepFieldConfig } from '../../data/signoff-type-forms';
 import { hasBuiltInShowRule, hasFixedRules } from './field-rules';
 import { drawnFieldRule, visibleSignoffFields, withoutHiddenAnswers } from './shown-fields';
 
 const job = JOBS[0];
-const NEVER = { all: [{ source: 'field' as const, key: 'nothing', equals: 'x' }] };
+const NEVER = { op: 'all' as const, items: [{ field: 'self.nothing', op: 'is' as const, value: 'x' }] };
 
 describe('form rules on the fields drawn their own way', () => {
   let saved: TypeDefinition[];
@@ -84,7 +84,7 @@ describe('form rules on the fields drawn their own way', () => {
 
   it('a field not on the form is not shown', () => {
     const { stage } = fixture('fitup-insp');
-    expect(drawnFieldRule(stage, buildConditionContext(stage, job, [stage], {}), 'affectedItem'))
+    expect(drawnFieldRule(stage, formReader(stage, job, [stage], {}), 'affectedItem'))
       .toEqual({ shown: false, disabled: false, required: false });
   });
 });

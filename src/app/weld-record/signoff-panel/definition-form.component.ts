@@ -10,7 +10,7 @@ import { DECISION_KEY, FieldActivation, TYPE_KEY } from '../../data/signoff-type
 import { getActivationForStep } from '../signoff-forms-logic/signoff-type-form-rules';
 import { LayoutSection, layoutSections } from '../signoff-forms-logic/definition-layout';
 import { WorkflowStage } from '../model/workflow-types';
-import { buildConditionContext } from '../signoff-forms-logic/condition-context';
+import { formReader } from '../signoff-forms-logic/condition-context';
 import { drawnFieldRule } from '../signoff-forms-logic/shown-fields';
 import { isVerifyRow, lookupCatalogField } from '../catalogs/field-catalog';
 import { showsType } from '../signoff-forms-logic/stage-rules';
@@ -119,7 +119,7 @@ export class DefinitionFormComponent {
 
   private rule(key: string) {
     const wf = this.ctx().wf();
-    return drawnFieldRule(this.stage(), buildConditionContext(this.stage(), this.ctx().job, wf.stages, wf.fabricationData), key);
+    return drawnFieldRule(this.stage(), formReader(this.stage(), this.ctx().job, wf.stages, wf.fabricationData), key);
   }
 
   /* demo only: says where the step's values came from while EWACC's values fill or list a

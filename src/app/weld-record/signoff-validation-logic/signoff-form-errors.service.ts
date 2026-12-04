@@ -7,7 +7,7 @@ import { Job } from '../../data/jobs';
 import { JobWorkflow, WorkflowStage } from '../model/workflow-types';
 import { ACTUAL_REQUIREMENT } from '../signoff-forms-logic/weld-fields';
 import { errorsAfterBlur, errorsAfterSelect } from './sign-validation';
-import { buildConditionContext } from '../signoff-forms-logic/condition-context';
+import { formReader } from '../signoff-forms-logic/condition-context';
 import { fieldsShown } from '../signoff-forms-logic/shown-fields';
 
 /* what the page hands over: its joint and live workflow */
@@ -59,7 +59,7 @@ export class SignoffFormErrorsService {
     const live = this.liveStage(stage.id);
     const wf = this.src?.wf();
     const job = this.src?.job;
-    const condCtx = live && wf ? buildConditionContext(live, job, wf.stages, wf.fabricationData) : undefined;
+    const condCtx = live && wf ? formReader(live, job, wf.stages, wf.fabricationData) : undefined;
     const fields = live && wf && job ? fieldsShown(live, job, wf.stages, wf.fabricationData) : [];
     this.errors.set(errorsAfterBlur(this.errors(), live, stage.id, field, condCtx, fields));
   }

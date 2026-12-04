@@ -109,7 +109,7 @@ describe('joint-form stage-form', () => {
       try {
         const def = DEFAULT_TYPE_DEFINITIONS.find(d => d.typeId === 'repair')!;
         setStepFieldConfig('pipe', [{ ...def, fields: def.fields.map(f => f.key === key
-          ? { ...f, showIf: { all: [{ source: 'jointDetail' as const, key: 'nInd', equals: 'unknown' }] } } : f) }]);
+          ? { ...f, showIf: { op: 'all' as const, items: [{ field: 'nInd', op: 'is' as const, value: 'unknown' }] } } : f) }]);
         expect(visibleStageFields(repair, ctx).map(f => f.key)).not.toContain(key);
       } finally { resetStepFieldConfig('pipe'); }
     });
@@ -205,7 +205,7 @@ describe('joint-form stage-form', () => {
   it('finds dependent fields left holding a value after their trigger changed', () => {
     const stage = stageOf(job(), 'tack', { inputs: { phMin: 'NC', actualPhMin: 'NC' } });
     const def = DEFAULT_TYPE_DEFINITIONS.find(d => d.typeId === 'tack')!;
-    setStepFieldConfig('pipe', [{ ...def, fields: [...def.fields, { key: 'portionInspected', showIf: { all: [{ source: 'field', key: 'partial', equals: 'yes' }] } }] }]);
+    setStepFieldConfig('pipe', [{ ...def, fields: [...def.fields, { key: 'portionInspected', showIf: { op: 'all' as const, items: [{ field: 'self.partial', op: 'is' as const, value: 'yes' }] } }] }]);
     try {
       const current = { ...stage, inputs: { partial: '', portionInspected: 'left over' } };
       expect(hiddenFieldsWithValues(current).map(f => f.key)).toContain('portionInspected');

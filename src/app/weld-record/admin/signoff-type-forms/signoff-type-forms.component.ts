@@ -50,16 +50,17 @@ import { drawnByOwnForm } from '../../signoff-forms-logic/signoff-parts';
 import { fieldRuleLines } from '../../signoff-forms-logic/field-rule-lines';
 import type { FieldRuleLine } from '../../signoff-forms-logic/field-rule-lines';
 import type { RequiredMode } from '../../signoff-forms-logic/field-rules';
-import { WorkGroup, conditionToWork } from './rules/condition-work';
-import { StepFieldChoice } from './condition-group-editor.component';
-import { CondKind, EWACC, OpenCondition, THIS_STEP, WTN, applyOpenCondition, copyActivation, fillChoices, fillSourceId, moveFillUp } from './rules/definition-edits';
+import { ConditionGroup, NO_CONDITION } from '../../conditions-logic/condition-group';
+import { EditorField } from '../../conditions-logic/condition-fields';
+import { formEditorField } from '../../catalogs/form-condition-sections';
+import { CondKind, EWACC, OpenCondition, THIS_STEP, WTN, allConditionsComplete, applyOpenCondition, copyActivation, fillChoices, fillSourceId, moveFillUp } from './rules/definition-edits';
 import { FieldConditionEditorComponent } from './field-condition-editor.component';
 import { FieldChecksBoxComponent } from './field-checks-box.component';
 import { operandChoices, withChecks, withoutIncompleteChecks } from './rules/check-edits';
 import { canCheck, ewaccMismatchWarning, fillSourceFields, ownTypedFields } from './rules/field-sources';
 import type { FieldCheck } from '../../../data/signoff-type-forms';
 import type { Choice } from './choice-select.component';
-import { JOINT_AND_FABRICATION_FIELDS, fieldChoiceLabel, formFieldValues } from '../../catalogs/field-choices';
+import { JOINT_AND_FABRICATION_FIELDS, fieldChoiceLabel } from '../../catalogs/field-choices';
 import { DefinitionLayoutListComponent } from './definition-layout-list.component';
 import { withNewField } from '../../signoff-forms-logic/definition-layout';
 import { SETTINGS_JOINT_TYPE } from '../joint-type-settings/joint-type-settings';
@@ -193,7 +194,7 @@ export class AdminSignoffTypeFormsComponent {
     this.table.clearFilters();
     this.fieldSearch.set('');
     this.editing.set({
-      uid: null, typeId: '', typeLabel: '', fieldActivations: [], condKey: null, condKind: 'show', condGroup: conditionToWork(undefined),
+      uid: null, typeId: '', typeLabel: '', fieldActivations: [], condKey: null, condKind: 'show', condGroup: NO_CONDITION,
       fillIndex: 0, fillStepId: '', fillFieldKey: '',
     });
   }
@@ -208,7 +209,7 @@ export class AdminSignoffTypeFormsComponent {
       verifyAgainst: row.verifyAgainst,
       condKey: null,
       condKind: 'show',
-      condGroup: conditionToWork(undefined),
+      condGroup: NO_CONDITION,
       fillIndex: 0,
       fillStepId: '',
       fillFieldKey: '',
@@ -225,6 +226,10 @@ export class AdminSignoffTypeFormsComponent {
 
     /* commit any open condition editor first; checks with nothing to compare with are dropped */
     const fieldActivations = withoutIncompleteChecks(applyOpenCondition(e.fieldActivations, e));
+    if (!allConditionsComplete(fieldActivations)) {
+      this.toast.add({ severity: 'warn', summary: 'Enter or select a value for every clause', life: 3000 });
+      return;
+    }
 
     const updated = this.toRow(e.typeId, fieldActivations, this.hasVerifyRows(e) ? e.verifyAgainst ?? 'record' : undefined);
 
@@ -423,7 +428,7 @@ export class AdminSignoffTypeFormsComponent {
       if (mode !== 'when') return { ...e, fieldActivations, condKey: editingRequired ? null : e.condKey };
       const act = fieldActivations.find(a => a.key === key);
       const cond = act?.requiredIf;
-      return { ...e, fieldActivations, condKey: key, condKind: 'required', condGroup: conditionToWork(cond) };
+      return { ...e, fieldActivations, condKey: key, condKind: 'required', condGroup: cond ?? NO_CONDITION };
     });
   }
 
@@ -452,7 +457,7 @@ export class AdminSignoffTypeFormsComponent {
         : kind === 'disabled' ? act.disabledIf
         : kind === 'required' ? act.requiredIf
         : kind === 'check' ? act.checks?.[index]?.when : fill?.when;
-      return { ...e, fieldActivations, condKey: key, condKind: kind, condGroup: conditionToWork(current),
+      return { ...e, fieldActivations, condKey: key, condKind: kind, condGroup: current ?? NO_CONDITION,
         fillIndex: kind === 'fill' ? index : 0, checkIndex: kind === 'check' ? index : undefined,
         fillStepId: fillSourceId(fill), fillFieldKey: fill?.fieldKey ?? '' };
     });
@@ -501,21 +506,20 @@ export class AdminSignoffTypeFormsComponent {
     return lookupCatalogField(key)?.label ?? key;
   }
 
-  setCondGroup(group: WorkGroup) {
+  setCondGroup(group: ConditionGroup) {
     this.editing.update(e => e ? { ...e, condGroup: group } : e);
   }
 
-  /* what a condition's "This step field" can test: Inspection Results (stored on the step itself),
+  /* what a condition's "This form" section offers: Inspection Results (stored on the step itself),
      then the definition's own fields other than the one being edited; fields drawn their own way
      aren't in the step's values, so they're left out. Type is offered only on Excavation NDT, whose one
      definition serves every inspection kind. */
-  condStepFields = computed((): StepFieldChoice[] => {
+  condStepFields = computed((): EditorField[] => {
     const e = this.editing();
     if (!e) return [];
-    const own = ownTypedFields(e.fieldActivations, this.jointType, e.typeId, e.condKey)
-      .map(cat => ({ key: cat.key, label: cat.label, values: formFieldValues(cat), yesNo: cat.type === 'checkbox' }));
+    const own = ownTypedFields(e.fieldActivations, this.jointType, e.typeId, e.condKey).map(formEditorField);
     const result = e.fieldActivations.some(a => a.key === DECISION_KEY)
-      ? [{ key: 'result', label: 'Inspection Results (SAT/UNSAT)', values: [{ value: 'sat', label: 'SAT' }, { value: 'unsat', label: 'UNSAT' }] }] : [];
+      ? [formEditorField({ key: 'result', label: 'Inspection Results (SAT/UNSAT)', type: 'radio', options: [{ value: 'sat', label: 'SAT' }, { value: 'unsat', label: 'UNSAT' }] })] : [];
     return [...result, ...own];
   });
 

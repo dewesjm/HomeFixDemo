@@ -5,8 +5,8 @@ import { FormField } from '../catalogs/field-catalog';
 import { Job } from '../../data/jobs';
 import { WorkflowStage } from '../model/workflow-types';
 import { lookupCatalogField } from '../catalogs/field-catalog';
-import { ConditionContext, evaluateCondition } from '../conditions-logic/form-conditions';
-import { buildConditionContext } from './condition-context';
+import { FormReader, formConditionMatches } from '../conditions-logic/form-conditions';
+import { formReader } from './condition-context';
 import { DECISION_KEY } from '../../data/signoff-type-forms';
 import { getActivationForStep } from './signoff-type-form-rules';
 import { DEFINITION_REMOVAL_NOTES } from './stage-rules';
@@ -25,20 +25,20 @@ export interface DrawnFieldRule {
 /* A field drawn by its own component (Inspection Results, Affected Item and its MIC rows, References,
    Signoff History): the same Show when, Disabled when and Required rules as any other field. Not on
    the form = not shown. */
-export function drawnFieldRule(stage: WorkflowStage, condCtx: ConditionContext, key: string): DrawnFieldRule {
+export function drawnFieldRule(stage: WorkflowStage, condCtx: FormReader, key: string): DrawnFieldRule {
   const act = getActivationForStep(stage).fields.find(a => a.key === key);
   if (!act) return { shown: false, disabled: false, required: false };
   const show = effectiveShowIf(act);
-  const shown = !show || evaluateCondition(show, condCtx);
+  const shown = !show || formConditionMatches(show, condCtx);
   const disabled = effectiveDisabledIf(act);
-  return { shown, disabled: !!disabled && evaluateCondition(disabled, condCtx), required: shown && isRequiredNow(act, condCtx), ...requiredMessageProp(act) };
+  return { shown, disabled: !!disabled && formConditionMatches(disabled, condCtx), required: shown && isRequiredNow(act, condCtx), ...requiredMessageProp(act) };
 }
 
 /* The stage as signing reads it: a hidden Inspection Results, or a hidden checkbox routing reads,
    counts as never answered, like a form that doesn't list it. */
 export function withoutHiddenAnswers(stage: WorkflowStage, job: Job | undefined, stages: WorkflowStage[], fab: Fab): WorkflowStage {
   const acts = getActivationForStep(stage).fields;
-  const ctx = buildConditionContext(stage, job, stages, fab);
+  const ctx = formReader(stage, job, stages, fab);
   const hidden = (key: string) => acts.some(a => a.key === key) && !drawnFieldRule(stage, ctx, key).shown;
   const drop = (values: Record<string, string>, keys: string[]) => Object.fromEntries(Object.entries(values).filter(([k]) => !keys.includes(k)));
   const keys = Object.keys(DEFINITION_REMOVAL_NOTES).filter(hidden);
@@ -50,15 +50,15 @@ export function withoutHiddenAnswers(stage: WorkflowStage, job: Job | undefined,
 }
 
 /* The definition's active fields whose Show when holds, each required and disabled as its rules say right now */
-export function definedFields(stage: WorkflowStage, condCtx: ConditionContext): FormField[] {
+export function definedFields(stage: WorkflowStage, condCtx: FormReader): FormField[] {
   return getActivationForStep(stage).fields.flatMap(act => {
     const cat = lookupCatalogField(act.key);
     if (!cat || cat.inactive || drawnByOwnForm(stage, act.key)) return [];
     const show = effectiveShowIf(act);
-    if (show && !evaluateCondition(show, condCtx)) return [];
+    if (show && !formConditionMatches(show, condCtx)) return [];
     const disabledCond = effectiveDisabledIf(act);
-    const disabled = !!disabledCond && evaluateCondition(disabledCond, condCtx);
-    const method = condCtx.jointDetail('ndtRoot').toUpperCase();
+    const disabled = !!disabledCond && formConditionMatches(disabledCond, condCtx);
+    const method = condCtx('ndtRoot').toUpperCase();
     const inspectionQuestion = cat.key === 'performed5x' && (method === 'VT' || method === '5X') ? {
       label: `Did you perform ${method} inspection and was it successful?`,
       options: [{ label: `No I didn't perform ${method}`, value: 'no' }, { label: `Yes I performed ${method} and it was successful`, value: 'yes' }],
@@ -70,7 +70,7 @@ export function definedFields(stage: WorkflowStage, condCtx: ConditionContext): 
 /* The step's fields as the joint page shows them, without runtime options; History and Correct
    list these. A routing without a Type form has no fields. */
 export function fieldsShown(stage: WorkflowStage, job: Job, stages: WorkflowStage[] = [], fab: Fab = {}): FormField[] {
-  const ctx = buildConditionContext(stage, job, stages, fab);
+  const ctx = formReader(stage, job, stages, fab);
   return definedFields(stage, ctx);
 }
 
@@ -80,13 +80,13 @@ export function fieldsShown(stage: WorkflowStage, job: Job, stages: WorkflowStag
    needs them), with whether it's required and disabled right now */
 export function visibleSignoffFields(stage: WorkflowStage, job: Job | undefined, fab: Fab): FormField[] {
   const activation = getActivationForStep(stage);
-  const condCtx = buildConditionContext(stage, job, [], fab);
+  const condCtx = formReader(stage, job, [], fab);
   return formSignoffFields(stage).flatMap(f => {
     const act = activation.fields.find(a => a.key === f.key);
     if (!act) return [];
     const cond = effectiveShowIf(act);
-    if (cond && !evaluateCondition(cond, condCtx)) return [];
+    if (cond && !formConditionMatches(cond, condCtx)) return [];
     const disabledCond = effectiveDisabledIf(act);
-    return [{ ...f, required: isRequiredNow(act, condCtx), ...requiredMessageProp(act), ...(disabledCond && evaluateCondition(disabledCond, condCtx) ? { disabled: true } : {}) }];
+    return [{ ...f, required: isRequiredNow(act, condCtx), ...requiredMessageProp(act), ...(disabledCond && formConditionMatches(disabledCond, condCtx) ? { disabled: true } : {}) }];
   });
 }

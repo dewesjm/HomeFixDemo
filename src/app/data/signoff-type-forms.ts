@@ -9,7 +9,9 @@ import { signoffFormFieldsVersion } from './signoff-form-fields';
 import { settingsKey } from './storage-keys';
 import type { JointType } from './jobs';
 import { ET_TYPE, WELD_BUILDUP_TYPE } from './signoff-types';
-import { FieldCondition } from '../weld-record/conditions-logic/form-conditions';
+import { ConditionGroup } from '../weld-record/conditions-logic/condition-group';
+import { all, any, is } from '../weld-record/conditions-logic/condition-builders';
+import { selfKey } from '../weld-record/conditions-logic/form-conditions';
 import { type FieldFill } from '../weld-record/catalogs/field-catalog';
 import { ENGINEERING_OVERRIDE_KEY, REJECTED_PHASE_NQC_UTRT_KEY, REJECTED_PHASE_UTRT_KEY } from '../weld-record/signoff-forms-logic/stage-property-keys';
 import { FILLER_KEYS } from '../weld-record/signoff-forms-logic/weld-fields';
@@ -17,13 +19,13 @@ import { FILLER_KEYS } from '../weld-record/signoff-forms-logic/weld-fields';
 /* One activated field within a step, with all of its rules: nothing comes from Admin > Signoff Form Fields */
 export interface FieldActivation {
   key: string;
-  showIf?: FieldCondition;
-  disabledIf?: FieldCondition;
+  showIf?: ConditionGroup;
+  disabledIf?: ConditionGroup;
   /* Prepopulated from rules, tried in order (the first that holds fills the field) */
   fills?: FieldFill[];
   required?: boolean;
   /* required only while this holds; unset or empty = always */
-  requiredIf?: FieldCondition;
+  requiredIf?: ConditionGroup;
   /* the error shown when it's required and left empty (or unchecked); unset = the standard wording */
   requiredMessage?: string;
   /* Degree of RT Performed: at least the joint's RT Degree for the routing's phase (Root or Final);
@@ -67,7 +69,7 @@ export interface FieldCheck {
   /* between only: the high end */
   high?: CheckOperand;
   /* checked only while this holds; unset or empty = always */
-  when?: FieldCondition;
+  when?: ConditionGroup;
   /* the error shown when it fails; unset = the standard wording */
   message?: string;
 }
@@ -87,11 +89,11 @@ export interface TypeDefinition {
 /* ── Condition shorthands ── */
 /* Weld Process and the PH/IP requirements come from the WTN, and GWP, WTN and Filler Metal Type/Size
    from EWACC, except under an engineering override (EWACC sent nothing, the values are typed) */
-const ENGINEERING_OVERRIDE_OFF: FieldCondition = { all: [{ source: 'stageProperty', key: ENGINEERING_OVERRIDE_KEY, equals: '' }] };
+const ENGINEERING_OVERRIDE_OFF: ConditionGroup = all(is(selfKey(ENGINEERING_OVERRIDE_KEY), ''));
 const fillFromWtn = (fieldKey: string): FieldFill => ({ from: 'wtn', fieldKey, when: ENGINEERING_OVERRIDE_OFF });
 const fillFromEwacc = (fieldKey: string): FieldFill => ({ from: 'ewacc', fieldKey, when: ENGINEERING_OVERRIDE_OFF });
 /* an actual is NC, and can't be typed, while its requirement is NC */
-const ifNc = (requirement: string): FieldCondition => ({ all: [{ source: 'field', key: requirement, equals: 'NC' }] });
+const ifNc = (requirement: string): ConditionGroup => all(is(selfKey(requirement), 'NC'));
 /* an Actual PH/IP between its requirement pair, with the wording the warning had before checks */
 const betweenFields = (low: string, high: string): FieldCheck[] =>
   [{ rule: 'between', value: { from: 'field', key: low }, high: { from: 'field', key: high }, message: 'Out of Range' }];
@@ -99,17 +101,12 @@ const betweenFields = (low: string, high: string): FieldCheck[] =>
 const notBelow = (minKey: string, message: string): FieldCheck =>
   ({ rule: 'atLeast', value: { from: 'field', key: minKey }, message });
 const ncFrom = (requirement: string): FieldFill => ({ from: 'thisStep', fieldKey: requirement, when: ifNc(requirement) });
-const fieldIs = (key: string, equals: string): FieldCondition => ({ all: [{ source: 'field', key, equals }] });
-const jointIs = (key: string, equals: string): FieldCondition => ({ all: [{ source: 'jointDetail', key, equals }] });
-const ndtRootInspection: FieldCondition = { all: [{ source: 'jointDetail', key: 'ndtRoot', anyOf: ['5X', 'VT'] }] };
+const fieldIs = (key: string, equals: string): ConditionGroup => all(is(selfKey(key), equals));
+const jointIs = (key: string, equals: string): ConditionGroup => all(is(key, equals));
+const ndtRootInspection: ConditionGroup = all(is('ndtRoot', '5X', 'VT'));
 /* Tack's filler is hidden when a consumable insert is used, and when neither part requires
    material traceability (Yes/No fields in catalogs/field-catalog.ts) */
-const tackFiller: FieldCondition = {
-  all: [
-    { source: 'jointDetail', key: 'consumableInsertRequired', equals: 'No' },
-    { source: 'jointDetail', key: 'controlledMaterial', equals: 'Yes' },
-  ]
-};
+const tackFiller: ConditionGroup = all(is('consumableInsertRequired', 'No'), is('controlledMaterial', 'Yes'));
 
 /* an item that shares the line of the item before it; written by the seed shorthand `same` below and
    turned into line numbers by numberLines() */
@@ -169,7 +166,7 @@ const WELD_FIELDS = weldFields();
 /* Root's filler follows Fit's Consumable Insert, and can't be typed, while "Only Consumable Insert
    used as filler" is checked (the checkbox is only on Root); otherwise Type/Size come from EWACC, as
    on every welding Type (the second rule) */
-const insertOnly: FieldCondition = { all: [{ source: 'field', key: 'consumableInsertOnly', equals: 'yes' }] };
+const insertOnly: ConditionGroup = fieldIs('consumableInsertOnly', 'yes');
 const fromInsert = (insertKey: string, ewaccKey?: string): Partial<FieldActivation> => ({
   fills: [
     { stepId: 'fit', fieldKey: insertKey, when: insertOnly },
@@ -270,14 +267,11 @@ const STARTING_RULES: Record<string, Partial<FieldActivation>> = {
   /* Repair: "exceeded" sends the joint to that phase's RT/UT, so it shows only when there is one:
      N Ind 1 and 2 joints have the NQC RT/UT row, N Ind 3 the regular row */
   repairType: REQ,
-  allowableThicknessExceededN1: { showIf: { all: [
-    { source: 'jointDetail', key: 'nInd', equals: '1' },
-    { source: 'stageProperty', key: REJECTED_PHASE_NQC_UTRT_KEY, equals: 'yes' },
-  ] } },
-  allowableThicknessExceededN23: { showIf: { any: [
-    { all: [{ source: 'jointDetail', key: 'nInd', equals: '2' }, { source: 'stageProperty', key: REJECTED_PHASE_NQC_UTRT_KEY, equals: 'yes' }] },
-    { all: [{ source: 'jointDetail', key: 'nInd', equals: '3' }, { source: 'stageProperty', key: REJECTED_PHASE_UTRT_KEY, equals: 'yes' }] },
-  ] } },
+  allowableThicknessExceededN1: { showIf: all(is('nInd', '1'), is(selfKey(REJECTED_PHASE_NQC_UTRT_KEY), 'yes')) },
+  allowableThicknessExceededN23: { showIf: any(
+    all(is('nInd', '2'), is(selfKey(REJECTED_PHASE_NQC_UTRT_KEY), 'yes')),
+    all(is('nInd', '3'), is(selfKey(REJECTED_PHASE_UTRT_KEY), 'yes')),
+  ) },
   /* the signoff section */
   decision: REQ,
   /* Fit-Up Insp verify rows: shown when the Fabrication value they check applies */

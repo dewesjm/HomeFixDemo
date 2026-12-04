@@ -1,4 +1,5 @@
-import { ConditionContext, FieldCondition, evaluateCondition } from '../conditions-logic/form-conditions';
+import { FormReader, formConditionMatches } from '../conditions-logic/form-conditions';
+import { ConditionGroup } from '../conditions-logic/condition-group';
 import { defaultTypeDefinitions, FieldActivation } from '../../data/signoff-type-forms';
 import { conditionText, effectiveShowIf, showRuleText, disabledRuleText, effectiveRequired, conditionToStore,
   effectiveFills, fillsToStore, fillRuleTexts, requiredRuleText, effectiveRequiredIf,
@@ -26,7 +27,7 @@ describe('field rules', () => {
     expect(disabledRuleText(onForm('root', 'weldProcess'))).toBe('Disabled when Engineering override is off');
     expect(disabledRuleText(onForm('root', 'actualPhMin'))).toBe('Disabled when PH Min is NC');
     expect(disabledRuleText(onForm('root', 'wtn'))).toBe('Never disabled');
-    expect(disabledRuleText({ key: 'weldProcess', disabledIf: { all: [] } })).toBe('Never disabled');
+    expect(disabledRuleText({ key: 'weldProcess', disabledIf: { op: 'all' as const, items: [] } })).toBe('Never disabled');
     expect(requiredRuleText(onForm('vt', 'oversightInspector'))).toBe('Always required');
     expect(requiredRuleText(onForm('fit', 'consumableInsertId'))).toBe('Required when either part requires material traceability');
     expect(requiredRuleText(onForm('vt', 'hasProbationary'))).toBe('Never required');
@@ -35,13 +36,13 @@ describe('field rules', () => {
   });
 
   it('stores a condition only when it has clauses, and Prepopulated from only when there are rules', () => {
-    const partial = { all: [{ source: 'field' as const, key: 'partial', equals: 'yes' }] };
+    const partial = { op: 'all' as const, items: [{ field: 'self.partial', op: 'is' as const, value: 'yes' }] };
     expect(conditionToStore(partial)).toEqual(partial);
-    expect(conditionToStore({ all: [] })).toBeUndefined();
-    expect(effectiveShowIf({ key: 'portionInspected', showIf: { all: [] } })).toBeUndefined();
-    expect(effectiveRequiredIf({ key: 'consumableInsertId', requiredIf: { all: [] } })).toBeUndefined();
-    expect(requiredRuleText({ key: 'consumableInsertId', required: true, requiredIf: { all: [] } })).toBe('Always required');
-    const always = { stepId: 'fit', fieldKey: 'deferTack', when: { all: [] } };
+    expect(conditionToStore({ op: 'all' as const, items: [] })).toBeUndefined();
+    expect(effectiveShowIf({ key: 'portionInspected', showIf: { op: 'all' as const, items: [] } })).toBeUndefined();
+    expect(effectiveRequiredIf({ key: 'consumableInsertId', requiredIf: { op: 'all' as const, items: [] } })).toBeUndefined();
+    expect(requiredRuleText({ key: 'consumableInsertId', required: true, requiredIf: { op: 'all' as const, items: [] } })).toBe('Always required');
+    const always = { stepId: 'fit', fieldKey: 'deferTack', when: { op: 'all' as const, items: [] } };
     expect(fillsToStore([])).toBeUndefined();
     expect(fillsToStore([always])).toEqual([always]);
   });
@@ -84,16 +85,16 @@ describe('field rules', () => {
     ]);
     expect(fillRuleTexts(onForm('interim', 'fillerMetalMic'), label)).toEqual(['Not prepopulated']);
     expect(effectiveFills({ key: 'fillerMetalType' })).toEqual([]);
-    const always = { stepId: 'fit', fieldKey: 'deferTack', when: { all: [] } };
+    const always = { stepId: 'fit', fieldKey: 'deferTack', when: { op: 'all' as const, items: [] } };
     expect(fillRuleTexts({ key: 'wtn', fills: [always] }, label)).toEqual(["Always prepopulated from Fit's Defer Tack"]);
-    const onOverride = { ...always, when: { all: [{ source: 'stageProperty' as const, key: 'engineeringEntry', equals: 'yes' }] } };
+    const onOverride = { ...always, when: { op: 'all' as const, items: [{ field: 'self.engineeringEntry', op: 'is' as const, value: 'yes' }] } };
     expect(fillRuleTexts({ key: 'wtn', fills: [onOverride] }, label)).toEqual(["Prepopulated from Fit's Defer Tack when Engineering override is on"]);
   });
 
   it('several prepopulate rules are numbered in the order they are tried', () => {
     const label = (id: string) => id === 'fit' ? 'Fit' : id;
-    const always = { stepId: 'fit', fieldKey: 'deferTack', when: { all: [] } };
-    const wtn = { from: 'wtn' as const, fieldKey: 'phMin', when: { all: [] } };
+    const always = { stepId: 'fit', fieldKey: 'deferTack', when: { op: 'all' as const, items: [] } };
+    const wtn = { from: 'wtn' as const, fieldKey: 'phMin', when: { op: 'all' as const, items: [] } };
     expect(fillRuleTexts({ key: 'wtn', fills: [always, wtn] }, label))
       .toEqual(["1st: Always prepopulated from Fit's Defer Tack", "2nd: Always prepopulated from WTN's PH Min"]);
   });
@@ -102,7 +103,7 @@ describe('field rules', () => {
     expect(showRuleText(onForm('fit', 'backingRingType'))).toBe('Shown when the joint design needs a backing ring');
     expect(showRuleText(onForm('fit', 'consumableInsertId'))).toBe('Shown when the joint design needs a consumable insert');
     expect(showRuleText(onForm('root', 'weldPosition'))).toBe('Shown when joint N Ind. is 1');
-    expect(showRuleText({ key: 'consumableInsertId', showIf: { all: [] } })).toBe('Always shown');
+    expect(showRuleText({ key: 'consumableInsertId', showIf: { op: 'all' as const, items: [] } })).toBe('Always shown');
   });
 
   it('every starting form keeps its own copy of a rule', () => {
@@ -113,35 +114,32 @@ describe('field rules', () => {
 
 describe('field rules: Tack filler wording', () => {
   it('words the virtual joint facts', () => {
-    const text = showRuleText({ key: 'fillerMetalType', showIf: { all: [
-      { source: 'jointDetail', key: 'consumableInsertRequired', equals: 'No' },
-      { source: 'jointDetail', key: 'controlledMaterial', equals: 'Yes' },
+    const text = showRuleText({ key: 'fillerMetalType', showIf: { op: 'all' as const, items: [
+      { field: 'consumableInsertRequired', op: 'is' as const, value: 'No' },
+      { field: 'controlledMaterial', op: 'is' as const, value: 'Yes' },
     ] } });
-    expect(text).toBe('Shown when the joint design doesn\'t need a consumable insert and either part requires material traceability');
+    expect(text).toBe('Shown when the joint design doesn\'t need a consumable insert AND either part requires material traceability');
   });
 });
 
 describe('AND/OR conditions', () => {
-  const ctx: ConditionContext = {
-    stageId: 'root-ndt-vt5x', inputs: { inspectionType: 'vt', weldColor: 'straw' },
-    jointDetail: () => '', stageProperty: () => '', priorInput: () => '',
-  };
-  const vt = { source: 'field' as const, key: 'inspectionType', equals: 'vt' };
-  const color = (equals: string) => ({ source: 'field' as const, key: 'weldColor', equals });
-  const nested: FieldCondition = { all: [vt, { any: [color('straw'), color('light-blue')] }] };
+  const ctx: FormReader = f => ({ 'self.inspectionType': 'vt', 'self.weldColor': 'straw' } as Record<string, string>)[f] ?? '';
+  const vt = { field: 'self.inspectionType', op: 'is' as const, value: 'vt' };
+  const color = (value: string) => ({ field: 'self.weldColor', op: 'is' as const, value });
+  const nested: ConditionGroup = { op: 'all' as const, items: [vt, { op: 'any' as const, items: [color('straw'), color('light-blue')] }] };
 
   it('any passes when one clause holds, and groups nest', () => {
-    expect(evaluateCondition({ any: [color('dark-blue'), vt] }, ctx)).toBeTrue();
-    expect(evaluateCondition({ any: [color('dark-blue'), color('light-blue')] }, ctx)).toBeFalse();
-    expect(evaluateCondition(nested, ctx)).toBeTrue();
-    expect(evaluateCondition({ any: [] }, ctx)).toBeTrue();
+    expect(formConditionMatches({ op: 'any' as const, items: [color('dark-blue'), vt] }, ctx)).toBeTrue();
+    expect(formConditionMatches({ op: 'any' as const, items: [color('dark-blue'), color('light-blue')] }, ctx)).toBeFalse();
+    expect(formConditionMatches(nested, ctx)).toBeTrue();
+    expect(formConditionMatches({ op: 'any' as const, items: [] }, ctx)).toBeTrue();
   });
 
   it('reads with parentheses around a nested group', () => {
-    expect(conditionText(nested)).toBe('Type is VT and (Weld Color is straw or Weld Color is light-blue)');
+    expect(conditionText(nested)).toBe('Type is VT AND (Weld Color is Straw OR Weld Color is Light Blue)');
   });
 
   it('an any group with no clauses counts as always', () => {
-    expect(effectiveShowIf({ key: 'weldColor', showIf: { any: [{ all: [] }] } })).toBeUndefined();
+    expect(effectiveShowIf({ key: 'weldColor', showIf: { op: 'any', items: [{ op: 'all', items: [] }] } })).toBeUndefined();
   });
 });

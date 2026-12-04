@@ -21,7 +21,7 @@ describe('Signoff Type Forms field sources', () => {
   });
 
   it('warns when Options from and Prepopulated from EWACC name different EWACC fields', () => {
-    const when = { all: [] };
+    const when = { op: 'all' as const, items: [] };
     expect(ewaccMismatchWarning({ key: 'wtn', fills: [{ from: 'ewacc', fieldKey: 'wtn', when }] })).toBe('');
     expect(ewaccMismatchWarning({ key: 'wtn', fills: [{ from: 'ewacc', fieldKey: 'weldProcess', when }] }))
       .toBe('Options from is EWACC > WTN, but Prepopulated from EWACC fills from Weld Process.');

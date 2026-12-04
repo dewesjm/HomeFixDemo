@@ -3,7 +3,7 @@
 import { Component, input } from '@angular/core';
 import { WorkflowStage } from '../model/workflow-types';
 import { drawnFieldRule } from '../signoff-forms-logic/shown-fields';
-import { buildConditionContext } from '../signoff-forms-logic/condition-context';
+import { formReader } from '../signoff-forms-logic/condition-context';
 import { SignoffContext } from './signoff-context';
 import { lookupCatalogField } from '../catalogs/field-catalog';
 
@@ -65,7 +65,7 @@ export class AffectedItemComponent {
 
   rule(key: string) {
     const wf = this.ctx().wf();
-    return drawnFieldRule(this.stage(), buildConditionContext(this.stage(), this.ctx().job, wf.stages, wf.fabricationData), key);
+    return drawnFieldRule(this.stage(), formReader(this.stage(), this.ctx().job, wf.stages, wf.fabricationData), key);
   }
 
   micRule(key: 'affectedMicVerified1' | 'affectedMicVerified2') {

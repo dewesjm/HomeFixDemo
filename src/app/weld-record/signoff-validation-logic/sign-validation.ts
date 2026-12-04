@@ -12,10 +12,10 @@ import { unsatWithoutRejectTarget, inspectionTypeRequired } from '../signoff-for
 import { DECISION_KEY } from '../../data/signoff-type-forms';
 import { standardRequiredMessage } from '../signoff-forms-logic/field-rules';
 import { DrawnFieldRule, drawnFieldRule, visibleSignoffFields } from '../signoff-forms-logic/shown-fields';
-import { buildConditionContext } from '../signoff-forms-logic/condition-context';
+import { formReader } from '../signoff-forms-logic/condition-context';
 import { formatError } from './field-format';
 import { fieldsCheckedAgainst, stageCheckError } from './field-checks';
-import { ConditionContext } from '../conditions-logic/form-conditions';
+import { FormReader } from '../conditions-logic/form-conditions';
 import { QUAL_CHECK_FAILED, qualCheckLocked } from '../qualifications-logic/qual-check-lock';
 
 export interface SignContext {
@@ -31,7 +31,7 @@ export interface SignContext {
 
 /* a field drawn by its own component, as its form's rules have it right now */
 const drawnRule = (stage: WorkflowStage, ctx: SignContext, key: string): DrawnFieldRule =>
-  drawnFieldRule(stage, buildConditionContext(stage, ctx.job, ctx.stages ?? [], ctx.fab), key);
+  drawnFieldRule(stage, formReader(stage, ctx.job, ctx.stages ?? [], ctx.fab), key);
 
 const UNSAT_NO_TARGET = 'UNSAT needs a Reject routes to target in Admin > Routing Settings';
 
@@ -52,7 +52,7 @@ export function requiredError(f: FormField): string {
 
 /* a typed value's Format error, else its first failing Check (field-checks.ts; only with the step and
    its condition context); '' = none */
-function valueError(field: FormField, val: string | undefined, stage?: WorkflowStage, condCtx?: ConditionContext): string {
+function valueError(field: FormField, val: string | undefined, stage?: WorkflowStage, condCtx?: FormReader): string {
   return formatError(field, val) || (stage && condCtx ? stageCheckError(stage, field, val, condCtx) : '');
 }
 
@@ -96,7 +96,7 @@ export function signProblems(stage: WorkflowStage, ctx: SignContext): SignProble
 
   /* the shown fields, required as their rules say now (a definition's field need not be in the template),
      then their Format and their Checks (field-checks.ts) */
-  const condCtx = buildConditionContext(stage, ctx.job, ctx.stages ?? [], ctx.fab);
+  const condCtx = formReader(stage, ctx.job, ctx.stages ?? [], ctx.fab);
   for (const f of ctx.visibleFields) {
     const val = stage.inputs?.[f.key];
     if (f.required && (f.type === 'checkbox' ? val !== 'yes' : val === undefined || val === null || val === '')) onField(f.key, requiredError(f));
@@ -164,7 +164,7 @@ export function errorsAfterSelect(errors: Record<string, string>, stage: Workflo
    compare with it (e.g. Actual PH Max against Actual PH Min), from `fields`, the step's shown fields.
    `stage` is the live stage, not a possibly stale copy from the click handler. */
 export function errorsAfterBlur(errors: Record<string, string>, stage: WorkflowStage | undefined, stageId: string, field: FormField,
-    condCtx?: ConditionContext, fields: FormField[] = []): Record<string, string> {
+    condCtx?: FormReader, fields: FormField[] = []): Record<string, string> {
   const key = `${stageId}:${field.key}`;
   const val = stage?.inputs?.[field.key];
   const next = { ...errors };

@@ -25,7 +25,7 @@ import { FABRICATION_FIELDS } from '../fabrication-logic/fabrication-fields';
 import { jointDetailsUt, jointDetailsVt } from '../joint-details-logic/joint-details-values';
 import { WorkflowStage } from '../model/workflow-types';
 import { fabricationSigned } from '../fabrication-logic/fabrication-steps';
-import { FieldCondition } from '../conditions-logic/form-conditions';
+import { ConditionGroup } from '../conditions-logic/condition-group';
 /* the stored Signoff Form Fields table and the shape of one of its rows */
 import { FixedAnswer, getSignoffFormFields, SignoffFormField } from '../../data/signoff-form-fields';
 import { optionSource } from './option-sources';
@@ -74,7 +74,7 @@ const FIELD_TYPE_LABELS = { text: 'Text', number: 'Number', select: 'Droplist', 
    is its separate Disabled when rule. The source is another step's recorded value, a field on this
    same step, the WTN, or what EWACC sent for the step (ewacc-service/).
    fieldKey is the field to copy from; `from` picks which of the four sources (unset = another step). */
-export type FieldFill = { fieldKey: string; when: FieldCondition }
+export type FieldFill = { fieldKey: string; when: ConditionGroup }
   & ({ from?: 'step'; stepId: string } | { from: 'thisStep' } | { from: 'wtn' } | { from: 'ewacc' });
 
 /* passed through so code that imports the catalog doesn't also need data/signoff-form-fields.ts */

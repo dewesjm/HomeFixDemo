@@ -5,22 +5,21 @@
 import { signal } from '@angular/core';
 import { settingsKey } from './storage-keys';
 import type { JointType } from './jobs';
-import { FieldCondition } from '../weld-record/conditions-logic/form-conditions';
+import { ConditionGroup } from '../weld-record/conditions-logic/condition-group';
+import { all, is } from '../weld-record/conditions-logic/condition-builders';
+import { selfKey } from '../weld-record/conditions-logic/form-conditions';
 import { nqcStepId } from './welding-step-ids';
 
 export interface AdditionalSignoff {
   stepId: string;
   type: string;
-  when: FieldCondition;
+  when: ConditionGroup;
 }
 
 /* one rule per routing: the regular Root NDT 5X/VT and its NQC row are named separately */
 const ROOT_ADDITIONAL_SIGNOFFS: AdditionalSignoff[] = ['root-ndt-vt5x', nqcStepId('root-ndt-vt5x')].flatMap(stepId => ['5X', 'VT'].map(method => ({
   stepId, type: method.toLowerCase(),
-  when: { all: [
-    { source: 'field', key: 'performed5x', equals: 'yes' },
-    { source: 'jointDetail', key: 'ndtRoot', equals: method },
-  ] },
+  when: all(is(selfKey('performed5x'), 'yes'), is('ndtRoot', method)),
 })));
 
 export interface SignoffType {

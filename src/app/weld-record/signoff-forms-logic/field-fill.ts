@@ -7,8 +7,8 @@ import { ewaccSourceField } from '../catalogs/option-sources';
 import { formInputFields } from './form-fields';
 import { WorkflowStage } from '../model/workflow-types';
 import { FieldFill } from '../catalogs/field-catalog';
-import { evaluateCondition } from '../conditions-logic/form-conditions';
-import { stepOnlyContext } from './condition-context';
+import { formConditionMatches } from '../conditions-logic/form-conditions';
+import { stepOnlyReader } from './condition-context';
 import { isDisabledByOwnRule } from './field-locks';
 import { fieldActivation } from './signoff-type-form-rules';
 import { effectiveFills } from './field-rules';
@@ -18,9 +18,9 @@ import { getWtnFillValue } from '../../future/weld-engineering/procedure-service
    has answered for the step (stage.ewacc, set when the joint page opens). */
 export function activeFill(stage: WorkflowStage, key: string): FieldFill | undefined {
   if (!formInputFields(stage).some(f => f.key === key)) return undefined;
-  const ctx = stepOnlyContext(stage);
+  const ctx = stepOnlyReader(stage);
   return effectiveFills(fieldActivation(stage, key))
-    .find(fill => (fill.from !== 'ewacc' || !!stage.ewacc) && evaluateCondition(fill.when, ctx));
+    .find(fill => (fill.from !== 'ewacc' || !!stage.ewacc) && formConditionMatches(fill.when, ctx));
 }
 
 /* prepopulated right now */

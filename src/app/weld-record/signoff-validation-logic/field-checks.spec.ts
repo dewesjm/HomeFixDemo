@@ -1,16 +1,11 @@
 import { checkBehaviorText, checkError, checkRuleText, checkWhenText, operandText, stageCheckError, standardCheckMessage } from './field-checks';
-import { ConditionContext } from '../conditions-logic/form-conditions';
+import { FormReader } from '../conditions-logic/form-conditions';
 import { FieldCheck } from '../../data/signoff-type-forms';
 import { NUMBER_ID, blankCheck, isCompleteCheck, operandChoices, operandFromId, operandId, withChecks, withoutIncompleteChecks } from '../admin/signoff-type-forms/rules/check-edits';
 import { WorkflowStage } from '../model/workflow-types';
 
-const ctx = (inputs: Record<string, string>, joint: Record<string, string> = {}): ConditionContext => ({
-  stageId: 'root-weld',
-  inputs,
-  jointDetail: k => joint[k] ?? '',
-  stageProperty: () => '',
-  priorInput: () => '',
-});
+const ctx = (inputs: Record<string, string>, joint: Record<string, string> = {}): FormReader =>
+  f => (f.startsWith('self.') ? inputs[f.slice(5)] : joint[f]) ?? '';
 
 const between: FieldCheck = { rule: 'between', value: { from: 'field', key: 'phMin' }, high: { from: 'field', key: 'phMax' } };
 
@@ -50,7 +45,7 @@ describe('field checks', () => {
   });
 
   it('a check runs only while its When holds', () => {
-    const c: FieldCheck = { rule: 'atLeast', value: { from: 'number', value: '10' }, when: { all: [{ source: 'field', key: 'mode', equals: 'hot' }] } };
+    const c: FieldCheck = { rule: 'atLeast', value: { from: 'number', value: '10' }, when: { op: 'all' as const, items: [{ field: 'self.mode', op: 'is' as const, value: 'hot' }] } };
     expect(checkError([c], 'X', '5', ctx({ mode: 'cold' }))).toBe('');
     expect(checkError([c], 'X', '5', ctx({ mode: 'hot' }))).toBe('X must be at least 10');
   });
@@ -107,7 +102,7 @@ describe('field checks', () => {
     expect(standardCheckMessage({ rule: 'atLeast', value: { from: 'number', value: '4' } }, 'X')).toBe('X must be at least 4');
     expect(standardCheckMessage({ rule: 'between', value: { from: 'number', value: '1' }, high: { from: 'number', value: '2' } }, 'X')).toBe('X must be between 1 and 2');
     expect(checkWhenText({ rule: 'atLeast', value: { from: 'number', value: '1' } })).toBe('');
-    expect(checkWhenText({ rule: 'atLeast', value: { from: 'number', value: '1' }, when: { all: [{ source: 'field', key: 'mode', equals: 'hot' }] } })).not.toBe('');
+    expect(checkWhenText({ rule: 'atLeast', value: { from: 'number', value: '1' }, when: { op: 'all' as const, items: [{ field: 'self.mode', op: 'is' as const, value: 'hot' }] } })).not.toBe('');
   });
 
   it('Compared to ids go both ways; a number keeps the one typed before', () => {

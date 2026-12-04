@@ -29,7 +29,7 @@ describe('field rule lines', () => {
   });
 
   it('follows the step\'s own settings, nothing else', () => {
-    expect(fieldRuleLines({ key: 'actualPhMin', required: false, disabledIf: { all: [] }, fills: [] }, label))
+    expect(fieldRuleLines({ key: 'actualPhMin', required: false, disabledIf: { op: 'all' as const, items: [] }, fills: [] }, label))
       .toEqual([{ condition: 'Always', behaviors: ['Show'] }]);
   });
 

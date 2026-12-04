@@ -2,7 +2,7 @@
 import { Job } from '../../../data/jobs';
 import { WorkflowStage } from '../../model/workflow-types';
 import { DECISION_KEY } from '../../../data/signoff-type-forms';
-import { buildConditionContext } from '../../signoff-forms-logic/condition-context';
+import { formReader } from '../../signoff-forms-logic/condition-context';
 import { drawnFieldRule } from '../../signoff-forms-logic/shown-fields';
 import { isEngineeringHoldId } from '../../../data/welding-step-ids';
 import { closesJoint } from '../current-routing';
@@ -23,6 +23,6 @@ export function routePreviewLabel(job: Job, stages: WorkflowStage[], stage: Work
     const back = stages.findIndex(s => s.id === target.id);
     return `${when}, this routes ${back >= 0 && back < from ? 'back ' : ''}to ${target.label}. ${why}`;
   };
-  if (drawnFieldRule(stage, buildConditionContext(stage, job, stages, fab), DECISION_KEY).shown && !stage.result) return `${phrase('On SAT', 'sat')} ${phrase('On UNSAT', 'unsat')}`;
+  if (drawnFieldRule(stage, formReader(stage, job, stages, fab), DECISION_KEY).shown && !stage.result) return `${phrase('On SAT', 'sat')} ${phrase('On UNSAT', 'unsat')}`;
   return phrase('On signoff');
 }

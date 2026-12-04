@@ -3,22 +3,20 @@
    an actual while its requirement is NC */
 import { formInputFields } from './form-fields';
 import { WorkflowStage } from '../model/workflow-types';
-import { FormConditionClause, conditionClauses, evaluateCondition } from '../conditions-logic/form-conditions';
+import { formConditionMatches, readsSelfOnly } from '../conditions-logic/form-conditions';
+import { NEEDS_OTHER_ROUTINGS } from './stage-property-keys';
 import { ACTUAL_REQUIREMENT } from './weld-fields';
 import { fieldActivation } from './signoff-type-form-rules';
 import { effectiveDisabledIf } from './field-rules';
-import { stepOnlyContext } from './condition-context';
+import { stepOnlyReader } from './condition-context';
 
-/* clauses that read only the step itself (its fields, its id, the engineering override) */
-const readsStepOnly = (c: FormConditionClause) => c.source === 'field' || c.source === 'stepId' || c.source === 'stageProperty';
-
-/* Disabled by a rule that reads only the step, so it can be checked from the step alone. A rule
+/* Disabled by a rule that reads only the step (its fields, its id, the engineering override), so it can be checked from the step alone. A rule
    that reads the joint or another step is checked where the fields are built (definedFields sets
    the field's `disabled`). */
 export function isDisabledByOwnRule(stage: WorkflowStage, key: string): boolean {
   if (!formInputFields(stage).some(f => f.key === key)) return false;
   const cond = effectiveDisabledIf(fieldActivation(stage, key));
-  return !!cond && conditionClauses(cond).every(readsStepOnly) && evaluateCondition(cond, stepOnlyContext(stage));
+  return !!cond && readsSelfOnly(cond, NEEDS_OTHER_ROUTINGS) && formConditionMatches(cond, stepOnlyReader(stage));
 }
 
 export function isFieldLocked(stage: WorkflowStage, f: { key: string; disabled?: boolean }): boolean {

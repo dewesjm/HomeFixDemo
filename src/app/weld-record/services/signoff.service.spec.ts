@@ -94,7 +94,7 @@ describe('SignoffService', () => {
   it('a rule names one routing exactly: the regular row\'s rule does not sign the NQC row', () => {
     const job = weldingJob({ ndtRoot: 'VT', nInd: '1' });
     setSignoffTypes('pipe', getSignoffTypes('pipe').map(t => t.value === 'root' ? {
-      ...t, alsoSigns: [{ stepId: 'root-ndt-vt5x', type: 'vt', when: { all: [] } }],
+      ...t, alsoSigns: [{ stepId: 'root-ndt-vt5x', type: 'vt', when: { op: 'all' as const, items: [] } }],
     } : t));
     service.signStage(job, 'root-weld');
     expect(store.workflowFor(job)().stages.find(s => s.id === 'nqc-root-ndt-vt5x')!.signed).toBeFalse();
@@ -113,12 +113,12 @@ describe('SignoffService', () => {
   it('does not sign an unavailable Type or apply additional signoffs on Engineering Hold', () => {
     const job = weldingJob({ ndtRoot: 'VT' });
     setSignoffTypes('pipe', getSignoffTypes('pipe').map(t => t.value === 'root' ? {
-      ...t, alsoSigns: [{ stepId: 'root-ndt-vt5x', type: '5x', when: { all: [] } }],
+      ...t, alsoSigns: [{ stepId: 'root-ndt-vt5x', type: '5x', when: { op: 'all' as const, items: [] } }],
     } : t));
     service.signStage(job, 'root-weld');
     expect(store.workflowFor(job)().stages.find(s => s.id === 'root-ndt-vt5x')!.signed).toBeFalse();
     setSignoffTypes('pipe', getSignoffTypes('pipe').map(t => t.value === 'root' ? {
-      ...t, alsoSigns: [{ stepId: 'root-ndt-vt5x', type: 'vt', when: { all: [] } }],
+      ...t, alsoSigns: [{ stepId: 'root-ndt-vt5x', type: 'vt', when: { op: 'all' as const, items: [] } }],
     } : t));
     service.signStage(job, 'root-weld', undefined, true);
     expect(store.workflowFor(job)().stages.find(s => s.id === 'root-ndt-vt5x')!.signed).toBeFalse();

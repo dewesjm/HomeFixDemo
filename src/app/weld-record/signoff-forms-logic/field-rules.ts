@@ -1,6 +1,8 @@
 /* A field's rules on a step (as its Type's form sets them) and their
    plain-language text for Admin > Signoff Type Forms */
-import { FieldCondition, FormConditionClause, ConditionContext, conditionOp, conditionTerms, evaluateCondition, hasClauses, isConditionGroup } from '../conditions-logic/form-conditions';
+import { ConditionGroup, GroupClause, clauseWords, groupText, hasClauses } from '../conditions-logic/condition-group';
+import { FormReader, formConditionMatches, selfField } from '../conditions-logic/form-conditions';
+import { ROUTING_PROPERTY_LABELS } from '../catalogs/form-condition-sections';
 import { jointOrFabricationField } from '../catalogs/field-choices';
 import { FieldActivation } from '../../data/signoff-type-forms';
 import { FieldFill, isVerifyRow, lookupCatalogField } from '../catalogs/field-catalog';
@@ -21,12 +23,12 @@ const EXTRA_LABELS: Record<string, string> = {
 };
 
 /* An empty condition ({ all: [] }) is the same as none: always shown */
-export function effectiveShowIf(act: FieldActivation): FieldCondition | undefined {
+export function effectiveShowIf(act: FieldActivation): ConditionGroup | undefined {
   return hasClauses(act.showIf) ? act.showIf : undefined;
 }
 
 /* An empty condition is the same as none: never disabled */
-export function effectiveDisabledIf(act: FieldActivation): FieldCondition | undefined {
+export function effectiveDisabledIf(act: FieldActivation): ConditionGroup | undefined {
   return hasClauses(act.disabledIf) ? act.disabledIf : undefined;
 }
 
@@ -40,18 +42,18 @@ export function effectiveRequired(act: FieldActivation): boolean {
 }
 
 /* An empty condition is the same as none: always required (when Required is on) */
-export function effectiveRequiredIf(act: FieldActivation): FieldCondition | undefined {
+export function effectiveRequiredIf(act: FieldActivation): ConditionGroup | undefined {
   return hasClauses(act.requiredIf) ? act.requiredIf : undefined;
 }
 
 /* required on this step right now: Required is on and its "only when" condition holds */
-export function isRequiredNow(act: FieldActivation, ctx: ConditionContext): boolean {
+export function isRequiredNow(act: FieldActivation, ctx: FormReader): boolean {
   const cond = effectiveRequiredIf(act);
-  return effectiveRequired(act) && (!cond || evaluateCondition(cond, ctx));
+  return effectiveRequired(act) && (!cond || formConditionMatches(cond, ctx));
 }
 
 /* the condition to store for an edited one: none when it has no clauses */
-export function conditionToStore(cond: FieldCondition): FieldCondition | undefined {
+export function conditionToStore(cond: ConditionGroup): ConditionGroup | undefined {
   return hasClauses(cond) ? cond : undefined;
 }
 
@@ -112,32 +114,52 @@ function labelOf(key: string): string {
   return lookupCatalogField(key)?.label ?? EXTRA_LABELS[key] ?? key;
 }
 
-function clauseText(c: FormConditionClause): string {
-  if (c.source === 'stepId') return `step ID matches ${c.matches}`;
-  if (c.source === 'stageProperty' && c.key === ENGINEERING_OVERRIDE_KEY) return `Engineering override is ${c.equals ? 'on' : 'off'}`;
-  if (c.source === 'stageProperty' && c.key === REJECTED_PHASE_UTRT_KEY) return c.equals ? 'the rejected phase has an RT/UT routing' : 'the rejected phase has no RT/UT routing';
-  if (c.source === 'stageProperty' && c.key === REJECTED_PHASE_NQC_UTRT_KEY) return c.equals ? 'the rejected phase has an NQC RT/UT routing' : 'the rejected phase has no NQC RT/UT routing';
-  const key = c.source === 'priorStep' ? c.fieldKey : c.key;
-  const listed = c.source === 'jointDetail' ? jointOrFabricationField(key) : undefined;
-  const subject = c.source === 'jointDetail' ? `joint ${listed?.label ?? labelOf(key)}` : labelOf(key);
-  const isCheckbox = lookupCatalogField(key)?.type === 'checkbox';
-  const show = (v: string) => key === 'inspectionType' ? v.toUpperCase() : key === 'repairType' ? lookupCatalogField(key)?.options?.find(o => o.value === v)?.label ?? v : v;
-  if (c.equals !== undefined) {
-    if (listed?.yesText && c.equals === 'Yes') return listed.yesText;
-    if (listed?.noText && c.equals === 'No') return listed.noText;
-    if (isCheckbox && !listed) return `${subject} is ${c.equals === 'yes' ? 'Yes' : 'No'}`;
-    return `${subject} is ${show(c.equals)}`;
-  }
-  if (c.anyOf !== undefined) return `${subject} is ${c.anyOf.map(show).join(' or ')}`;
-  return `${subject} is filled in`;
+/* a yes-or-blank clause as on (true) or off (false); undefined when it compares something else */
+function flagOn(c: GroupClause, yes: string): boolean | undefined {
+  const v = c.value?.trim().toLowerCase();
+  if (c.op === 'notBlank' || (c.op === 'is' && v === yes)) return true;
+  if (c.op === 'blank' || (c.op === 'isNot' && v === yes)) return false;
+  return undefined;
 }
 
-/* e.g. "Type is VT and (Weld Color is Straw or Weld Color is Light Blue)"; a nested group of two or
+/* the routing's own flags in words, on and off */
+const FLAG_TEXT: Record<string, [string, string]> = {
+  [ENGINEERING_OVERRIDE_KEY]: ['Engineering override is on', 'Engineering override is off'],
+  [REJECTED_PHASE_UTRT_KEY]: ['the rejected phase has an RT/UT routing', 'the rejected phase has no RT/UT routing'],
+  [REJECTED_PHASE_NQC_UTRT_KEY]: ['the rejected phase has an NQC RT/UT routing', 'the rejected phase has no NQC RT/UT routing'],
+};
+
+/* a stored value as shown: the Type upper case, a choice by its label */
+function shownValue(key: string, v: string): string {
+  if (key === 'inspectionType') return v.toUpperCase();
+  return lookupCatalogField(key)?.options?.find(o => o.value === v)?.label ?? v;
+}
+
+function clauseText(c: GroupClause): string {
+  const own = selfField(c.field);
+  if (own !== undefined) {
+    const flag = FLAG_TEXT[own];
+    const on = flagOn(c, 'yes');
+    if (flag && on !== undefined) return on ? flag[0] : flag[1];
+    const label = ROUTING_PROPERTY_LABELS[own] ?? labelOf(own);
+    if (lookupCatalogField(own)?.type === 'checkbox' && on !== undefined) return `${label} is ${on ? 'Yes' : 'No'}`;
+    return clauseWords(c, label, v => shownValue(own, v));
+  }
+  if (c.field.startsWith('step.')) {
+    const key = c.field.slice(c.field.indexOf('.', 5) + 1);
+    return clauseWords(c, `${c.field.slice(5, c.field.indexOf('.', 5))}: ${labelOf(key)}`, v => shownValue(key, v));
+  }
+  const listed = jointOrFabricationField(c.field);
+  const yes = flagOn(c, 'yes'), no = flagOn(c, 'no');
+  if (listed?.yesText && yes === true && c.op === 'is') return listed.yesText;
+  if (listed?.noText && no === true && c.op === 'is') return listed.noText;
+  return clauseWords(c, `joint ${listed?.label ?? labelOf(c.field)}`);
+}
+
+/* e.g. "Type is VT AND (Weld Color is Straw OR Weld Color is Light Blue)"; a nested group of two or
    more gets parentheses */
-export function conditionText(cond: FieldCondition, nested = false): string {
-  const parts = conditionTerms(cond).map(t => isConditionGroup(t) ? conditionText(t, true) : clauseText(t)).filter(Boolean);
-  const text = parts.join(conditionOp(cond) === 'all' ? ' and ' : ' or ');
-  return nested && parts.length > 1 ? `(${text})` : text;
+export function conditionText(cond: ConditionGroup): string {
+  return groupText(cond, clauseText);
 }
 
 /* e.g. "Shown when Has Probationary Inspector is Yes" or "Always shown" */

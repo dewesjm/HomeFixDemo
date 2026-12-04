@@ -1,4 +1,5 @@
 /* Admin > Signoff Types: names and which routing each Type signs. */
+import { groupComplete, pruneConditionGroup } from '../../conditions-logic/condition-group';
 import { Component, effect, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -85,6 +86,10 @@ export class AdminSignoffTypesComponent {
       this.messages.add({ severity: 'warn', summary: 'Select a routing and Type for each additional signoff', life: 3000 });
       return;
     }
+    if (row.alsoSigns?.some(r => !groupComplete(r.when))) {
+      this.messages.add({ severity: 'warn', summary: 'Enter or select a value for every clause', life: 3000 });
+      return;
+    }
     const label = row.label.trim();
     if (!label) {
       this.messages.add({ severity: 'warn', summary: 'Enter a name', life: 3000 });
@@ -94,7 +99,8 @@ export class AdminSignoffTypesComponent {
       this.messages.add({ severity: 'warn', summary: 'A type with that name already exists', life: 3000 });
       return;
     }
-    this.rows.update(r => r.map(x => x.uid === row.uid ? { ...x, label } : x));
+    const alsoSigns = row.alsoSigns?.map(r => ({ ...r, when: pruneConditionGroup(r.when) }));
+    this.rows.update(r => r.map(x => x.uid === row.uid ? { ...x, label, ...(alsoSigns ? { alsoSigns } : {}) } : x));
     delete this.cloned[row.uid];
     this.editingUid.set(null);
     this.persist();

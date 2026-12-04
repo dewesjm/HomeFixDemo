@@ -92,7 +92,7 @@ describe('joint-form weld-cascade', () => {
 
     it('is copied in when its rule starts holding, then keeps a value typed over it', () => {
       const tack = getActivationForStep({ jointType: 'pipe', typeId: 'tack' });
-      setStepFieldConfig('pipe', [{ ...tack, fields: tack.fields.map(f => f.key === 'actualPhMin' ? { ...f, disabledIf: { all: [] } } : f) }]);
+      setStepFieldConfig('pipe', [{ ...tack, fields: tack.fields.map(f => f.key === 'actualPhMin' ? { ...f, disabledIf: { op: 'all' as const, items: [] } } : f) }]);
       /* an engineering override, so PH Min is typed rather than prepopulated from the WTN */
       const before = stageOf('tack', { engineeringEntry: true, inputs: { phMin: '50', actualPhMin: '70' } });
       const nc = { ...before, inputs: { ...before.inputs, phMin: 'NC' } };

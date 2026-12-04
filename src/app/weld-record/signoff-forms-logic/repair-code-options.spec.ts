@@ -26,6 +26,6 @@ describe('Repair Code form and condition options', () => {
       .toContain({ value: 'extra', label: 'Recheck (inactive)' });
     stage.inputs = {};
     expect(stageFieldOptions(catalog, stage, { job: undefined, stages: [stage], offListUnlocked: false }).options!.map(o => o.value)).not.toContain('extra');
-    expect(conditionText({ all: [{ source: 'field', key: 'repairType', equals: 'extra' }] })).toContain('Repair Code');
+    expect(conditionText({ op: 'all' as const, items: [{ field: 'self.repairType', op: 'is' as const, value: 'extra' }] })).toContain('Repair Code');
   });
 });

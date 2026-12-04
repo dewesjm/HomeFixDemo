@@ -1,13 +1,11 @@
 import { TestBed } from '@angular/core/testing';
-import { By } from '@angular/platform-browser';
 import { AdditionalSignoffsEditorComponent } from './additional-signoffs-editor.component';
-import { ConditionGroupEditorComponent } from '../signoff-type-forms/condition-group-editor.component';
 import { AdditionalSignoff } from '../../../data/signoff-types';
 
 describe('Additional Signoffs condition editor', () => {
-  it('keeps new clauses and nested groups visible while editing and emits only complete conditions', () => {
+  const setup = () => {
     const fixture = TestBed.createComponent(AdditionalSignoffsEditorComponent);
-    let rules: AdditionalSignoff[] = [{ stepId: 'root-layer', type: 'vt', when: { all: [] } }];
+    let rules: AdditionalSignoff[] = [{ stepId: 'root-layer', type: 'vt', when: { op: 'all', items: [] } }];
     fixture.componentRef.setInput('rules', rules);
     fixture.componentRef.setInput('routings', []);
     fixture.componentInstance.changed.subscribe(value => {
@@ -21,19 +19,23 @@ describe('Additional Signoffs condition editor', () => {
       (last ? matches[matches.length - 1] : matches[0]).click();
       fixture.detectChanges();
     };
+    return { fixture, click, rules: () => rules };
+  };
+
+  it('keeps new clauses and nested groups, still without values, in the rule while editing', () => {
+    const { fixture, click, rules } = setup();
     click('Add clause');
-    expect(fixture.nativeElement.querySelectorAll('[aria-label="Condition on"]').length).toBe(1);
     click('Add group', true);
-    expect(fixture.nativeElement.querySelectorAll('[aria-label="Condition on"]').length).toBe(2);
-    expect(rules[0].when).toEqual({ all: [] });
-    const editors = fixture.debugElement.queryAll(By.directive(ConditionGroupEditorComponent));
-    const nested = editors[1].componentInstance as ConditionGroupEditorComponent;
-    nested.updateClause(0, { key: 'inspectionResult', equals: 'sat' });
-    fixture.detectChanges();
-    expect(rules[0].when).toEqual({ all: [{ any: [{ source: 'field', key: 'inspectionResult', equals: 'sat' }] }] });
-    expect(fixture.nativeElement.querySelectorAll('[aria-label="Condition on"]').length).toBe(2);
+    expect(fixture.nativeElement.querySelectorAll('[aria-label="Field"]').length).toBe(2);
+    expect(rules()[0].when.items.length).toBe(2);
     fixture.componentInstance.patch(0, { type: '5x' });
     fixture.detectChanges();
-    expect(fixture.nativeElement.querySelectorAll('[aria-label="Condition on"]').length).toBe(2);
+    expect(fixture.nativeElement.querySelectorAll('[aria-label="Field"]').length).toBe(2);
+  });
+
+  it('offers this form, the routing and the joint, and says Always with no clauses', () => {
+    const { fixture } = setup();
+    expect(fixture.componentInstance.sections.map(s => s.name).slice(0, 3)).toEqual(['This form', 'This routing', 'Joint Details']);
+    expect(fixture.nativeElement.textContent).toContain('Always');
   });
 });

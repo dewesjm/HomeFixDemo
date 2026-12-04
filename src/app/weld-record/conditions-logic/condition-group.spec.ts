@@ -4,7 +4,7 @@ import {
   groupMatches, groupText, hasClauses, newNestedGroup, pruneConditionGroup, withAdded, withItem, withoutItem,
 } from './condition-group';
 import { conditionsMatch } from './joint-conditions';
-import { evaluateCondition } from './form-conditions';
+import { formConditionMatches } from './form-conditions';
 
 describe('condition group', () => {
   const c = (field: string, op: GroupClause['op'], value?: string): GroupClause => value === undefined ? { field, op } : { field, op, value };
@@ -115,13 +115,14 @@ describe('condition group', () => {
     });
 
     it('Signoff Type Forms compare any case', () => {
-      const ctx = { stageId: 'root-weld', inputs: { color: 'STRAW' }, jointDetail: () => '', stageProperty: () => '', priorInput: () => '' };
-      expect(evaluateCondition({ all: [{ source: 'field', key: 'color', equals: 'straw' }] }, ctx)).toBeTrue();
-      expect(evaluateCondition({ all: [{ source: 'field', key: 'color', anyOf: ['blue', 'Straw'] }] }, ctx)).toBeTrue();
-      expect(evaluateCondition({ all: [{ source: 'field', key: 'color' }] }, ctx)).toBeTrue();
-      expect(evaluateCondition({ all: [{ source: 'stepId', matches: '^root' }] }, ctx)).toBeTrue();
-      expect(evaluateCondition({ all: [{ source: 'stepId', matches: '^fit' }] }, ctx)).toBeFalse();
-      expect(evaluateCondition({ any: [] }, ctx)).toBeTrue();
+      const read = (f: string) => ({ 'self.color': 'STRAW', 'self.routingId': 'root-weld' } as Record<string, string>)[f] ?? '';
+      expect(formConditionMatches(all(is('self.color', 'straw')), read)).toBeTrue();
+      expect(formConditionMatches(all(is('self.color', 'blue', 'Straw')), read)).toBeTrue();
+      expect(formConditionMatches(all(isNot('self.color', '')), read)).toBeTrue();
+      expect(formConditionMatches(all(is('self.routingId', 'ROOT-WELD')), read)).toBeTrue();
+      expect(formConditionMatches(all({ field: 'self.routingId', op: 'contains', value: 'fit' }), read)).toBeFalse();
+      expect(formConditionMatches(undefined, read)).toBeTrue();
+      expect(formConditionMatches({ op: 'any' as const, items: [] }, read)).toBeTrue();
     });
   });
 });

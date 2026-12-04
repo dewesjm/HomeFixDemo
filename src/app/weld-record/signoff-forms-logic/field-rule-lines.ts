@@ -4,7 +4,7 @@
    Prepopulated from rules say their order; each Check is a line of its own. Never-required, never-disabled and not-prepopulated add no line. */
 import { FieldActivation } from '../../data/signoff-type-forms';
 import { lookupCatalogField } from '../catalogs/field-catalog';
-import { FieldCondition, hasClauses } from '../conditions-logic/form-conditions';
+import { ConditionGroup, hasClauses } from '../conditions-logic/condition-group';
 import {
   builtInShowCondition, conditionText, effectiveShowIf, effectiveFills, effectiveDisabledIf, effectiveRequired,
   effectiveRequiredIf, hasFixedRules, isAlwaysReadOnly, fillSourceText, fillOrdinal,
@@ -24,7 +24,7 @@ const FIXED_REQUIRED_BEHAVIOR: Record<string, string> = {
 const ALWAYS = 'Always';
 
 const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
-const whenText = (cond: FieldCondition | undefined) => hasClauses(cond) ? capitalize(conditionText(cond)) : ALWAYS;
+const whenText = (cond: ConditionGroup | undefined) => hasClauses(cond) ? capitalize(conditionText(cond)) : ALWAYS;
 
 export function fieldRuleLines(act: FieldActivation, stepLabel: (stepId: string) => string): FieldRuleLine[] {
   const rules: [string, string][] = [];

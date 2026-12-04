@@ -50,7 +50,7 @@ describe('shown-fields', () => {
   it('a field drawn by another step form is an ordinary field elsewhere (Consumable Insert and Defer Tack on Tack)', () => {
     const j = job();
     const def = DEFAULT_TYPE_DEFINITIONS.find(a => a.typeId === 'tack')!;
-    setStepFieldConfig('pipe', [{ ...def, fields: [...def.fields, { key: 'consumableInsertType', showIf: { all: [] } }, { key: 'deferTack' }, { key: 'affectedItem' }] }]);
+    setStepFieldConfig('pipe', [{ ...def, fields: [...def.fields, { key: 'consumableInsertType', showIf: { op: 'all' as const, items: [] } }, { key: 'deferTack' }, { key: 'affectedItem' }] }]);
     const keys = fieldsShown(stageOf(j, 'tack'), j).map(f => f.key);
     expect(keys).toContain('consumableInsertType');
     expect(keys).toContain('deferTack');
@@ -90,7 +90,7 @@ describe('shown-fields visibleSignoffFields', () => {
     const both = fitJob({ jointDesign: 'C-65' });
     setStepFieldConfig('pipe', DEFAULT_TYPE_DEFINITIONS.map(a => a.typeId === 'fit' ? { ...a, fields: [
       { key: 'consumableInsertType', required: false },
-      { key: 'consumableInsertSize', required: true, disabledIf: { all: [{ source: 'jointDetail', key: 'material.titanium', equals: 'No' }] } },
+      { key: 'consumableInsertSize', required: true, disabledIf: { op: 'all' as const, items: [{ field: 'material.titanium', op: 'is' as const, value: 'No' }] } },
       { key: 'deferTack' },
     ] as FieldActivation[] } : a));
     const shown = visibleSignoffFields(fitOf(both), both, {});

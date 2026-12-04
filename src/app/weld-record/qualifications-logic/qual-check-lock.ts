@@ -6,7 +6,7 @@ import { WorkflowStage } from '../model/workflow-types';
 import { DEVIATIONS_ON } from '../deviation-logic/deviations-switch';
 import { lookupCatalogField } from '../catalogs/field-catalog';
 import { drawnFieldRule } from '../signoff-forms-logic/shown-fields';
-import { buildConditionContext } from '../signoff-forms-logic/condition-context';
+import { formReader } from '../signoff-forms-logic/condition-context';
 import { conditionRequirements, heldQuals } from './qual-conditions';
 import { qualCheck } from './qualifications';
 
@@ -18,6 +18,6 @@ export const QUAL_CHECK_FAILED = 'Qualification Check failed';
 /* true when the step's form shows a Qualification Check that fails for the person signing */
 export function qualCheckLocked(stage: WorkflowStage, job: Job | undefined, stages: WorkflowStage[] = [], fab: Record<string, string> = {}): boolean {
   if (DEVIATIONS_ON || !job || stage.signed || lookupCatalogField(QUAL_CHECK_KEY)?.inactive) return false;
-  if (!drawnFieldRule(stage, buildConditionContext(stage, job, stages, fab), QUAL_CHECK_KEY).shown) return false;
+  if (!drawnFieldRule(stage, formReader(stage, job, stages, fab), QUAL_CHECK_KEY).shown) return false;
   return qualCheck(heldQuals(), conditionRequirements(job, stage, fab, stages)).status === 'failed';
 }

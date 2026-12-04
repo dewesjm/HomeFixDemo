@@ -10,7 +10,7 @@ import { fabricationErrors } from '../fabrication-logic/fabrication-form';
 import { visibleStageFields } from './stage-form';
 import { isVerifyRow } from '../catalogs/field-catalog';
 import { testJob } from '../../testing/test-job';
-import { buildConditionContext } from '../signoff-forms-logic/condition-context';
+import { formReader } from '../signoff-forms-logic/condition-context';
 
 /* fixed fixture, not a seeded joint, so the routings each test reads always exist */
 const job = (over: Partial<Job> = {}): Job => testJob(over);
@@ -163,7 +163,7 @@ describe('joint-form sign-validation', () => {
     const gwp = fields.find(f => f.key === 'weldProcedure')!;
     const min = fields.find(f => f.key === 'actualPhMin')!;
     const blur = (errors: Record<string, string>, st: WorkflowStage, f: typeof min) =>
-      errorsAfterBlur(errors, st, 'tack', f, buildConditionContext(st, j, []), fields);
+      errorsAfterBlur(errors, st, 'tack', f, formReader(st, j, []), fields);
     const before = { 'tack:weldProcedure': 'GWP is required', 'tack:actualPhMax': 'Actual PH Max is below Actual PH Min' };
     expect(blur(before, tack, gwp)['tack:weldProcedure']).toBeUndefined();
     expect(blur(before, tack, min)['tack:actualPhMax']).toBeUndefined();

@@ -1,15 +1,15 @@
 import { all, is } from '../conditions-logic/condition-builders';
 import { JOBS, Job } from '../../data/jobs';
 import { conditionField, conditionFields, conditionRequirements, qualConditions, setQualConditions } from '../qualifications-logic/qual-conditions';
-import { buildConditionContext } from '../signoff-forms-logic/condition-context';
-import { evaluateCondition } from '../conditions-logic/form-conditions';
+import { formReader } from '../signoff-forms-logic/condition-context';
+import { formConditionMatches } from '../conditions-logic/form-conditions';
 import { conditionText } from '../signoff-forms-logic/field-rules';
 import { WorkflowStage } from '../model/workflow-types';
 import { newWorkflow } from '../routing-logic/build-stages';
 import { fieldCatalog, formFields, lookupCatalogField } from './field-catalog';
 import { JOINT_AND_FABRICATION_FIELDS, JOINT_DETAIL_FIELDS, ROUTING_CONDITION_FIELDS, allStepAnswerFields, catalogField, formFieldValues, fieldChoiceLabel, jointOrFabricationField, readsFabrication, stageConditionFields, stepAnswerFieldsBefore } from './field-choices';
 import { exceptionConditionFields } from '../attribute-codes-logic/exception-text';
-import { clauseChoices } from '../admin/signoff-type-forms/rules/condition-choices';
+import { formConditionSections, formEditorField } from './form-condition-sections';
 import { catalogSections } from './editor-sections';
 import { recheckFabricationRules } from '../routing-logic/route-changes';
 import { getTemplates, updateStageTemplate } from '../routing-logic/routing-settings-rules';
@@ -99,14 +99,12 @@ describe('what each screen offers', () => {
     expect(catalogField('nInd', 'pipe')!.label).toBe('N Ind.');
   });
 
-  it('starts each flat list name with the Source, without doubling Fabrication', () => {
-    const labels = clauseChoices([{ key: 'x', label: 'X', yesNo: true, values: [] }], false).map(c => c.label);
-    const at = (label: string) => labels.indexOf(label);
-    expect(labels[0]).toBe('This form: X');
-    expect(at('Calculated: Controlled Material')).toBeGreaterThan(at('Joint Details: N Ind.'));
-    expect(at('Fabrication: Drawing Rev Execution')).toBeGreaterThan(at('Calculated: Controlled Material'));
-    expect(labels.slice(-4)).toEqual(['Routing ID matches', 'Rejected phase has RT/UT', 'Rejected phase has NQC RT/UT', 'Engineering override']);
-    expect(labels.some(l => l.startsWith('Fabrication: Fabrication'))).toBeFalse();
+  it('form conditions offer this form, the routing, then the joint sections, without doubling Fabrication', () => {
+    const sections = formConditionSections([formEditorField({ key: 'x', label: 'X', type: 'checkbox' })], false);
+    expect(sections.map(s => s.name)).toEqual(['This form', 'This routing', 'Joint Details', 'Calculated', 'Fabrication']);
+    expect(sections[0].fields).toEqual([{ key: 'self.x', label: 'X', options: [{ value: 'yes', label: 'Yes' }] }]);
+    expect(sections[1].fields.map(f => f.label)).toEqual(['Routing ID', 'Engineering override', 'Rejected phase has RT/UT', 'Rejected phase has NQC RT/UT']);
+    expect(sections.flatMap(s => s.fields).some(f => f.label.startsWith('Fabrication: Fabrication'))).toBeFalse();
   });
 });
 
@@ -145,11 +143,11 @@ describe('condition catalog', () => {
 
   it('form conditions read the catalog and keep their sentences', () => {
     const titanium = job({ materialType1: 'nothing', materialType2: 'nothing' });
-    const cond = { all: [{ source: 'jointDetail' as const, key: 'material.titanium', equals: 'No' }] };
-    expect(evaluateCondition(cond, buildConditionContext(stage, titanium, []))).toBeTrue();
+    const cond = all(is('material.titanium', 'No'));
+    expect(formConditionMatches(cond, formReader(stage, titanium, []))).toBeTrue();
     expect(conditionText(cond)).toBe('the joint is not titanium');
-    const fab = { all: [{ source: 'jointDetail' as const, key: 'fab.location', equals: 'SHOP-1' }] };
-    expect(evaluateCondition(fab, buildConditionContext(stage, job(), [], { location: 'SHOP-1' }))).toBeTrue();
+    const fab = all(is('fab.location', 'SHOP-1'));
+    expect(formConditionMatches(fab, formReader(stage, job(), [], { location: 'SHOP-1' }))).toBeTrue();
   });
 });
 

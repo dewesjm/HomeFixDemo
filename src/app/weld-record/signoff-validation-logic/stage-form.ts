@@ -10,8 +10,9 @@ import { WorkflowStage } from '../model/workflow-types';
 import { ACTUAL_REQUIREMENT, SHOW_WELD_OVERRIDES } from '../signoff-forms-logic/weld-fields';
 import { ewaccChoices, hasEwaccRule, isFilledByRule } from '../signoff-forms-logic/field-fill';
 import { rtDegreeRequired } from '../signoff-forms-logic/rt-degree-minimum';
-import { evaluateCondition, conditionClauses } from '../conditions-logic/form-conditions';
-import { buildConditionContext } from '../signoff-forms-logic/condition-context';
+import { formConditionMatches, readsSelfOnly } from '../conditions-logic/form-conditions';
+import { NEEDS_OTHER_ROUTINGS } from '../signoff-forms-logic/stage-property-keys';
+import { formReader } from '../signoff-forms-logic/condition-context';
 import { fieldActivation } from '../signoff-forms-logic/signoff-type-form-rules';
 import { effectiveShowIf } from '../signoff-forms-logic/field-rules';
 import { definedFields } from '../signoff-forms-logic/shown-fields';
@@ -38,7 +39,7 @@ export const REQUIREMENT_KEYS = new Set(Object.values(ACTUAL_REQUIREMENT));
 
 /* Fields listed by the selected Type form, with evaluated rules and runtime option lists. */
 export function visibleStageFields(stage: WorkflowStage, ctx: StageFormContext): FormField[] {
-  const condCtx = buildConditionContext(stage, ctx.job, ctx.stages, ctx.fab);
+  const condCtx = formReader(stage, ctx.job, ctx.stages, ctx.fab);
   return definedFields(stage, condCtx).map(f => stageFieldOptions(f, stage, ctx)).filter(f => {
     if (!f.key.startsWith('override')) return true;
     return SHOW_WELD_OVERRIDES && !!getProcedureOverride(stage.inputs['weldProcedure'] ?? '', stage.inputs['wtn'] ?? '');
@@ -132,6 +133,6 @@ function baseFieldOptions(f: FormField, stage: WorkflowStage, ctx: StageFormCont
 export function hiddenFieldsWithValues(stage: WorkflowStage): FormField[] {
   return formInputFields(stage).filter(f => {
     const show = effectiveShowIf(fieldActivation(stage, f.key));
-    return !!show && conditionClauses(show).every(c => c.source === 'field') && !evaluateCondition(show, buildConditionContext(stage, undefined, [])) && !!stage.inputs[f.key];
+    return !!show && readsSelfOnly(show, NEEDS_OTHER_ROUTINGS) && !formConditionMatches(show, formReader(stage, undefined, [])) && !!stage.inputs[f.key];
   });
 }

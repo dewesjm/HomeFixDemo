@@ -4,7 +4,8 @@
    side isn't a number. NC or blank on either side skips the comparison (blank is the Required rule's,
    and a value that isn't a number is the Format's). */
 import { CheckOperand, CheckRule, FieldCheck } from '../../data/signoff-type-forms';
-import { ConditionContext, evaluateCondition, hasClauses } from '../conditions-logic/form-conditions';
+import { FormReader, formConditionMatches, selfKey } from '../conditions-logic/form-conditions';
+import { hasClauses } from '../conditions-logic/condition-group';
 import { fieldChoiceLabel, jointOrFabricationField } from '../catalogs/field-choices';
 import { lookupCatalogField } from '../catalogs/field-catalog';
 import { conditionText } from '../signoff-forms-logic/field-rules';
@@ -20,9 +21,9 @@ export const CHECK_RULES: { value: CheckRule; label: string }[] = [
 ];
 
 /* an operand's value right now ('' = nothing to compare with) */
-function operandValue(o: CheckOperand | undefined, ctx: ConditionContext): string {
+function operandValue(o: CheckOperand | undefined, ctx: FormReader): string {
   if (!o) return '';
-  const raw = o.from === 'number' ? o.value : o.from === 'field' ? ctx.inputs[o.key] ?? '' : ctx.jointDetail(o.key);
+  const raw = o.from === 'number' ? o.value : o.from === 'field' ? ctx(selfKey(o.key)) : ctx(o.key);
   const v = String(raw ?? '').trim();
   return v.toUpperCase() === 'NC' ? '' : v;
 }
@@ -58,11 +59,11 @@ function fails(rule: CheckRule, value: string, low: string, high: string): boole
 }
 
 /* the error from the first failing check ('' = none) */
-export function checkError(checks: FieldCheck[] | undefined, label: string, raw: string | undefined, ctx: ConditionContext): string {
+export function checkError(checks: FieldCheck[] | undefined, label: string, raw: string | undefined, ctx: FormReader): string {
   const value = String(raw ?? '').trim();
   if (!value || value.toUpperCase() === 'NC') return '';
   for (const c of checks ?? []) {
-    if (hasClauses(c.when) && !evaluateCondition(c.when, ctx)) continue;
+    if (!formConditionMatches(c.when, ctx)) continue;
     const low = operandValue(c.value, ctx);
     const high = c.rule === 'between' ? operandValue(c.high, ctx) : '';
     if (fails(c.rule, value, low, high)) return c.message?.trim() || standardMessage(c.rule, label, low, high);
@@ -71,7 +72,7 @@ export function checkError(checks: FieldCheck[] | undefined, label: string, raw:
 }
 
 /* the error for one field of a step ('' = none) */
-export function stageCheckError(stage: WorkflowStage, field: { key: string; label: string }, raw: string | undefined, ctx: ConditionContext): string {
+export function stageCheckError(stage: WorkflowStage, field: { key: string; label: string }, raw: string | undefined, ctx: FormReader): string {
   return checkError(fieldActivation(stage, field.key).checks, field.label, raw, ctx);
 }
 

@@ -61,7 +61,7 @@ describe('Configured Repair Code routing', () => {
   it('uses configured return destinations with preview parity, stable renames, History and Deprogress', () => {
     rule('rejecting-ndt'); const id = choose();
     setRepairCodes(getRepairCodes().map(r => r.code === 'extra' ? { ...r, name: 'Recheck' } : r));
-    expect(conditionText({ all: [{ source: 'field', key: 'repairType', equals: 'extra' }] })).toBe('Repair Code is Recheck');
+    expect(conditionText({ op: 'all' as const, items: [{ field: 'self.repairType', op: 'is' as const, value: 'extra' }] })).toBe('Repair Code is Recheck');
     const preview = service.previewSignoff(wf(), job, id);
     expect(preview.target?.id).toBe('root-ndt-mtpt');
     expect(service.signStage(job, id, [{ label: 'Repair Code', value: 'Recheck' }])).toBeTrue();

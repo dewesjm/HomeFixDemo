@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { conditionToWork } from './rules/condition-work';
+import { NO_CONDITION } from '../../conditions-logic/condition-group';
 import { FieldConditionEditorComponent } from './field-condition-editor.component';
 import { WTN, fillChoiceId } from './rules/definition-edits';
 
@@ -7,7 +7,7 @@ describe('Prepopulated from picker', () => {
   const setup = () => {
     const fixture = TestBed.createComponent(FieldConditionEditorComponent);
     fixture.componentRef.setInput('kind', 'fill');
-    fixture.componentRef.setInput('group', conditionToWork(undefined));
+    fixture.componentRef.setInput('group', NO_CONDITION);
     fixture.componentRef.setInput('stepFields', []);
     fixture.componentRef.setInput('fillChoices', [
       { id: fillChoiceId(WTN, 'weldProcess'), stepId: WTN, key: 'weldProcess', label: 'WTN: Weld Process' },
@@ -38,5 +38,11 @@ describe('Prepopulated from picker', () => {
   it('has no search box beside the droplist', () => {
     const { el } = setup();
     expect(el.querySelector('input')).toBeNull();
+  });
+
+  it("offers this form and the routing's id and engineering override, nothing from the joint", () => {
+    const { fixture } = setup();
+    expect(fixture.componentInstance.sections().map(s => s.name)).toEqual(['This routing']);
+    expect(fixture.componentInstance.sections()[0].fields.map(f => f.key)).toEqual(['self.routingId', 'self.engineeringEntry']);
   });
 });
