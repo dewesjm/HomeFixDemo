@@ -260,3 +260,26 @@ test('Foreman can manage Makeup through Services and Riley can switch capacity',
   await actingAs.selectOption('');
   await expect(role.locator('option:checked')).toHaveText('Fitting');
 });
+
+test('Joint details has a History icon button for this joint, shown with the Joint History permission', async ({ page }) => {
+  await page.goto('/pipe-welding');
+  await page.getByRole('button', { name: 'User menu' }).click();
+  await page.getByLabel('View as').selectOption({ label: 'Casey (View)' });
+  await page.getByRole('button', { name: 'User menu' }).click();
+  const viewGroup = (allowed: string[]) => page.evaluate(([key, list]) => {
+    localStorage.setItem(key as string, JSON.stringify([{ id: 'g10', name: 'View', description: '', personas: [], allowed: list }]));
+  }, [STORAGE.adminGroups, allowed] as const);
+
+  await viewGroup(['view', 'joint-details', 'joint-history']);
+  await page.goto(jointUrl(FIT_JOINT));
+  const historyButton = page.getByRole('button', { name: "Open this joint's History" });
+  await expect(historyButton).toHaveAttribute('title', "This joint's History");
+  await historyButton.click();
+  await expect(page).toHaveURL(new RegExp(`jointHistory=`));
+  await expect(page.getByRole('heading', { name: 'History' })).toBeVisible();
+
+  await viewGroup(['view', 'joint-details']);
+  await page.goto(jointUrl(FIT_JOINT));
+  await expect(page.getByRole('heading', { name: 'Joint details' })).toBeVisible();
+  await expect(page.getByRole('button', { name: "Open this joint's History" })).toHaveCount(0);
+});

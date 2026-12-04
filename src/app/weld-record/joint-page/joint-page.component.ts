@@ -6,6 +6,7 @@ import { ViewerService } from '../access-logic/viewer.service';
    override state JointOverridesService; the form rules live in rules/. */
 import { FormField } from '../catalogs/field-catalog';
 import { Component, HostListener, computed, inject, signal, OnDestroy } from '@angular/core';
+import { LucideHistory } from '@lucide/angular';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -63,7 +64,7 @@ import { LoadedJoint, captureLoaded, hasUnsavedEdits, rebaselineAfterSignoff } f
   standalone: true,
   imports: [
     CommonModule, FormsModule, RoutingPanelComponent, JointDetailsPanelComponent, StructuralJointDetailsPanelComponent, FabricationPanelComponent, SignoffPanelComponent,
-    DeviationAcceptDialogComponent
+    DeviationAcceptDialogComponent, LucideHistory
   ],
   providers: [JointOverridesService, SignoffFormEditsService, SignoffFormErrorsService],
   templateUrl: './joint-page.component.html'
@@ -454,6 +455,11 @@ export class JointPageComponent implements OnDestroy {
     if (from === 'assignments') return '/assignments';
     if (from === 'history' && this.viewer.canViewHistoryPage()) return '/history';
     return SEARCH_PAGE[this.jointType];
+  }
+
+  /* History filtered to this joint, as the search pages' History button opens it */
+  openHistory(job: Job) {
+    this.router.navigate(['/history'], { queryParams: { job: job.id, jointHistory: job.id } });
   }
 
   back() {

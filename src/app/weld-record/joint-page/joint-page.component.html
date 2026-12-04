@@ -9,6 +9,12 @@
       Hull {{ j.hull }} · {{ j.drawing || '-' }} · {{ j.joint || '-' }} ·
       <strong>Routing:</strong> {{ currentRouting() }}
     </span>
+    @if (viewer.canViewJointHistory()) {
+      <button type="button" class="btn btn-ghost btn-xs ml-auto self-center" title="This joint's History"
+              aria-label="Open this joint's History" (click)="openHistory(j)">
+        <svg lucideHistory class="size-4" aria-hidden="true"></svg>
+      </button>
+    }
   </div>
 
   <app-routing-panel [stages]="routingModel()" [selectedRouting]="selectedRouting()" />
