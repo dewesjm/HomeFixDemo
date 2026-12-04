@@ -8,7 +8,6 @@
 import { STORAGE } from './storage-keys';
 import { RT_DEGREE_OPTIONS } from './jobs';
 import { nqcStepId } from './welding-step-ids';
-import { migrateSignoffFormField } from './signoff-form-fields-migration';
 
 export type SignoffFormFieldType = 'text' | 'number' | 'select' | 'checkbox' | 'radio';
 
@@ -213,7 +212,7 @@ export function getSignoffFormFields(): SignoffFormField[] {
     const saved = localStorage.getItem(STORAGE.signoffFormFields);
     const rows: unknown = saved ? JSON.parse(saved) : undefined;
     cache = Array.isArray(rows) && rows.every(r => r && typeof r.key === 'string' && typeof r.label === 'string' && typeof r.type === 'string')
-      ? (rows as SignoffFormField[]).map(r => migrateSignoffFormField(r, DEFAULT_SIGNOFF_FORM_FIELDS)) : structuredClone(DEFAULT_SIGNOFF_FORM_FIELDS);
+      ? rows as SignoffFormField[] : structuredClone(DEFAULT_SIGNOFF_FORM_FIELDS);
   } catch {
     cache = structuredClone(DEFAULT_SIGNOFF_FORM_FIELDS);
   }

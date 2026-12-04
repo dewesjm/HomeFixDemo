@@ -1,7 +1,7 @@
 /* Every localStorage key the app uses, in one place. */
 export const STORAGE = {
   appVersion: 'welding:app-version',
-  workflows: 'welding:workflows:v6',
+  workflows: 'welding:workflows:v7',
   offlineJointPrefix: 'welding:offline-joint:v1:',
   stageTemplates: 'welding:stage-templates:v7',
   signoffTypeRouting: 'welding:signoff-type-routing:v1',
@@ -17,8 +17,6 @@ export const STORAGE = {
   shipLocations: 'welding:ship-locations:v1',
   repairCodes: 'welding:repair-codes:v1',
   weldColors: 'welding:weld-colors:v1',
-  /* not read any more (weld positions come from Weld Engineering); listed so clearStaleCaches removes old saves */
-  weldPositions: 'welding:weld-positions:v1',
   locations: 'welding:locations:v1',
   jointDesigns: 'welding:joint-designs:v3',
   mclTraceability: 'welding:mcl-traceability:v2',
@@ -55,7 +53,7 @@ export const STORAGE = {
   qualConditions: 'welding:qual-conditions:v8',
   featureToggles: 'welding:feature-toggles:v1',
   stepFieldConfig: 'welding:step-field-config:v27',
-  signoffFormFields: 'welding:signoff-form-fields:v2',
+  signoffFormFields: 'welding:signoff-form-fields:v3',
   attributeCodeExceptions: 'welding:attribute-code-exceptions:v1',
 } as const;
 
@@ -63,7 +61,7 @@ export const STORAGE = {
    procedures is included because its seeded GWP/WTN rows are generated from the procedure catalog’s base-material codes
    (jobs.ts) -- a change to those codes without a matching cache clear leaves the GWP/WTN cascade
    silently blank (see storage-keys history, and the v4->v5 bump this line was added for). */
-const STALE_ON_UPDATE = [STORAGE.workflows, STORAGE.stageTemplates, STORAGE.penetrants, STORAGE.inspectionProcedures, STORAGE.defectCodes, STORAGE.signoffTypeRouting, STORAGE.signoffTypes, STORAGE.structuralStageTemplates, STORAGE.structuralSignoffTypeRouting, STORAGE.structuralSignoffTypes, STORAGE.attributeCodeExceptions, STORAGE.shipLocations, STORAGE.weldPositions, STORAGE.procedures, STORAGE.signoffFormFields];
+const STALE_ON_UPDATE = [STORAGE.workflows, STORAGE.stageTemplates, STORAGE.penetrants, STORAGE.inspectionProcedures, STORAGE.defectCodes, STORAGE.signoffTypeRouting, STORAGE.signoffTypes, STORAGE.structuralStageTemplates, STORAGE.structuralSignoffTypeRouting, STORAGE.structuralSignoffTypes, STORAGE.attributeCodeExceptions, STORAGE.shipLocations, STORAGE.procedures, STORAGE.signoffFormFields];
 
 export function clearStaleCaches() {
   STALE_ON_UPDATE.forEach(k => localStorage.removeItem(k));
