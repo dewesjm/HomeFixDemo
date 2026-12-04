@@ -102,15 +102,15 @@ export function hasClauses(g: ConditionGroup | undefined): g is ConditionGroup {
 }
 
 /* nested groups left empty while editing are dropped; the top group is kept even if empty */
-export function pruneGroup(g: ConditionGroup): ConditionGroup {
+export function pruneConditionGroup(g: ConditionGroup): ConditionGroup {
   const items = g.items
-    .map(t => isGroup(t) ? pruneGroup(t) : t)
+    .map(t => isGroup(t) ? pruneConditionGroup(t) : t)
     .filter(t => !isGroup(t) || t.items.length > 0);
   return { op: g.op, items };
 }
 
-export function cloneGroup(g: ConditionGroup): ConditionGroup {
-  return { op: g.op, items: g.items.map(t => isGroup(t) ? cloneGroup(t) : { ...t }) };
+export function cloneConditionGroup(g: ConditionGroup): ConditionGroup {
+  return { op: g.op, items: g.items.map(t => isGroup(t) ? cloneConditionGroup(t) : { ...t }) };
 }
 
 /* every clause that compares a value has one */

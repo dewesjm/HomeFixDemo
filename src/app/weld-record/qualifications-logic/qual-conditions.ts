@@ -1,6 +1,6 @@
 /* Qual conditions (Admin > Qualifications). Two kinds of row:
-   - "when <clauses>, signoff type <type>, require <group>": the clauses are an AND/OR group compared
-     like Routing Settings (qual-when.ts), the requirement an AND/OR group of quals (qual-requirements.ts).
+   - "when <clauses>, signoff type <type>, require <group>": the clauses are an AND/OR group
+     (conditions-logic/condition-group.ts), the requirement an AND/OR group of quals (qual-requirements.ts).
      Each row applies to exactly one Signoff Type, so a requirement on several Types is one row each,
      and nothing applies until the step's Type is picked. Joint Details fields are checked
      on every step of that Type with a Qualification Check; Fabrication and routing answers
@@ -18,9 +18,10 @@ import { QualCondition, SELF, USER_FIELD, defaultQualConditions, loadQualConditi
 import { Job } from '../../data/jobs';
 import { PEOPLE } from '../../data/people';
 import { ConditionCatalogField, StageAnswers } from '../catalogs/field-catalog';
-import { JOINT_AND_FABRICATION_FIELDS, allStepAnswerFields, routingsInOrder, routingAnswerFields } from '../catalogs/field-choices';
+import { JOINT_AND_FABRICATION_FIELDS, allStepAnswerFields, fieldChoiceLabel, routingsInOrder, routingAnswerFields } from '../catalogs/field-choices';
+import { ConditionGroup, GroupClause, clauseWords, groupMatches, groupText, isGroup } from '../conditions-logic/condition-group';
+import { ConditionOption, EditorSection } from '../conditions-logic/condition-fields';
 import { QualGroup, cloneGroup, qualsIn, requirementText } from './qual-requirements';
-import { WhenClause, WhenGroup, isWhenGroup, whenMatches, whenText } from './qual-when';
 
 /* the step being checked; its fields are blank until filled in */
 interface ConditionStep {
@@ -31,8 +32,6 @@ interface ConditionStep {
 }
 
 interface ConditionSubject { job: Job; step: ConditionStep; fab?: Record<string, string>; stages?: StageAnswers[]; }
-
-export interface ConditionOption { value: string; label: string; }
 
 export interface ConditionField {
   key: string;
@@ -136,24 +135,34 @@ export function conditionField(key: string): ConditionField | undefined {
   return conditionFields().find(f => f.key === key);
 }
 
+const FIELD_GROUPS: ConditionField['group'][] = ['Joint Details', 'Calculated', 'Fabrication', 'Routing answers', 'Sign-off', 'User'];
+
+/* the When editor's fields: Type has its own Signoff Type column, and fields off the Qualification Check
+   forms can't match, so neither is offered (a clause saved with one still shows it); User only as the
+   When's one clause */
+export function conditionSections(): EditorSection[] {
+  return FIELD_GROUPS.map(name => ({ name, fields: conditionFields().filter(f => f.group === name).map(f => {
+    const options = f.options();
+    return { key: f.key, label: fieldChoiceLabel({ label: f.label, source: f.group }), ...(options.length ? { options } : {}),
+      hidden: !!(f.ownColumn || f.unavailable), alone: f.key === USER_FIELD };
+  }) }));
+}
+
 /* the person a User row is for; null on a requirement row */
 export function userOf(c: QualCondition): string | null {
   const [t] = c.when.items;
-  return c.when.items.length === 1 && !isWhenGroup(t) && t.field === USER_FIELD ? t.values[0] ?? '' : null;
+  return c.when.items.length === 1 && !isGroup(t) && t.field === USER_FIELD ? t.value ?? '' : null;
 }
 
-/* e.g. "Type is VT", "Weld Color is not Straw or Light Blue", worded like Routing Settings */
-function clauseText(c: WhenClause): string {
+/* e.g. "Type is VT", "Weld Color is not Straw" */
+function clauseText(c: GroupClause): string {
   const f = conditionField(c.field);
-  const label = f?.label ?? c.field;
-  if (c.op === 'contains') return `${label} contains "${(c.values[0] ?? '').trim()}"`;
-  const values = c.values.length ? c.values.map(v => f?.valueLabel(v) ?? v).join(' or ') : '(nothing)';
-  return `${label} ${c.op === 'isNot' ? 'is not' : 'is'} ${values}`;
+  return clauseWords(c, f?.label ?? c.field, v => f?.valueLabel(v) ?? v);
 }
 
 /* an empty When applies to every joint of the row's Type */
 export const conditionWhenText = (c: QualCondition) =>
-  c.when.items.length ? whenText(c.when, clauseText) : c.type ? 'Always' : '';
+  c.when.items.length ? groupText(c.when, clauseText) : c.type ? 'Always' : '';
 
 /* every Signoff Type a row can apply to */
 export const signoffTypeChoices = (): ConditionOption[] => conditionField(TYPE_FIELD)?.options() ?? [];
@@ -165,8 +174,8 @@ export const conditionTypeText = (c: QualCondition) => c.type ? signoffTypeLabel
 /* what a saved row uses that no form with a Qualification Check has, so that part can never match */
 export function notOnCheckForm(c: QualCondition): string[] {
   if (userOf(c) !== null) return [];
-  const fields = (g: WhenGroup): string[] => g.items.flatMap(t => {
-    if (isWhenGroup(t)) return fields(t);
+  const fields = (g: ConditionGroup): string[] => g.items.flatMap(t => {
+    if (isGroup(t)) return fields(t);
     const f = conditionField(t.field);
     return !f || f.unavailable ? [f?.label ?? t.field] : [];
   });
@@ -174,10 +183,15 @@ export function notOnCheckForm(c: QualCondition): string[] {
   return [...new Set([...fields(c.when), ...(c.type && !offered ? [signoffTypeLabel(c.type)] : [])])];
 }
 
-/* the step's Type must be the row's, and the When must match (an empty one always does) */
+/* the step's Type must be the row's, and the When must match (an empty one always does; an empty
+   nested group matches nothing). Has attribute code reads every slot, joined by commas. */
 function applies(c: QualCondition, valueOf: (field: string) => string | undefined): boolean {
   if (!c.type || c.type !== valueOf(TYPE_FIELD)) return false;
-  return !c.when.items.length || whenMatches(c.when, valueOf);
+  const read = (field: string) => {
+    const value = valueOf(field);
+    return field === 'attributeCodes' && value !== undefined ? value.split(',') : value;
+  };
+  return !c.when.items.length || groupMatches(c.when, read, false);
 }
 
 /* the saved rows; null until the rows are first saved */

@@ -1,10 +1,9 @@
 import {
   ConditionGroup, GroupClause, clauseMatches, clauseWithOp, clauseWithValue, clauseWords, groupComplete,
-  groupMatches, groupText, hasClauses, newNestedGroup, pruneGroup, withAdded, withItem, withoutItem,
+  groupMatches, groupText, hasClauses, newNestedGroup, pruneConditionGroup, withAdded, withItem, withoutItem,
 } from './condition-group';
 import { conditionsMatch } from './joint-conditions';
 import { evaluateCondition } from './form-conditions';
-import { whenMatches } from '../qualifications-logic/qual-when';
 
 describe('condition group', () => {
   const c = (field: string, op: GroupClause['op'], value?: string): GroupClause => value === undefined ? { field, op } : { field, op, value };
@@ -79,7 +78,7 @@ describe('condition group', () => {
     it('prunes empty nested groups, knows complete and empty', () => {
       const empty: ConditionGroup = { op: 'all', items: [{ op: 'any', items: [] }] };
       expect(hasClauses(empty)).toBeFalse();
-      expect(pruneGroup(empty)).toEqual({ op: 'all', items: [] });
+      expect(pruneConditionGroup(empty)).toEqual({ op: 'all', items: [] });
       expect(groupComplete(g)).toBeTrue();
       expect(groupComplete({ op: 'all', items: [c('f', 'is'), c('f', 'blank')] })).toBeFalse();
       expect(groupComplete({ op: 'all', items: [c('f', 'blank')] })).toBeTrue();
@@ -112,12 +111,6 @@ describe('condition group', () => {
       expect(conditionsMatch([[{ field: 'self.color', op: 'isNot', values: ['straw', 'blue'] }]], job, [],
         { inputs: { color: 'Blue' }, signoffInputs: {} } as never)).toBeFalse();
       expect(conditionsMatch([], job)).toBeTrue();
-    });
-
-    it('Qualifications: an empty When matches nothing; a value that cannot be read matches nothing', () => {
-      expect(whenMatches({ op: 'all', items: [] }, () => 'x')).toBeFalse();
-      expect(whenMatches({ op: 'all', items: [{ field: 'f', op: 'isNot', values: ['x'] }] }, () => undefined)).toBeFalse();
-      expect(whenMatches({ op: 'all', items: [{ field: 'attributeCodes', op: 'is', values: ['b1'] }] }, () => 'A1,B1')).toBeTrue();
     });
 
     it('Signoff Type Forms compare any case', () => {

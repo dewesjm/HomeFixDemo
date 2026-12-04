@@ -1,0 +1,67 @@
+<div class="flex flex-wrap items-center gap-2" [class]="nested() ? 'border border-base-300 rounded-box px-2 py-1' : ''">
+  @if (!aloneRow()) {
+    <select class="select select-bordered select-sm w-auto" [ngModel]="group().op" (ngModelChange)="setOp($event)"
+            aria-label="Match all or any of these">
+      <option value="all">All of (AND)</option>
+      <option value="any">Any of (OR)</option>
+    </select>
+  }
+
+  @for (t of group().items; track $index; let i = $index) {
+    @if (i > 0) { <span class="font-semibold">{{ group().op === 'all' ? 'AND' : 'OR' }}</span> }
+    @if (asGroup(t); as g) {
+      <app-condition-editor [group]="g" [sections]="sections()" [nested]="true" (changed)="setItem(i, $event)" (removed)="removeItem(i)" />
+    } @else {
+      @let c = asClause(t);
+      <div class="flex flex-wrap items-center gap-1 max-w-2xl">
+        <select class="select select-bordered select-sm w-auto max-w-full" [ngModel]="c.field" (ngModelChange)="setField(i, $event)"
+                aria-label="Field">
+          @for (s of sectionsFor(c.field); track s.name) {
+            <optgroup [label]="s.name">
+              @for (f of s.fields; track f.key) { <option [ngValue]="f.key">{{ f.label }}</option> }
+            </optgroup>
+          }
+        </select>
+        @if (aloneRow()) {
+          <span>is</span>
+        } @else {
+          <select class="select select-bordered select-sm w-auto" [ngModel]="c.op" (ngModelChange)="setComparison(i, $event)"
+                  aria-label="Comparison">
+            @for (o of ops; track o.op) { <option [ngValue]="o.op">{{ o.label }}</option> }
+          </select>
+        }
+        @if (takesValue(c.op)) {
+          @if (typed(c)) {
+            <input type="text" class="input input-bordered input-sm w-44" aria-label="Value"
+                   [ngModel]="c.value ?? ''" (change)="setValue(i, $any($event.target).value)" />
+          } @else {
+            <select class="select select-bordered select-sm w-auto max-w-full" [ngModel]="c.value ?? ''" (ngModelChange)="setValue(i, $event)"
+                    aria-label="Value">
+              @if (!aloneRow()) { <option value="">Select a value…</option> }
+              @for (o of options(c); track o.value) { <option [value]="o.value">{{ o.label }}</option> }
+            </select>
+          }
+        }
+        @if (!aloneRow()) {
+          <button type="button" class="btn btn-ghost btn-sm" (click)="removeItem(i)" aria-label="Remove clause">
+            <svg lucideX class="size-4"></svg>
+          </button>
+        }
+        @if (!complete(c)) { <div class="text-error mt-1 basis-full">Enter or select a value.</div> }
+      </div>
+    }
+  }
+
+  @if (!aloneRow()) {
+    <button type="button" class="btn btn-sm" (click)="addClause()">Add clause</button>
+    <button type="button" class="btn btn-sm" (click)="addGroup()">Add group</button>
+  }
+  @if (nested()) {
+    <button type="button" class="btn btn-ghost btn-sm" (click)="removed.emit()" aria-label="Remove group">
+      <svg lucideX class="size-4"></svg>
+    </button>
+  }
+  @if (!nested() && !group().items.length && emptyText()) {
+    <div class="basis-full text-sm">{{ emptyText() }}</div>
+  }
+</div>

@@ -183,7 +183,7 @@ describe('Qualifications', () => {
   it('offers Fabrication and matches only once it is filled in', () => {
     expect(conditionField('fab.id1')?.group).toBe('Fabrication');
     const require = { op: 'all' as const, items: ['Q1'] };
-    setQualConditions([{ when: { op: 'all', items: [{ field: 'fab.id1', op: 'isNot', values: ['X'] }] }, require, type: 'vt' }]);
+    setQualConditions([{ when: { op: 'all', items: [{ field: 'fab.id1', op: 'isNot', value: 'X' }] }, require, type: 'vt' }]);
     expect(conditionRequirements(job(), { inspectionType: 'vt' }, {}).length).toBe(0);
     expect(conditionRequirements(job(), { inspectionType: 'vt' }, { id1: 'MIC-1' }).length).toBe(1);
   });
@@ -197,7 +197,7 @@ describe('Qualifications', () => {
 
   it('matches a routing answer once that routing is signed', () => {
     const require = { op: 'all' as const, items: ['Q1'] };
-    setQualConditions([{ when: { op: 'all', items: [{ field: 'step.root-weld.weldProcess', op: 'isNot', values: ['smaw'] }] }, require, type: 'vt' }]);
+    setQualConditions([{ when: { op: 'all', items: [{ field: 'step.root-weld.weldProcess', op: 'isNot', value: 'smaw' }] }, require, type: 'vt' }]);
     const root = (signed: boolean, weldProcess: string) => [{ id: 'root-weld', signed, inputs: { weldProcess }, signoffInputs: {} }];
     expect(conditionRequirements(job(), { inspectionType: 'vt' }, {}, root(false, 'gtaw')).length).toBe(0);
     expect(conditionRequirements(job(), { inspectionType: 'vt' }, {}, root(true, 'gtaw')).length).toBe(1);
@@ -207,14 +207,14 @@ describe('Qualifications', () => {
   it('still answers a blank joint-only Calculated row, unlike a blank Fabrication-dependent one', () => {
     const require = { op: 'all' as const, items: ['Q1'] };
     const none = job({ attributeCode1: '', attributeCode2: '', attributeCode3: '', attributeCode4: '' });
-    setQualConditions([{ when: { op: 'all', items: [{ field: 'attributeCodes', op: 'isNot', values: ['X'] }] }, require, type: 'vt' }]);
+    setQualConditions([{ when: { op: 'all', items: [{ field: 'attributeCodes', op: 'isNot', value: 'X' }] }, require, type: 'vt' }]);
     expect(conditionRequirements(none, { inspectionType: 'vt' }, {}, []).length).toBe(1);
     expect(conditionField('attributeCodes')?.group).toBe('Calculated');
   });
 
   it('reads the shipboard entry once Fit is signed', () => {
     const require = { op: 'all' as const, items: ['Q1'] };
-    setQualConditions([{ when: { op: 'all', items: [{ field: 'fabricationShipboard', op: 'isNot', values: ['Yes'] }] }, require, type: 'vt' }]);
+    setQualConditions([{ when: { op: 'all', items: [{ field: 'fabricationShipboard', op: 'isNot', value: 'Yes' }] }, require, type: 'vt' }]);
     expect(conditionRequirements(job(), { inspectionType: 'vt' }, {}, []).length).toBe(0);
     expect(conditionRequirements(job(), { inspectionType: 'vt' }, {}, [{ id: 'fit', signed: true, inputs: {}, signoffInputs: {} }]).length).toBe(1);
   });

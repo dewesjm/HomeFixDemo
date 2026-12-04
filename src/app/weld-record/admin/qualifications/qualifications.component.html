@@ -27,7 +27,7 @@
           <tr>
             @if (editingId() === r.uid) {
               <td class="align-top">
-                <app-when-group-editor [group]="r.c.when" (changed)="setWhen(r.uid, $event)" />
+                <app-condition-editor [group]="r.c.when" [sections]="whenSections" [emptyText]="r.userRow ? '' : 'Always'" (changed)="setWhen(r.uid, $event)" />
               </td>
               <td class="align-top">
                 @if (r.userRow) {

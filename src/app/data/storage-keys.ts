@@ -50,7 +50,7 @@ export const STORAGE = {
   procedureImagePrefix: 'welding:procedure-image:v1:',
   makeup: 'welding:makeup:v4',
   makeupExamples: 'welding:makeup-examples:v1',
-  qualConditions: 'welding:qual-conditions:v8',
+  qualConditions: 'welding:qual-conditions:v9',
   featureToggles: 'welding:feature-toggles:v1',
   stepFieldConfig: 'welding:step-field-config:v27',
   signoffFormFields: 'welding:signoff-form-fields:v3',

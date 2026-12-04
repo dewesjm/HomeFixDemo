@@ -15,18 +15,18 @@ import { downloadCsv } from '../../../shared/export-csv';
 import { ALL_QUALS } from '../../qualifications-logic/qualifications';
 import { QualCondition, SELF } from '../../../data/qualifications';
 import {
-  conditionFields, conditionTypeText, conditionWhenText, distinctRequirements, heldBy, notOnCheckForm, qualConditions, setQualConditions,
+  conditionSections, conditionTypeText, conditionWhenText, distinctRequirements, heldBy, notOnCheckForm, qualConditions, setQualConditions,
   signoffTypeChoices, signoffTypeLabel, userOf,
 } from '../../qualifications-logic/qual-conditions';
 import { QualGroup, cloneGroup, pruneGroup, qualsIn, requirementText, termMet } from '../../qualifications-logic/qual-requirements';
-import { WhenGroup, cloneWhen, newWhenClause, pruneWhen, whenComplete } from '../../qualifications-logic/qual-when';
+import { ConditionGroup, cloneConditionGroup, groupComplete, newClause, pruneConditionGroup } from '../../conditions-logic/condition-group';
 import { QualGroupEditorComponent } from '../../qual-group-editor/qual-group-editor.component';
-import { WhenGroupEditorComponent } from './when-group-editor.component';
+import { ConditionEditorComponent } from '../../condition-editor/condition-editor.component';
 
 interface StoredRow { uid: string; c: QualCondition; isNew: boolean; }
 interface ConditionRow extends StoredRow { userRow: boolean; when: string; typeText: string; require: string; notOnForm: string; }
 
-const copy = (c: QualCondition): QualCondition => ({ when: cloneWhen(c.when), require: cloneGroup(c.require), ...(c.type ? { type: c.type } : {}) });
+const copy = (c: QualCondition): QualCondition => ({ when: cloneConditionGroup(c.when), require: cloneGroup(c.require), ...(c.type ? { type: c.type } : {}) });
 
 /* names a row in messages */
 const rowText = (c: QualCondition) => conditionWhenText(c) || 'Condition';
@@ -34,7 +34,7 @@ const rowText = (c: QualCondition) => conditionWhenText(c) || 'Condition';
 @Component({
   selector: 'app-admin-qualifications',
   standalone: true,
-  imports: [CommonModule, FormsModule, TableToolbarComponent, SortHeaderComponent, QualGroupEditorComponent, WhenGroupEditorComponent,
+  imports: [CommonModule, FormsModule, TableToolbarComponent, SortHeaderComponent, QualGroupEditorComponent, ConditionEditorComponent,
     LucidePlus, LucidePencil, LucideCheck, LucideX, LucideTrash2],
   templateUrl: './qualifications.component.html'
 })
@@ -44,6 +44,7 @@ export class AdminQualificationsComponent {
   private seq = 0;
   allQuals = ALL_QUALS;
   typeChoices = signoffTypeChoices();
+  whenSections = conditionSections();
   conditions = signal<StoredRow[]>(qualConditions().map((c, i) => ({ uid: `qc-${i}`, c: copy(c), isNew: false })));
   editingId = signal<string | null>(null);
   private cloned: Record<string, StoredRow> = {};
@@ -76,7 +77,8 @@ export class AdminQualificationsComponent {
   /* added at the top, with the search cleared, so the new row is in view */
   addCondition() {
     this.closeOpenEdit();
-    const when: WhenGroup = { op: 'all', items: [newWhenClause(conditionFields()[0].key)] };
+    const first = this.whenSections.flatMap(s => s.fields).find(f => !f.hidden && !f.alone)?.key ?? '';
+    const when: ConditionGroup = { op: 'all', items: [newClause(first)] };
     const uid = `new-${++this.seq}`;
     this.conditions.update(cs => [{ uid, c: { when, require: { op: 'all', items: [] } }, isNew: true }, ...cs]);
     this.table.clearFilters();
@@ -91,9 +93,9 @@ export class AdminQualificationsComponent {
   }
 
   saveEdit(row: ConditionRow) {
-    const c: QualCondition = { when: pruneWhen(row.c.when), require: pruneGroup(row.c.require), ...(!row.userRow && row.c.type ? { type: row.c.type } : {}) };
-    if (!whenComplete(c.when)) {
-      this.messages.add({ severity: 'warn', summary: 'Pick or type a value for every clause', life: 3000 });
+    const c: QualCondition = { when: pruneConditionGroup(row.c.when), require: pruneGroup(row.c.require), ...(!row.userRow && row.c.type ? { type: row.c.type } : {}) };
+    if (!groupComplete(c.when)) {
+      this.messages.add({ severity: 'warn', summary: 'Enter or select a value for every clause', life: 3000 });
       return;
     }
     if (!row.userRow && !c.type) {
@@ -130,7 +132,7 @@ export class AdminQualificationsComponent {
   }
 
   /* a row that becomes a User row keeps only a plain list of its quals */
-  setWhen(uid: string, when: WhenGroup) {
+  setWhen(uid: string, when: ConditionGroup) {
     this.conditions.update(cs => cs.map(r => {
       if (r.uid !== uid) return r;
       const next = { ...r.c, when };

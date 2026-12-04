@@ -5,11 +5,13 @@ import {
   conditionFields, conditionTypeText, conditionWhenText, conditionRequirements, distinctRequirements, heldBy, heldQuals,
   notOnCheckForm, qualConditions, setQualConditions, signoffTypeChoices,
 } from './qual-conditions';
-import { WhenClause, WhenGroup, whenComplete } from './qual-when';
+import { ConditionGroup, GroupClause, groupComplete } from '../conditions-logic/condition-group';
 
-const c = (field: string, value: string): WhenClause => ({ field, op: 'is', values: [value] });
-const w = (field: string, value: string): WhenGroup => ({ op: 'all', items: [c(field, value)] });
-const clause = (cond: Partial<WhenClause> & { field: string }): WhenGroup => ({ op: 'all', items: [{ op: 'is', values: [], ...cond }] });
+const c = (field: string, value: string, op: GroupClause['op'] = 'is'): GroupClause => ({ field, op, value });
+const w = (field: string, value: string, op: GroupClause['op'] = 'is'): ConditionGroup => ({ op: 'all', items: [c(field, value, op)] });
+const any = (...items: GroupClause[]): ConditionGroup => ({ op: 'any', items });
+const allOf = (...items: GroupClause[]): ConditionGroup => ({ op: 'all', items });
+const noValue = (field: string): ConditionGroup => ({ op: 'all', items: [{ field, op: 'is' }] });
 const REQ = { op: 'all' as const, items: ['TIWELD1'] };
 const VT = { inspectionType: 'vt' };
 
@@ -68,7 +70,7 @@ describe('qual conditions', () => {
     const typesFor = (text: string) => qualConditions().filter(r => conditionWhenText(r) === text).map(conditionTypeText);
     const every = signoffTypeChoices().map(o => o.label);
     expect(typesFor('User is SELF')).toEqual(['']);
-    for (const text of ['Controlled Material is Yes', 'SS is SS or HI', 'Either material is titanium is Yes']) expect(typesFor(text)).toEqual(every);
+    for (const text of ['Controlled Material is Yes', 'SS is SS OR SS is HI', 'Either material is titanium is Yes']) expect(typesFor(text)).toEqual(every);
     expect(typesFor('Always')).toEqual(['VT']);
   });
 
@@ -121,7 +123,7 @@ describe('qual conditions', () => {
 
   it('never matches a field off the check forms, whichever comparison it saved', () => {
     const job = BLANK_JOINT;
-    for (const when of [w('step:verifyMcl1', 'No'), w('step:verifyMcl1', 'Yes'), clause({ field: 'step:verifyMcl1', op: 'isNot', values: ['Yes'] })]) {
+    for (const when of [w('step:verifyMcl1', 'No'), w('step:verifyMcl1', 'Yes'), w('step:verifyMcl1', 'Yes', 'isNot')]) {
       setQualConditions([{ when, type: 'vt', require: REQ }]);
       expect(conditionRequirements(job, { inspectionType: 'vt' })).toEqual([]);
     }
@@ -129,25 +131,30 @@ describe('qual conditions', () => {
     expect(notOnCheckForm({ when: w('ss', 'Yes'), type: 'vt', require: REQ })).toEqual([]);
   });
 
-  it('compares is, is not, several values and contains like Routing Settings', () => {
+  it('compares every operator, any case, one value per clause', () => {
     const job = { ...BLANK_JOINT, nInd: '2', drawing: 'ABC-123' };
-    const matches = (when: WhenGroup) => { setQualConditions([{ when, type: 'vt', require: REQ }]); return conditionRequirements(job, VT).length === 1; };
-    expect(matches(clause({ field: 'nInd', values: ['1', '2'] }))).toBeTrue();
-    expect(matches(clause({ field: 'nInd', values: ['1', '3'] }))).toBeFalse();
-    expect(matches(clause({ field: 'nInd', op: 'isNot', values: ['1', '3'] }))).toBeTrue();
-    expect(matches(clause({ field: 'nInd', op: 'isNot', values: ['2'] }))).toBeFalse();
-    expect(matches(clause({ field: 'drawing', op: 'contains', values: ['abc'] }))).toBeTrue();
-    expect(matches(clause({ field: 'drawing', op: 'contains', values: ['xyz'] }))).toBeFalse();
-    expect(matches(clause({ field: 'nInd' }))).toBeFalse();
-    setQualConditions([{ when: clause({ field: 'nInd', op: 'isNot', values: ['1', '3'] }), require: REQ }]);
-    expect(conditionWhenText(qualConditions()[0])).toBe('N Ind. is not 1 or 3');
-    setQualConditions([{ when: clause({ field: 'drawing', op: 'contains', values: ['abc'] }), require: REQ }]);
+    const matches = (when: ConditionGroup) => { setQualConditions([{ when, type: 'vt', require: REQ }]); return conditionRequirements(job, VT).length === 1; };
+    expect(matches(any(c('nInd', '1'), c('nInd', '2')))).toBeTrue();
+    expect(matches(any(c('nInd', '1'), c('nInd', '3')))).toBeFalse();
+    expect(matches(allOf(c('nInd', '1', 'isNot'), c('nInd', '3', 'isNot')))).toBeTrue();
+    expect(matches(w('nInd', '2', 'isNot'))).toBeFalse();
+    expect(matches(w('drawing', 'abc', 'contains'))).toBeTrue();
+    expect(matches(w('drawing', 'xyz', 'contains'))).toBeFalse();
+    expect(matches(w('drawing', 'xyz', 'notContains'))).toBeTrue();
+    expect(matches({ op: 'all', items: [{ field: 'drawing', op: 'notBlank' }] })).toBeTrue();
+    expect(matches({ op: 'all', items: [{ field: 'drawing', op: 'blank' }] })).toBeFalse();
+    expect(matches(noValue('nInd'))).toBeFalse();
+    setQualConditions([{ when: allOf(c('nInd', '1', 'isNot'), c('nInd', '3', 'isNot')), require: REQ }]);
+    expect(conditionWhenText(qualConditions()[0])).toBe('N Ind. is not 1 AND N Ind. is not 3');
+    setQualConditions([{ when: w('drawing', 'abc', 'contains'), require: REQ }]);
     expect(conditionWhenText(qualConditions()[0])).toBe('Drawing contains "abc"');
+    setQualConditions([{ when: { op: 'all', items: [{ field: 'drawing', op: 'blank' }] }, require: REQ }]);
+    expect(conditionWhenText(qualConditions()[0])).toBe('Drawing is blank');
   });
 
   it('a sign-off field not filled in yet matches nothing, is not included', () => {
     const job = BLANK_JOINT;
-    setQualConditions([{ when: clause({ field: 'step:weldColor', op: 'isNot', values: ['straw'] }), type: 'vt', require: REQ }]);
+    setQualConditions([{ when: w('step:weldColor', 'straw', 'isNot'), type: 'vt', require: REQ }]);
     expect(conditionRequirements(job, { inspectionType: 'vt' })).toEqual([]);
     expect(conditionRequirements(job, { inspectionType: 'vt', inputs: { weldColor: 'light-blue' } }).length).toBe(1);
     expect(conditionRequirements(job, { inspectionType: 'vt', inputs: { weldColor: 'straw' } })).toEqual([]);
@@ -155,15 +162,15 @@ describe('qual conditions', () => {
 
   it('matches any attribute code slot', () => {
     const job = { ...BLANK_JOINT, attributeCode1: 'GV', attributeCode2: 'PR' };
-    setQualConditions([{ when: clause({ field: 'attributeCodes', values: ['PR'] }), type: 'vt', require: REQ }]);
+    setQualConditions([{ when: w('attributeCodes', 'pr'), type: 'vt', require: REQ }]);
     expect(conditionRequirements(job, VT).length).toBe(1);
   });
 
   it('needs a value on every clause, including nested ones', () => {
-    expect(whenComplete(w('ss', 'Yes'))).toBeTrue();
-    expect(whenComplete({ op: 'all', items: [] })).toBeTrue();
-    expect(whenComplete(clause({ field: 'ss' }))).toBeFalse();
-    expect(whenComplete({ op: 'all', items: [c('ss', 'Yes'), clause({ field: 'ss' })] })).toBeFalse();
+    expect(groupComplete(w('ss', 'Yes'))).toBeTrue();
+    expect(groupComplete({ op: 'all', items: [] })).toBeTrue();
+    expect(groupComplete(noValue('ss'))).toBeFalse();
+    expect(groupComplete({ op: 'all', items: [c('ss', 'Yes'), noValue('ss')] })).toBeFalse();
   });
 
   it('counts a requirement repeated across Signoff Types once, and leaves out User rows', () => {
