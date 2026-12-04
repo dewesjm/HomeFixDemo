@@ -11,18 +11,8 @@ import { jointAttributeCodes } from '../attribute-codes-logic/attribute-context'
 import { Fabrication, StageAnswers } from '../catalogs/field-catalog';
 import { catalogField, readsFabrication } from '../catalogs/field-choices';
 import { ConditionGroup, ValueReader, groupClauses, groupMatches } from './condition-group';
-import { originalInspectionType, performedInspectionType } from './inspection-types';
-
-/* a routing's own answer ('self.<key>'): its Type, or a field (checkbox unticked = '') */
-function selfValue(self: StageAnswers | undefined, key: string, stages: StageAnswers[]): string {
-  /* no routing given (the rule isn't on a reject or finish): blank */
-  if (!self) return '';
-  if (key === 'originalInspectionType') return originalInspectionType(self, stages);
-  if (key === 'performedInspectionType') return performedInspectionType(self);
-  if (key === 'inspectionType') return self.inspectionType ?? '';
-  /* any other key: the routing's field value, from its ordinary values first, then its sign-off values */
-  return self.inputs[key] ?? self.signoffInputs[key] ?? '';
-}
+import { selfValue } from './routing-self';
+import { selfField } from './form-conditions';
 
 /* reads a clause's field for this joint. `self` is the routing the rule belongs to (for 'self.' keys);
    `fab` is the joint's Fabrication values. Attribute codes are every code on the joint; a field no longer
@@ -30,7 +20,8 @@ function selfValue(self: StageAnswers | undefined, key: string, stages: StageAns
 function jointReader(job: Job, stages: StageAnswers[], self?: StageAnswers, fab?: Fabrication): ValueReader {
   return field => {
     if (field === 'attributeCodes') return jointAttributeCodes(job);
-    if (field.startsWith('self.')) return selfValue(self, field.slice(5), stages);
+    const own = selfField(field);
+    if (own !== undefined) return selfValue('routing', self, own, stages);
     return catalogField(field, job.jointType)?.get(job, stages, fab);
   };
 }

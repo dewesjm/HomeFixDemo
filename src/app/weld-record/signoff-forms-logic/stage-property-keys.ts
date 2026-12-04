@@ -1,4 +1,4 @@
-/* the routing properties a form condition can read as 'self.<key>' (signoff-forms-logic/condition-context.ts
+/* the routing properties a form condition can read as 'self.<key>' (conditions-logic/routing-self.ts
    answers them); the last three are 'yes' or blank */
 
 /* the routing's id */
