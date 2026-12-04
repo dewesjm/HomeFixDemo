@@ -99,12 +99,24 @@ describe('what each screen offers', () => {
     expect(catalogField('nInd', 'pipe')!.label).toBe('N Ind.');
   });
 
-  it('form conditions offer this form, the routing, then the joint sections, without doubling Fabrication', () => {
-    const sections = formConditionSections([formEditorField({ key: 'x', label: 'X', type: 'checkbox' })], false);
-    expect(sections.map(s => s.name)).toEqual(['This form', 'This routing', 'Joint Details', 'Calculated', 'Fabrication']);
+  it('form conditions offer this form, the routing, the joint sections and routing answers, without doubling Fabrication', () => {
+    const sections = formConditionSections([formEditorField({ key: 'x', label: 'X', type: 'checkbox' })], false, 'pipe');
+    expect(sections.map(s => s.name)).toEqual(['This form', 'This routing', 'Joint Details', 'Calculated', 'Fabrication', 'Routing answers (once signed)']);
+    expect(keysOf(sections[5].fields)).toEqual([...new Set(keysOf(allStepAnswerFields('pipe')))]);
     expect(sections[0].fields).toEqual([{ key: 'self.x', label: 'X', options: [{ value: 'yes', label: 'Yes' }] }]);
     expect(sections[1].fields.map(f => f.label)).toEqual(['Routing ID', 'Engineering override', 'Rejected phase has RT/UT', 'Rejected phase has NQC RT/UT']);
     expect(sections.flatMap(s => s.fields).some(f => f.label.startsWith('Fabrication: Fabrication'))).toBeFalse();
+  });
+
+  it("a Prepopulated from rule offers only this form and the routing's id and engineering override", () => {
+    const sections = formConditionSections([formEditorField({ key: 'x', label: 'X', type: 'text' })], true, 'pipe');
+    expect(sections.map(s => s.name)).toEqual(['This form', 'This routing']);
+    expect(sections[1].fields.map(f => f.label)).toEqual(['Routing ID', 'Engineering override']);
+  });
+
+  it("Attribute Code Exceptions offer every routing's answers, as their check reads them", () => {
+    const keys = keysOf(exceptionConditionFields());
+    for (const f of allStepAnswerFields('pipe')) expect(keys).toContain(f.key);
   });
 });
 

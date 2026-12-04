@@ -142,7 +142,7 @@ export class SignoffService {
         signed = this.store.withHistory(signed, { ...signed, stages: signed.stages.map(s => s.id === target.id ? target : s) }, {
           section: 'Sign-off', who, ...signer, stageId: target.id, action: `${target.label} - Signed off`, to: 'SAT',
           reason: `Also signed with ${signedLabel}`,
-          inputs: snapshotInputs(target, fieldsShown(target, job, signed.stages, signed.fabricationData), visibleSignoffFields(target, job, signed.fabricationData)),
+          inputs: snapshotInputs(target, fieldsShown(target, job, signed.stages, signed.fabricationData), visibleSignoffFields(target, job, signed.fabricationData, signed.stages)),
         });
         reasons.push(`${target.label} is also signed`);
       }
@@ -178,7 +178,7 @@ export class SignoffService {
       };
       const who = updated.signoffInputs['inspectorName'] || wf.technician;
       const stages = wf.stages.map(s => (s.id === stageId ? updated : s));
-      const inputsSnapshot = snapshotInputs(updated, fieldsShown(updated, job, stages, wf.fabricationData).filter(f => isUserEditable(updated, f)), visibleSignoffFields(updated, job, wf.fabricationData));
+      const inputsSnapshot = snapshotInputs(updated, fieldsShown(updated, job, stages, wf.fabricationData).filter(f => isUserEditable(updated, f)), visibleSignoffFields(updated, job, wf.fabricationData, stages));
       /* display-formatted (option labels, not raw values) so it matches inputsSnapshot's own
          convention -- History reads this to show exactly what changed, not just the reason */
       const fieldDefFor = (key: string) => formInputFields(updated).find(f => f.key === key) ?? formSignoffFields(updated).find(f => f.key === key);

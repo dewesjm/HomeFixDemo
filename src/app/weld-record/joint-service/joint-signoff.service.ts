@@ -61,7 +61,7 @@ export class JointSignoffService {
     }
 
     const clean = withoutHiddenAnswers(stage, job, wf.stages, fab);
-    const inputs = snapshotInputs(clean, visibleFields, visibleSignoffFields(stage, job, fab));
+    const inputs = snapshotInputs(clean, visibleFields, visibleSignoffFields(stage, job, fab, wf.stages));
     const preview = this.signoff.previewSignoff(wf, job, stage.id);
     if (preview.blocked) return blocked(preview.blocked);
     if (!this.signoff.signStage(job, stage.id, inputs)) return blocked('The signoff could not be completed.');

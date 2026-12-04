@@ -77,10 +77,11 @@ export function fieldsShown(stage: WorkflowStage, job: Job, stages: WorkflowStag
 /* The fields stored with the sign-off (signoffInputs) rather than on the routing: Comments on any
    routing, and Consumable Insert / Backing Ring / Defer Tack on Pre-Fit and Fit. The ones the Type
    form lists, each shown when its condition is met (the insert and ring fields when the joint design
-   needs them), with whether it's required and disabled right now */
-export function visibleSignoffFields(stage: WorkflowStage, job: Job | undefined, fab: Fab): FormField[] {
+   needs them), with whether it's required and disabled right now. `stages` = the joint's routings, for
+   rules that read another routing's answers. */
+export function visibleSignoffFields(stage: WorkflowStage, job: Job | undefined, fab: Fab, stages: WorkflowStage[] = []): FormField[] {
   const activation = getActivationForStep(stage);
-  const condCtx = formReader(stage, job, [], fab);
+  const condCtx = formReader(stage, job, stages, fab);
   return formSignoffFields(stage).flatMap(f => {
     const act = activation.fields.find(a => a.key === f.key);
     if (!act) return [];

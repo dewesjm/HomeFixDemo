@@ -51,7 +51,7 @@ export class CorrectStageDialogComponent {
   signoffFields = computed<FormField[]>(() => {
     const st = this.stage();
     const t = this.target();
-    return st && t ? visibleSignoffFields(st, t.job, this.wf()?.fabricationData ?? {}).filter(f => !f.disabled) : [];
+    return st && t ? visibleSignoffFields(st, t.job, this.wf()?.fabricationData ?? {}, this.wf()?.stages ?? []).filter(f => !f.disabled) : [];
   });
 
   /* pending edits, keyed by field key; absent = unchanged from the stage's current value */

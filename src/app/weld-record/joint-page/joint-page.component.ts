@@ -333,7 +333,7 @@ export class JointPageComponent implements OnDestroy {
   }
 
   visibleSignoffFields(stage: WorkflowStage): FormField[] {
-    return visibleSignoffFields(stage, this.job, this.fab());
+    return visibleSignoffFields(stage, this.job, this.fab(), this.wf ? this.wf().stages : []);
   }
 
   /* ── Routing preview ── */

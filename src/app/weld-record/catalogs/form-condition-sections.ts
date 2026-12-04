@@ -1,12 +1,14 @@
 /* The fields a form condition (conditions-logic/form-conditions.ts) offers in the condition editor, for
    Admin > Signoff Type Forms and Additional Signoffs: this form's fields, the routing itself, then
-   Joint Details, Calculated and Fabrication. A Prepopulated from rule reads only the step itself
-   (`stepOnly`), so it offers this form and the routing's id and engineering override. */
+   Joint Details, Calculated, Fabrication and every routing's answers (blank until that routing is
+   signed). A Prepopulated from rule reads only the step itself (`stepOnly`), so it offers this form
+   and the routing's id and engineering override. */
 import { EditorField, EditorSection } from '../conditions-logic/condition-fields';
 import { selfKey } from '../conditions-logic/form-conditions';
 import { ENGINEERING_OVERRIDE_KEY, REJECTED_PHASE_NQC_UTRT_KEY, REJECTED_PHASE_UTRT_KEY, ROUTING_ID_KEY } from '../signoff-forms-logic/stage-property-keys';
 import { catalogSections } from './editor-sections';
-import { JOINT_AND_FABRICATION_FIELDS, formFieldValues } from './field-choices';
+import { JointType } from '../../data/jobs';
+import { JOINT_AND_FABRICATION_FIELDS, allStepAnswerFields, formFieldValues } from './field-choices';
 
 const YES = [{ value: 'yes', label: 'Yes' }];
 
@@ -25,7 +27,7 @@ export function formEditorField(f: { key: string; label: string; type: string; o
   return { key: selfKey(f.key), label: f.label, ...(options.length ? { options } : {}) };
 }
 
-export function formConditionSections(formFields: EditorField[], stepOnly: boolean): EditorSection[] {
+export function formConditionSections(formFields: EditorField[], stepOnly: boolean, jointType: JointType): EditorSection[] {
   const prop = (key: string, options?: typeof YES): EditorField =>
     ({ key: selfKey(key), label: ROUTING_PROPERTY_LABELS[key], ...(options ? { options } : {}) });
   const routing = [prop(ROUTING_ID_KEY), prop(ENGINEERING_OVERRIDE_KEY, YES)];
@@ -33,6 +35,6 @@ export function formConditionSections(formFields: EditorField[], stepOnly: boole
   return [
     { name: 'This form', fields: formFields },
     { name: 'This routing', fields: [...routing, prop(REJECTED_PHASE_UTRT_KEY, YES), prop(REJECTED_PHASE_NQC_UTRT_KEY, YES)] },
-    ...catalogSections(JOINT_AND_FABRICATION_FIELDS),
+    ...catalogSections([...JOINT_AND_FABRICATION_FIELDS, ...allStepAnswerFields(jointType)]),
   ].filter(s => s.fields.length);
 }

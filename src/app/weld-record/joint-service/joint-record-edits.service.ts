@@ -49,7 +49,7 @@ export class JointRecordEditsService {
     }
     const allowed = {
       inputs: fieldsShown(stage, job, wf.stages, wf.fabricationData).filter(field => isUserEditable(stage, field)),
-      signoffInputs: visibleSignoffFields(stage, job, wf.fabricationData).filter(field => !field.disabled),
+      signoffInputs: visibleSignoffFields(stage, job, wf.fabricationData, wf.stages).filter(field => !field.disabled),
     };
     const patch: Correction = {};
     for (const group of ['inputs', 'signoffInputs'] as const) {

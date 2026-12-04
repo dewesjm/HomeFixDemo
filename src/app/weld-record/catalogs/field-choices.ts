@@ -2,12 +2,12 @@
    per routing from its Signoff Form rows:
    - Signoff Type to Routing and personas: JOINT_DETAIL_FIELDS, because they are decided as a routing is
      built, before Fabrication values exist
-   - Signoff Type Forms clauses: JOINT_AND_FABRICATION_FIELDS; its field picker uses formFields() and its
-     own form's fields use formFieldValues
+   - Signoff Type Forms and Additional Signoffs clauses: JOINT_AND_FABRICATION_FIELDS and
+     allStepAnswerFields (form-condition-sections.ts); its field picker uses formFields() and its own
+     form's fields use formFieldValues
    - Routing Settings: ROUTING_CONDITION_FIELDS, stepAnswerFieldsBefore, and This routing on Reject routes
      to and Then go to (stageConditionFields)
-   - Qualifications and Advanced Search: allStepAnswerFields
-   - Attribute Code Exceptions: exceptionConditionFields, built from these
+   - Qualifications, Attribute Code Exceptions (exceptionConditionFields) and Advanced Search: allStepAnswerFields
 
    Three kinds of generated field, each with its own key prefix:
    - Routing answers ('step.<routing id>.<field key>'): a field on some routing's form, blank until that
@@ -183,6 +183,10 @@ function stepAnswerField(jointType: JointType, key: string): ConditionCatalogFie
 /* a saved clause's field, wherever in the catalog it lives; routing answers come from the joint type's routings */
 export const catalogField = (key: string, jointType: JointType) =>
   ROUTING_CONDITION_FIELDS.find(f => f.key === key) ?? (key.startsWith('step.') ? stepAnswerField(jointType, key) : undefined);
+
+/* a saved clause's field for rule text that isn't tied to a joint type (Signoff Type Forms, Checks,
+   Additional Signoffs): Pipe's, else Structural's */
+export const anyJointTypeField = (key: string) => catalogField(key, 'pipe') ?? catalogField(key, 'structural');
 
 /* a routing's own answers a Reject routes to or Then go to rule can test: its Type, and every field.
    `get` returns blank here: joint-conditions.ts reads 'self.' keys from the routing itself. */

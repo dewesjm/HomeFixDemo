@@ -1,6 +1,6 @@
 /* Admin > Signoff Types: a Type's "Additional routing to sign" rules (which other routing it signs, as
    which Type, and when). The When is the shared condition editor (condition-editor/) on the fields of
-   any form (catalogs/form-condition-sections.ts). */
+   any form, the joint and every routing's answers (catalogs/form-condition-sections.ts). */
 import { Component, input, output, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { AdditionalSignoff, getSignoffTypes } from '../../../data/signoff-types';
@@ -43,7 +43,7 @@ export class AdditionalSignoffsEditorComponent {
   routings = input.required<{ id: string; label: string }[]>();
   changed = output<AdditionalSignoff[]>();
   types = getSignoffTypes(this.jointType);
-  sections = formConditionSections(activeFormFields().filter(f => !f.ownComponent).map(formEditorField), false);
+  sections = formConditionSections(activeFormFields().filter(f => !f.ownComponent).map(formEditorField), false, this.jointType);
   patch(index: number, patch: Partial<AdditionalSignoff>) { this.changed.emit(this.rules().map((r, i) => i === index ? { ...r, ...patch } : r)); }
   setWhen(index: number, when: ConditionGroup) { this.patch(index, { when }); }
   add() { this.changed.emit([...this.rules(), { stepId: '', type: '', when: NO_CONDITION }]); }

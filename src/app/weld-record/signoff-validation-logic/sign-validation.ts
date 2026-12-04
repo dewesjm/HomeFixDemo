@@ -63,7 +63,7 @@ function unverifiedRows(stage: WorkflowStage, ctx: SignContext): FormField[] {
 
 /* required fields stored with the sign-off (visibleSignoffFields) that are left empty */
 function missingSignoffFields(stage: WorkflowStage, ctx: SignContext) {
-  return visibleSignoffFields(stage, ctx.job, ctx.fab).filter(f => f.required
+  return visibleSignoffFields(stage, ctx.job, ctx.fab, ctx.stages ?? []).filter(f => f.required
     && (f.type === 'checkbox' ? stage.signoffInputs[f.key] !== 'yes' : (stage.signoffInputs[f.key] ?? '').trim().length === 0));
 }
 
@@ -128,7 +128,7 @@ export function signProblems(stage: WorkflowStage, ctx: SignContext): SignProble
   const rt = rtDegreeError(ctx.job, stage);
   if (rt) onField('degreeRt', rt);
   for (const f of missingSignoffFields(stage, ctx)) onField(f.key, requiredError(f));
-  for (const f of visibleSignoffFields(stage, ctx.job, ctx.fab)) {
+  for (const f of visibleSignoffFields(stage, ctx.job, ctx.fab, ctx.stages ?? [])) {
     const val = stage.signoffInputs[f.key];
     const problem = f.disabled ? '' : valueError(f, val, stage, condCtx);
     if (problem) onField(f.key, problem);

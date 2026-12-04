@@ -114,7 +114,7 @@ export function seededWorkflow(job: Job): JobWorkflow {
       from: '',
       to: hasDecision(s) ? result.toUpperCase() : '',
       routing: s.label,
-      inputs: snapshotInputs(signedView, fieldsShown(signedView, job, wf.stages, wf.fabricationData), visibleSignoffFields(signedView, job, wf.fabricationData)),
+      inputs: snapshotInputs(signedView, fieldsShown(signedView, job, wf.stages, wf.fabricationData), visibleSignoffFields(signedView, job, wf.fabricationData, wf.stages)),
       fabInputs: fabricationSnapshot(wf.fabricationData, job.hull),
       stageId: s.id,
     });

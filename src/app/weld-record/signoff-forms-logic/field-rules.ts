@@ -3,7 +3,7 @@
 import { ConditionGroup, GroupClause, clauseWords, groupText, hasClauses } from '../conditions-logic/condition-group';
 import { FormReader, formConditionMatches, selfField } from '../conditions-logic/form-conditions';
 import { ROUTING_PROPERTY_LABELS } from '../catalogs/form-condition-sections';
-import { jointOrFabricationField } from '../catalogs/field-choices';
+import { anyJointTypeField, jointOrFabricationField } from '../catalogs/field-choices';
 import { FieldActivation } from '../../data/signoff-type-forms';
 import { FieldFill, isVerifyRow, lookupCatalogField } from '../catalogs/field-catalog';
 import { ENGINEERING_OVERRIDE_KEY, REJECTED_PHASE_NQC_UTRT_KEY, REJECTED_PHASE_UTRT_KEY } from './stage-property-keys';
@@ -145,6 +145,10 @@ function clauseText(c: GroupClause): string {
     if (lookupCatalogField(own)?.type === 'checkbox' && on !== undefined) return `${label} is ${on ? 'Yes' : 'No'}`;
     return clauseWords(c, label, v => shownValue(own, v));
   }
+  /* a routing's answer, e.g. "Fit: Defer Tack (once Fit is signed) is Yes"; one no longer on any
+     routing shows its routing id and field label */
+  const answer = anyJointTypeField(c.field);
+  if (answer?.source === 'Routing answers') return clauseWords(c, answer.label, v => answer.valueLabel?.(v) ?? v);
   if (c.field.startsWith('step.')) {
     const key = c.field.slice(c.field.indexOf('.', 5) + 1);
     return clauseWords(c, `${c.field.slice(5, c.field.indexOf('.', 5))}: ${labelOf(key)}`, v => shownValue(key, v));
