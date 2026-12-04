@@ -78,7 +78,7 @@ export class JointRecordEditsService {
   }
 
   addReference(key: JointKey, name: string): JointResult<{ references: Reference[] }> {
-    if (!this.viewer.canUseLegacyWorkflowActions()) return denied();
+    if (!this.viewer.canEditReferences()) return denied();
     const found = findJoint(key);
     if (!found.ok) return found;
     if (!name.trim()) return jointFailure('Enter the reference file name.', 'Name required');
@@ -87,7 +87,7 @@ export class JointRecordEditsService {
   }
 
   removeReference(key: JointKey, id: string): JointResult<{ references: Reference[] }> {
-    if (!this.viewer.canUseLegacyWorkflowActions()) return denied();
+    if (!this.viewer.canEditReferences()) return denied();
     const found = findJoint(key);
     if (!found.ok) return found;
     const workflow = this.store.workflowFor(found.data);

@@ -1,5 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { getSignoffTypes } from '../../data/signoff-types';
+import { EDIT_REFERENCES_PERMISSION, VIEW_PERMISSION } from '../../data/admin-groups';
+import { GroupsStore } from './groups.store';
 import { ViewerService } from './viewer.service';
 
 describe('ViewerService', () => {
@@ -24,7 +26,7 @@ describe('ViewerService', () => {
     expect(viewer.canEnterEngineeringValues()).toBeTrue();
     expect(getSignoffTypes('pipe').some(type => viewer.canSignType('pipe', type.value))).toBeFalse();
     expect(viewer.canEditFabrication()).toBeFalse();
-    expect(viewer.canUseLegacyWorkflowActions()).toBeFalse();
+    expect(viewer.canEditReferences()).toBeFalse();
     expect(viewer.showRestrictedWorkflowActions()).toBeTrue();
     expect(viewer.canAccessAdmin()).toBeTrue();
     expect(viewer.canMaintainAdminTables()).toBeFalse();
@@ -68,7 +70,7 @@ describe('ViewerService', () => {
 
   it('keeps engineering values from Administrators', () => {
     viewer.select('administrator');
-    expect(viewer.canUseLegacyWorkflowActions()).toBeTrue();
+    expect(viewer.canEditReferences()).toBeTrue();
     expect(viewer.canEnterEngineeringValues()).toBeFalse();
   });
 
@@ -85,5 +87,36 @@ describe('ViewerService', () => {
     }
     viewer.select('view');
     expect(viewer.canDeprogressAny()).toBeFalse();
+  });
+  it('gives the former fallback actions to Developer and Administrators only, by permission', () => {
+    const check = () => [viewer.canUseMyAssignments(), viewer.canUseClassicPipeWelding(), viewer.canEditReferences(),
+      viewer.canUseForemanOverride(), viewer.canReleaseEngineeringHold(), viewer.canMaintainAdminTables()];
+    for (const id of ['developer', 'administrator']) {
+      viewer.select(id);
+      expect(check()).withContext(id).toEqual([true, true, true, true, true, true]);
+    }
+    for (const id of ['view', 'fitter', 'welder', 'foreman', 'inspector', 'nqc-inspector', 'o63', 'o04']) {
+      viewer.select(id);
+      expect(check()).withContext(id).toEqual([false, false, false, false, false, false]);
+    }
+  });
+
+  it('gives a group added on Admin > Groups only what is ticked', () => {
+    const groups = TestBed.inject(GroupsStore);
+    groups.save({ id: 'custom', name: 'Custom', description: '', personas: [], allowed: [VIEW_PERMISSION, EDIT_REFERENCES_PERMISSION] });
+    const person = viewer.people.find(p => p.id === 'view')!;
+    const saved = person.groupIds;
+    person.groupIds = ['custom'];
+    try {
+      viewer.select('fitter');
+      viewer.select('view');
+      expect(viewer.canEditReferences()).toBeTrue();
+      expect(viewer.canUseMyAssignments()).toBeFalse();
+      expect(viewer.canUseForemanOverride()).toBeFalse();
+      expect(viewer.canReleaseEngineeringHold()).toBeFalse();
+      expect(viewer.canMaintainAdminTables()).toBeFalse();
+    } finally {
+      person.groupIds = saved;
+    }
   });
 });

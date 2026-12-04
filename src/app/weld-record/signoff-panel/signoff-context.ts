@@ -22,7 +22,8 @@ export interface SignoffContext {
   canSignType: (stage: WorkflowStage, type: string) => boolean;
   showRestrictedWorkflowActions: () => boolean;
   canChooseType: (stage: WorkflowStage, type: string) => boolean;
-  canUseWorkflowActions: () => boolean;
+  canEditReferences: () => boolean;
+  canUseForemanOverride: () => boolean;
   canReleaseEngineeringHold: () => boolean;
   canEnterEngineeringValues: () => boolean;
   /* the viewer can't sign this routing but may type its engineering values (Engineering) */

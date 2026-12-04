@@ -59,8 +59,6 @@ import { ServicesComponent } from './future/weld-engineering/admin/services/serv
 const requireWeldRecordAccess = (allowed: (viewer: ViewerService) => boolean): CanActivateFn =>
   () => allowed(inject(ViewerService)) || inject(Router).parseUrl('/pipe-welding');
 
-const requireWorkflowAccess = requireWeldRecordAccess(viewer => viewer.canUseLegacyWorkflowActions());
-
 const requireAdminTablesAccess = requireWeldRecordAccess(viewer => viewer.canMaintainAdminTables());
 
 export const routes: Routes = [
@@ -79,11 +77,11 @@ export const routes: Routes = [
   /* the old Pipe Welding table, switched off unless Admin > Feature Toggles > Classic Pipe Welding page
      is on; kept so it can be turned back on without a rewrite */
   { path: 'pipe-welding-classic', component: PipeWeldingClassicPageComponent, title: 'EWR - Pipe Welding (Classic)',
-    canActivate: [requireWorkflowAccess, () => featureToggles().classicPipeWelding || inject(Router).parseUrl('/pipe-welding')] },
+    canActivate: [requireWeldRecordAccess(viewer => viewer.canUseClassicPipeWelding()), () => featureToggles().classicPipeWelding || inject(Router).parseUrl('/pipe-welding')] },
   /* switched off unless Admin > Feature Toggles > My Assignments page is on; kept so it can be turned
      back on without a rewrite */
   { path: 'assignments', component: MyAssignmentsPageComponent, title: 'EWR - My Assignments',
-    canActivate: [requireWorkflowAccess, () => featureToggles().myAssignments || inject(Router).parseUrl('/pipe-welding')] },
+    canActivate: [requireWeldRecordAccess(viewer => viewer.canUseMyAssignments()), () => featureToggles().myAssignments || inject(Router).parseUrl('/pipe-welding')] },
   { path: 'history', component: HistoryPageComponent, title: 'EWR - History',
     runGuardsAndResolvers: 'paramsOrQueryParamsChange',
     canActivate: [(route: ActivatedRouteSnapshot) => {

@@ -710,7 +710,7 @@ describe('SignoffService', () => {
       expect(viewer.canViewHistoryPage()).toBeTrue();
       expect(viewer.canEditFabrication()).toBeTrue();
       expect(viewer.canAccessAdmin()).toBeFalse();
-      expect(viewer.canUseLegacyWorkflowActions()).toBeFalse();
+      expect(viewer.canEditReferences()).toBeFalse();
       expect(viewer.canSignRouting(routing('repair'), 'repair')).toBeFalse();
       expect(viewer.canSignRouting(routing('pre-fit'), 'pre-fit')).toBe(person === 'nqc-inspector');
 
@@ -736,7 +736,7 @@ describe('SignoffService', () => {
       expect(viewer.canViewHistoryPage()).toBeTrue();
       expect(viewer.canEditFabrication()).toBeFalse();
       expect(viewer.canAccessAdmin()).toBeFalse();
-      expect(viewer.canUseLegacyWorkflowActions()).toBeFalse();
+      expect(viewer.canEditReferences()).toBeFalse();
       expect(viewer.canSignRouting(routing(otherReview), otherReview)).toBeFalse();
       expect(viewer.canSignRouting(routing('repair'), 'repair')).toBeFalse();
       expect(viewer.canSignRouting(routing(ownReview), ownReview)).toBeTrue();
@@ -752,7 +752,7 @@ describe('SignoffService', () => {
     expect(viewer.canViewJointHistory()).toBeTrue();
     expect(viewer.canViewHistoryPage()).toBeTrue();
     expect(viewer.canAccessAdmin()).toBeFalse();
-    expect(viewer.canUseLegacyWorkflowActions()).toBeFalse();
+    expect(viewer.canEditReferences()).toBeFalse();
     expect(viewer.canSignRouting(routing('repair-2'), 'repair')).toBeTrue();
     expect(viewer.canSignRouting(routing('root-weld'), 'root')).toBeFalse();
 

@@ -45,6 +45,10 @@ export const MANAGE_MAKEUP_PERMISSION = 'manage-makeup';
 export const API_ACCESS_PERMISSION = 'api-access';
 export const MANAGE_GROUPS_PERMISSION = 'admin-groups';
 export const MAINTAIN_ADMIN_TABLES_PERMISSION = 'admin-tables';
+export const MY_ASSIGNMENTS_PERMISSION = 'my-assignments';
+export const CLASSIC_PIPE_WELDING_PERMISSION = 'classic-pipe-welding';
+export const EDIT_REFERENCES_PERMISSION = 'edit-references';
+export const FOREMAN_OVERRIDE_PERMISSION = 'foreman-override';
 
 const PERMISSIONS: Permission[] = [
   { key: API_ACCESS_PERMISSION, label: 'API access', category: 'Access' },
@@ -53,12 +57,16 @@ const PERMISSIONS: Permission[] = [
   { key: JOINT_HISTORY_PERMISSION, label: 'Joint History button', category: 'Access' },
   { key: HISTORY_PAGE_PERMISSION, label: 'View History page', category: 'Access' },
   { key: MANAGE_MAKEUP_PERMISSION, label: 'Manage Makeup', category: 'Access' },
+  { key: MY_ASSIGNMENTS_PERMISSION, label: 'My Assignments', category: 'Access' },
+  { key: CLASSIC_PIPE_WELDING_PERMISSION, label: 'Classic Pipe Welding', category: 'Access' },
   { key: ROUTING_OVERRIDE_PERMISSION, label: 'Routing Override', category: 'Routing' },
   { key: DEPROGRESS_PERMISSION, label: 'Deprogress', category: 'Routing' },
   { key: DEPROGRESS_SOLD_PERMISSION, label: 'Deprogress Sold', category: 'Routing' },
   { key: RELEASE_ENGINEERING_HOLD_PERMISSION, label: 'Release Engineering Hold', category: 'Routing' },
   { key: EDIT_FABRICATION_PERMISSION, label: 'Edit fabrication fields', category: 'Data Entry' },
   { key: ENGINEERING_OVERRIDE_PERMISSION, label: 'Engineering Override', category: 'Data Entry' },
+  { key: EDIT_REFERENCES_PERMISSION, label: 'Edit References', category: 'Data Entry' },
+  { key: FOREMAN_OVERRIDE_PERMISSION, label: 'Foreman Override', category: 'Data Entry' },
   { key: MANAGE_GROUPS_PERMISSION, label: 'Manage groups and permissions', category: 'Administration' },
   { key: MAINTAIN_ADMIN_TABLES_PERMISSION, label: 'Maintain other admin tables', category: 'Administration' },
 ];

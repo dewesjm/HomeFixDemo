@@ -71,7 +71,7 @@
               <span class="meta">Engineering Override requires workflow permission.</span>
             }
           }
-          @if (ctx().canUseWorkflowActions() && foremanOverrideEnabled && ctx().editable(st) && (st.role === 'Welding' || recordsWtn(st))) {
+          @if (ctx().canUseForemanOverride() && foremanOverrideEnabled && ctx().editable(st) && (st.role === 'Welding' || recordsWtn(st))) {
             <!-- Pushed right, away from Signoff, so it isn't clicked by accident -->
             <span class="spacer"></span>
             <button type="button" class="btn btn-outline" (click)="ctx().foremanOverride(st)">
@@ -95,7 +95,7 @@
         }
       }
 
-      @if (!st.signed && ctx().canUseWorkflowActions() && ctx().reportedDeviations(st).length) {
+      @if (!st.signed && ctx().canUseForemanOverride() && ctx().reportedDeviations(st).length) {
         <div class="mt-sm">
           <div class="font-semibold">Foreman overrides</div>
           <ul class="mt-1">

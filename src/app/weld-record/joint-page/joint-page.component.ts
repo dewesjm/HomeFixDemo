@@ -280,7 +280,8 @@ export class JointPageComponent implements OnDestroy {
       canSignType: (s, type) => this.viewer.canSignRouting(s, type),
       showRestrictedWorkflowActions: () => this.viewer.showRestrictedWorkflowActions(),
       canChooseType: (s, type) => this.canSelectType(s, this.selectedRouting()) && this.viewer.canSignRouting(s, type),
-      canUseWorkflowActions: () => this.viewer.canUseLegacyWorkflowActions(),
+      canEditReferences: () => this.viewer.canEditReferences(),
+      canUseForemanOverride: () => this.viewer.canUseForemanOverride(),
       canReleaseEngineeringHold: () => this.viewer.canReleaseEngineeringHold(),
       canEnterEngineeringValues: () => this.viewer.canEnterEngineeringValues(),
       engineeringEntryOnly: (s) => !this.canSign(s) && this.canEnterEngineering(s),
@@ -446,7 +447,7 @@ export class JointPageComponent implements OnDestroy {
 
   private canEditReferences(): boolean {
     const stage = this.wf?.().stages[this.selectedRouting()];
-    return this.viewer.canUseLegacyWorkflowActions() || (!!stage && this.editable(stage));
+    return this.viewer.canEditReferences() || (!!stage && this.editable(stage));
   }
 
   /* where "Back" /post-signoff navigation returns to, based on how this screen was opened */

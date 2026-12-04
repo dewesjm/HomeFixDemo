@@ -72,11 +72,11 @@
             </li>
           }
           @default {
-            @if (viewer.canUseLegacyWorkflowActions() && toggles().myAssignments) {
+            @if (viewer.canUseMyAssignments() && toggles().myAssignments) {
               <li><a title="My Assignments" routerLink="/assignments" routerLinkActive="menu-active"><svg lucideClipboardList class="size-4"></svg><span class="nav-label"> My Assignments</span></a></li>
             }
             <li><a title="Pipe Welding" routerLink="/pipe-welding" routerLinkActive="menu-active"><svg lucideTable class="size-4"></svg><span class="nav-label"> Pipe</span></a></li>
-            @if (viewer.canUseLegacyWorkflowActions() && toggles().classicPipeWelding) {
+            @if (viewer.canUseClassicPipeWelding() && toggles().classicPipeWelding) {
               <li><a title="Pipe Welding (Classic)" routerLink="/pipe-welding-classic" routerLinkActive="menu-active"><svg lucideTable class="size-4"></svg><span class="nav-label"> Pipe Welding (Classic)</span></a></li>
             }
             <li><a title="Structural Welding" routerLink="/structural-welding" routerLinkActive="menu-active"><svg lucideTable class="size-4"></svg><span class="nav-label"> Structural</span></a></li>
@@ -208,11 +208,11 @@
           <details #pipeWeldingDetails (toggle)="onPipeWeldingToggle()">
             <summary title="Weld Record"><svg lucideTable class="size-4"></svg><span class="nav-label"> Weld Record</span></summary>
             <ul class="dropdown-menu">
-              @if (viewer.canUseLegacyWorkflowActions() && toggles().myAssignments) {
+              @if (viewer.canUseMyAssignments() && toggles().myAssignments) {
                 <li><a routerLink="/assignments" routerLinkActive="menu-active"><svg lucideClipboardList class="size-4"></svg> My Assignments</a></li>
               }
               <li><a title="Pipe Welding" routerLink="/pipe-welding" routerLinkActive="menu-active"><svg lucideTable class="size-4"></svg> Pipe</a></li>
-              @if (viewer.canUseLegacyWorkflowActions() && toggles().classicPipeWelding) {
+              @if (viewer.canUseClassicPipeWelding() && toggles().classicPipeWelding) {
                 <li><a routerLink="/pipe-welding-classic" routerLinkActive="menu-active"><svg lucideTable class="size-4"></svg> Pipe Welding (Classic)</a></li>
               }
               <li><a title="Structural Welding" routerLink="/structural-welding" routerLinkActive="menu-active"><svg lucideTable class="size-4"></svg> Structural</a></li>

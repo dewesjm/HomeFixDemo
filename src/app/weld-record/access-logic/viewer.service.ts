@@ -1,5 +1,5 @@
 import { DestroyRef, Injectable, NgZone, computed, effect, inject, signal } from '@angular/core';
-import { API_ACCESS_PERMISSION, ROUTING_OVERRIDE_PERMISSION, DEPROGRESS_PERMISSION, DEPROGRESS_SOLD_PERMISSION, DEVELOPER_GROUP_ID, EDIT_FABRICATION_PERMISSION, ENGINEERING_GROUP_ID, ENGINEERING_OVERRIDE_PERMISSION, RELEASE_ENGINEERING_HOLD_PERMISSION, FITTING_GROUP_ID, FOREMAN_GROUP_ID, HISTORY_PAGE_PERMISSION, INSPECTOR_GROUP_ID, isPrivilegedGroup, JOINT_DETAILS_PERMISSION, JOINT_HISTORY_PERMISSION, MAINTAIN_ADMIN_TABLES_PERMISSION, MANAGE_GROUPS_PERMISSION, MANAGE_MAKEUP_PERMISSION, NQC_INSPECTOR_GROUP_ID, O04_RECORDS_GROUP_ID, O63_RECORDS_GROUP_ID, SIGN_EXCAVATION_NDT_PERMISSION, VIEW_PERMISSION, VIEW_GROUP_ID, WELDING_GROUP_ID, signoffPermission } from '../../data/admin-groups';
+import { API_ACCESS_PERMISSION, CLASSIC_PIPE_WELDING_PERMISSION, EDIT_REFERENCES_PERMISSION, FOREMAN_OVERRIDE_PERMISSION, MY_ASSIGNMENTS_PERMISSION, ROUTING_OVERRIDE_PERMISSION, DEPROGRESS_PERMISSION, DEPROGRESS_SOLD_PERMISSION, DEVELOPER_GROUP_ID, EDIT_FABRICATION_PERMISSION, ENGINEERING_GROUP_ID, ENGINEERING_OVERRIDE_PERMISSION, RELEASE_ENGINEERING_HOLD_PERMISSION, FOREMAN_GROUP_ID, HISTORY_PAGE_PERMISSION, INSPECTOR_GROUP_ID, isPrivilegedGroup, JOINT_DETAILS_PERMISSION, JOINT_HISTORY_PERMISSION, MAINTAIN_ADMIN_TABLES_PERMISSION, MANAGE_GROUPS_PERMISSION, MANAGE_MAKEUP_PERMISSION, NQC_INSPECTOR_GROUP_ID, O04_RECORDS_GROUP_ID, O63_RECORDS_GROUP_ID, SIGN_EXCAVATION_NDT_PERMISSION, VIEW_PERMISSION, VIEW_GROUP_ID, WELDING_GROUP_ID, signoffPermission } from '../../data/admin-groups';
 import { DEFAULT_DEMO_PERSON, DEMO_PEOPLE, demoPersonName } from '../../data/demo-people';
 import { ROLES, type Role } from '../../data/roles';
 import { findSignoffType } from '../../data/signoff-types';
@@ -17,7 +17,6 @@ const GROUPS_WITH_RESTRICTION_MESSAGES = [
   WELDING_GROUP_ID, FOREMAN_GROUP_ID, INSPECTOR_GROUP_ID, NQC_INSPECTOR_GROUP_ID,
   O04_RECORDS_GROUP_ID, O63_RECORDS_GROUP_ID, ENGINEERING_GROUP_ID,
 ];
-const GROUPS_WITHOUT_LEGACY_ACTIONS = [VIEW_GROUP_ID, FITTING_GROUP_ID, ...GROUPS_WITH_RESTRICTION_MESSAGES];
 
 @Injectable({ providedIn: 'root' })
 export class ViewerService {
@@ -45,16 +44,18 @@ export class ViewerService {
   readonly permissions = computed(() => new Set(this.memberships().flatMap(group => group.allowed)));
   readonly isViewOnly = computed(() => this.memberships().every(group => group.id === VIEW_GROUP_ID));
   readonly showRestrictedWorkflowActions = computed(() => this.memberships().some(group => GROUPS_WITH_RESTRICTION_MESSAGES.includes(group.id)));
-  // Other workflow actions keep their current access until their roles are reviewed.
-  readonly canUseLegacyWorkflowActions = computed(() =>
-    this.memberships().some(group => !GROUPS_WITHOUT_LEGACY_ACTIONS.includes(group.id)));
+  /* each its own permission on Admin > Groups (user 2026-12-04, option b; no fallback for other groups) */
+  readonly canUseMyAssignments = computed(() => this.permissions().has(MY_ASSIGNMENTS_PERMISSION));
+  readonly canUseClassicPipeWelding = computed(() => this.permissions().has(CLASSIC_PIPE_WELDING_PERMISSION));
+  readonly canEditReferences = computed(() => this.permissions().has(EDIT_REFERENCES_PERMISSION));
+  readonly canUseForemanOverride = computed(() => this.permissions().has(FOREMAN_OVERRIDE_PERMISSION));
   readonly canManageMakeup = computed(() => this.isMakeupForeman(this.person().id));
   readonly canReviewAllMakeup = computed(() => this.memberships().some(group => group.id === DEVELOPER_GROUP_ID));
   readonly hasMakeupStatus = computed(() => makeupStatuses().some(entry => entry.personId === this.person().id));
   readonly canViewMakeup = computed(() => this.canReviewAllMakeup() || this.canManageMakeup() || this.hasMakeupStatus());
   readonly canEditFabrication = computed(() => this.permissions().has(EDIT_FABRICATION_PERMISSION));
   readonly canReleaseEngineeringHold = computed(() =>
-    this.permissions().has(RELEASE_ENGINEERING_HOLD_PERMISSION) || this.canUseLegacyWorkflowActions());
+    this.permissions().has(RELEASE_ENGINEERING_HOLD_PERMISSION));
   /* type engineering values (GWP, WTN, process, preheat/interpass, filler) on welding routings the
      external system sent nothing for, kept without signing: only groups with the Engineering Override
      permission (Engineering, Developer; Administrators don't get it, admin-groups.ts) */
@@ -67,7 +68,7 @@ export class ViewerService {
     this.permissions().has(DEPROGRESS_PERMISSION) || this.permissions().has(DEPROGRESS_SOLD_PERMISSION));
   readonly canManageGroups = computed(() => this.permissions().has(MANAGE_GROUPS_PERMISSION));
   readonly canMaintainAdminTables = computed(() =>
-    this.permissions().has(MAINTAIN_ADMIN_TABLES_PERMISSION) || this.canUseLegacyWorkflowActions());
+    this.permissions().has(MAINTAIN_ADMIN_TABLES_PERMISSION));
   /* Admin > Routing Override and the setRouting call (Routing Override permission) */
   readonly canOverrideRouting = computed(() => this.permissions().has(ROUTING_OVERRIDE_PERMISSION));
   readonly canAccessAdmin = computed(() =>
