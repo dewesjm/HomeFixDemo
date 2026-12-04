@@ -109,6 +109,12 @@ export class ViewerService {
       group.allowed.includes(permission) && group.personas.some(persona => personas.includes(persona)));
   }
 
+  /* Correct a signed routing: whoever could sign that routing as the Type it was signed as (user
+     2026-12-04: edit users correct only what they can otherwise edit, so a fitter can't correct NDT) */
+  canCorrect(stage: Pick<WorkflowStage, 'jointType' | 'id' | 'role' | 'signoffType'>): boolean {
+    return this.canSignRouting(stage, stage.signoffType);
+  }
+
   constructor() {
     const zone = inject(NgZone);
     const timer = zone.runOutsideAngular(() => setInterval(() => {

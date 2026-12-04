@@ -48,8 +48,6 @@ describe('JointRecordEditsService', () => {
     }));
     const viewer = TestBed.inject(ViewerService);
     const refused = (title: string) => jasmine.objectContaining({ ok: false, title });
-    viewer.select('view');
-    expect(svc.correctRouting(key, 'fit', { inputs: {} }, 'Typo')).toEqual(refused('Access denied'));
     viewer.select('developer');
     expect(svc.correctRouting(key, 'fit', { inputs: {} }, ' ')).toEqual(refused('Reason required'));
     expect(svc.correctRouting(key, 'fit', { inputs: {} }, 'Typo')).toEqual(refused('Wrong routing'));
@@ -58,6 +56,14 @@ describe('JointRecordEditsService', () => {
     expect(svc.correctRouting(key, 'fit', 'not an object', 'Typo')).toEqual(refused('Invalid changes'));
     expect(svc.correctRouting(key, 'fit', { other: {} }, 'Typo')).toEqual(refused('Invalid changes'));
     expect(svc.correctRouting(key, 'fit', { inputs: { noSuchField: 'x' } }, 'Typo')).toEqual(refused('Invalid field'));
+    expect(svc.correctRouting(key, 'fit', { inputs: {} }, 'Typo')).toEqual(refused('No changes'));
+
+    /* Correct goes to whoever could sign the routing as its Type: the fitter for Fit, not the inspector */
+    for (const id of ['view', 'inspector', 'engineering']) {
+      viewer.select(id);
+      expect(svc.correctRouting(key, 'fit', { inputs: {} }, 'Typo')).withContext(id).toEqual(refused('Access denied'));
+    }
+    viewer.select('fitter');
     expect(svc.correctRouting(key, 'fit', { inputs: {} }, 'Typo')).toEqual(refused('No changes'));
   });
 

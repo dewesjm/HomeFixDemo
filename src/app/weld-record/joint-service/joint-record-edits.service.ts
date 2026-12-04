@@ -1,5 +1,6 @@
 /* Weld Record's calls that change a joint's recorded values, named by joint key (joint-lookup.ts):
-     correctRouting(key, routingId, changes, reason) = corrects editable answers on a signed routing;
+     correctRouting(key, routingId, changes, reason) = corrects editable answers on a signed routing (by
+                                                       whoever could sign it as its Type, ViewerService.canCorrect);
      setFabricationData(key, field, value)           = one Fabrication field, while it's editable;
      addReference(key, name) / removeReference(key, id) = the References panel's file names.
    The Correct dialog uses correctRouting and Joint Details uses setFabricationData; the References
@@ -35,7 +36,6 @@ export class JointRecordEditsService {
   private readonly fabrication = inject(FabricationDataService);
 
   correctRouting(key: JointKey, routingId: string, changes: unknown, reason: string): JointResult<{ routingId: string }> {
-    if (!this.viewer.canUseLegacyWorkflowActions()) return denied();
     const found = findJoint(key);
     if (!found.ok) return found;
     if (!reason.trim()) return jointFailure('Enter a correction reason.', 'Reason required');
@@ -43,6 +43,7 @@ export class JointRecordEditsService {
     const wf = this.store.workflowFor(job)();
     const stage = wf.stages.find(candidate => candidate.id === routingId && candidate.signed);
     if (!stage) return jointFailure('Choose a signed routing.', 'Wrong routing');
+    if (!this.viewer.canCorrect(stage)) return denied();
     if (!isRecord(changes) || Object.keys(changes).some(key => key !== 'inputs' && key !== 'signoffInputs')) {
       return jointFailure('Use inputs and signoffInputs to group the fields to correct.', 'Invalid changes');
     }

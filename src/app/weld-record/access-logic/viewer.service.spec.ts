@@ -31,6 +31,19 @@ describe('ViewerService', () => {
     expect(viewer.canOverrideRouting()).toBeTrue();
   });
 
+  it('lets a group correct only routings it could sign as that Type', () => {
+    const fit = { jointType: 'pipe' as const, id: 'fit', role: 'Fitting|Welding', signoffType: 'fit' };
+    const ndt = { jointType: 'pipe' as const, id: 'root-ndt-mt', role: 'Inspector', signoffType: 'mt' };
+    viewer.select('fitter');
+    expect(viewer.canCorrect(fit)).toBeTrue();
+    expect(viewer.canCorrect(ndt)).toBeFalse();
+    viewer.select('inspector');
+    expect(viewer.canCorrect(fit)).toBeFalse();
+    expect(viewer.canCorrect(ndt)).toBeTrue();
+    viewer.select('developer');
+    expect(viewer.canCorrect(ndt)).toBeTrue();
+  });
+
   it('allows Routing Override for Engineering, Administrators and Developer only', () => {
     for (const id of ['engineering', 'administrator', 'developer']) {
       viewer.select(id);

@@ -71,7 +71,7 @@ export class HistoryTableComponent {
   private actionKeys = computed(() => {
     const deprogress = new Set<string>();
     const sold = new Set<string>();
-    const correct = new Set<string>();
+    const correct = new Map<string, boolean>(); /* row key -> the viewer may correct it */
     const joints = new Map(this.table().rows().map(r => [`${r.jointType}|${r.jobId}`, r]));
     for (const r of joints.values()) {
       const job = this.jobFor(r);
@@ -81,7 +81,10 @@ export class HistoryTableComponent {
       const d = deprogressableKey(wf, rows);
       if (d) deprogress.add(d);
       if (d && isSold(wf.stages)) sold.add(d);
-      for (const k of correctableKeys(wf, rows)) correct.add(k);
+      for (const k of correctableKeys(wf, rows)) {
+        const stage = wf.stages.find(s => s.id === rows.find(row => row.key === k)?.stageId);
+        correct.set(k, !!stage && this.viewer.canCorrect(stage));
+      }
     }
     return { deprogress, sold, correct };
   });
@@ -95,8 +98,14 @@ export class HistoryTableComponent {
     return this.viewer.canDeprogress(this.actionKeys().sold.has(r.key));
   }
 
+  /* shown when the viewer may correct it; greyed out for groups with restriction messages */
   isCorrectable(r: HistoryRow): boolean {
-    return (this.viewer.canUseLegacyWorkflowActions() || this.viewer.showRestrictedWorkflowActions()) && this.actionKeys().correct.has(r.key);
+    const allowed = this.actionKeys().correct.get(r.key);
+    return allowed === true || (allowed === false && this.viewer.showRestrictedWorkflowActions());
+  }
+
+  canCorrect(r: HistoryRow): boolean {
+    return this.actionKeys().correct.get(r.key) === true;
   }
 
   confirmDeprogress(row: HistoryRow) {
@@ -114,7 +123,7 @@ export class HistoryTableComponent {
 
   openCorrect(r: HistoryRow) {
     const job = this.jobFor(r);
-    if (this.viewer.canUseLegacyWorkflowActions() && job && r.stageId) this.correctTarget.set({ job, stageId: r.stageId });
+    if (this.canCorrect(r) && job && r.stageId) this.correctTarget.set({ job, stageId: r.stageId });
   }
 
   closeCorrect() {

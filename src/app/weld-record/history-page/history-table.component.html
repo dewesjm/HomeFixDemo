@@ -70,7 +70,7 @@
         </td>
         <td>
           @if (isCorrectable(r)) {
-            <button type="button" class="btn btn-ghost btn-xs" [disabled]="!viewer.canUseLegacyWorkflowActions()" (click)="openCorrect(r)" title="Fix a field recorded at this sign-off">
+            <button type="button" class="btn btn-ghost btn-xs" [disabled]="!canCorrect(r)" (click)="openCorrect(r)" title="Fix a field recorded at this sign-off">
               <svg lucidePencil class="size-4"></svg> Correct
             </button>
           }
@@ -173,4 +173,4 @@
   </tbody>
 </table>
 
-<app-correct-stage-dialog [target]="viewer.canUseLegacyWorkflowActions() ? correctTarget() : null" (closed)="closeCorrect()" />
+<app-correct-stage-dialog [target]="correctTarget()" (closed)="closeCorrect()" />
