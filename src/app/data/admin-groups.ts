@@ -36,6 +36,8 @@ const SIGNOFF_CATEGORY = 'Signoff Types';
 export const RELEASE_ENGINEERING_HOLD_PERMISSION = 'release-engineering-hold';
 export const ENGINEERING_OVERRIDE_PERMISSION = 'engineering-override';
 /* Deprogress on a joint that isn't Sold, and on one that is (its routing is Sold) */
+/* Admin > Routing Override: Engineering, Administrators and Developer (user 2026-12-04) */
+export const ROUTING_OVERRIDE_PERMISSION = 'force-routing';
 export const DEPROGRESS_PERMISSION = 'deprogress';
 export const DEPROGRESS_SOLD_PERMISSION = 'deprogress-sold';
 
@@ -51,7 +53,7 @@ const PERMISSIONS: Permission[] = [
   { key: JOINT_HISTORY_PERMISSION, label: 'Joint History button', category: 'Access' },
   { key: HISTORY_PAGE_PERMISSION, label: 'View History page', category: 'Access' },
   { key: MANAGE_MAKEUP_PERMISSION, label: 'Manage Makeup', category: 'Access' },
-  { key: 'force-routing', label: 'Routing Override', category: 'Routing' },
+  { key: ROUTING_OVERRIDE_PERMISSION, label: 'Routing Override', category: 'Routing' },
   { key: DEPROGRESS_PERMISSION, label: 'Deprogress', category: 'Routing' },
   { key: DEPROGRESS_SOLD_PERMISSION, label: 'Deprogress Sold', category: 'Routing' },
   { key: RELEASE_ENGINEERING_HOLD_PERMISSION, label: 'Release Engineering Hold', category: 'Routing' },
@@ -143,7 +145,7 @@ const SAMPLE_GROUPS: AdminGroup[] = [
     personas: ['O04 Records'], allowed: [...VIEW_PERMISSIONS, DEPROGRESS_PERMISSION, DEPROGRESS_SOLD_PERMISSION, signoffPermission('review-o04')] },
   { id: ENGINEERING_GROUP_ID, name: 'Engineering', description: 'Engineers who release Engineering Holds and enter engineering values on welding routings.',
     personas: ['Engineering'], allowed: [
-      ...VIEW_PERMISSIONS, 'force-routing', DEPROGRESS_PERMISSION, DEPROGRESS_SOLD_PERMISSION, RELEASE_ENGINEERING_HOLD_PERMISSION, ENGINEERING_OVERRIDE_PERMISSION,
+      ...VIEW_PERMISSIONS, ROUTING_OVERRIDE_PERMISSION, DEPROGRESS_PERMISSION, DEPROGRESS_SOLD_PERMISSION, RELEASE_ENGINEERING_HOLD_PERMISSION, ENGINEERING_OVERRIDE_PERMISSION,
     ] },
   { id: VIEW_GROUP_ID, name: 'View', description: 'Search Weld Record.',
     personas: [], allowed: VIEW_PERMISSIONS },

@@ -57,8 +57,12 @@ describe('JointRoutingWritesService', () => {
 
   it('setRouting needs permission, a reason and another required routing', () => {
     const target = workflow()().stages.find((s, i, all) => s.required && i > all.findIndex(x => x.id === 'fit'))!;
-    viewer.select('view');
-    expect(svc.setRouting(key, target.id, 'Override')).toEqual(jasmine.objectContaining({ ok: false, title: 'Access denied' }));
+    for (const id of ['view', 'inspector']) {
+      viewer.select(id);
+      expect(svc.setRouting(key, target.id, 'Override')).withContext(id).toEqual(jasmine.objectContaining({ ok: false, title: 'Access denied' }));
+    }
+    viewer.select('engineering');
+    expect(svc.setRouting(key, target.id, '')).toEqual(jasmine.objectContaining({ ok: false, title: 'Reason required' }));
     viewer.select('developer');
     expect(svc.setRouting(key, target.id, '')).toEqual(jasmine.objectContaining({ ok: false, title: 'Reason required' }));
     expect(svc.setRouting(key, 'fit', 'Override')).toEqual(jasmine.objectContaining({ ok: false, title: 'Invalid target' }));

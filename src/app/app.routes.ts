@@ -97,7 +97,7 @@ export const routes: Routes = [
   /* not in the menu: attribute codes are another system's; the table is kept for code -> description */
   { path: 'admin/attribute-codes', component: AdminAttributeCodesComponent, title: 'EWR - Attribute Codes', canActivate: [requireAdminTablesAccess] },
   { path: 'admin/attribute-code-exceptions', component: AdminAttributeCodeExceptionsComponent, title: 'EWR - Attribute Code Exceptions', canActivate: [requireAdminTablesAccess] },
-  { path: 'admin/routing-override', component: AdminRoutingOverrideComponent, title: 'EWR - Routing Override', canActivate: [requireAdminTablesAccess] },
+  { path: 'admin/routing-override', component: AdminRoutingOverrideComponent, title: 'EWR - Routing Override', canActivate: [requireWeldRecordAccess(viewer => viewer.canOverrideRouting())] },
   { path: 'admin/penetrant-types', component: AdminPenetrantTypesComponent, title: 'EWR - Penetrant Types', canActivate: [requireAdminTablesAccess] },
   { path: 'admin/inspection-procedures', component: AdminInspectionProceduresComponent, title: 'EWR - Inspection Procedures', canActivate: [requireAdminTablesAccess] },
   { path: 'admin/defect-codes', component: AdminDefectCodesComponent, title: 'EWR - Defect Codes', canActivate: [requireAdminTablesAccess] },

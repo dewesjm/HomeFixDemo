@@ -26,7 +26,20 @@ describe('ViewerService', () => {
     expect(viewer.canEditFabrication()).toBeFalse();
     expect(viewer.canUseLegacyWorkflowActions()).toBeFalse();
     expect(viewer.showRestrictedWorkflowActions()).toBeTrue();
-    expect(viewer.canAccessAdmin()).toBeFalse();
+    expect(viewer.canAccessAdmin()).toBeTrue();
+    expect(viewer.canMaintainAdminTables()).toBeFalse();
+    expect(viewer.canOverrideRouting()).toBeTrue();
+  });
+
+  it('allows Routing Override for Engineering, Administrators and Developer only', () => {
+    for (const id of ['engineering', 'administrator', 'developer']) {
+      viewer.select(id);
+      expect(viewer.canOverrideRouting()).withContext(id).toBeTrue();
+    }
+    for (const id of ['view', 'fitter', 'welder', 'foreman', 'inspector', 'nqc-inspector', 'o63', 'o04']) {
+      viewer.select(id);
+      expect(viewer.canOverrideRouting()).withContext(id).toBeFalse();
+    }
   });
 
   it('keeps hold release and engineering values from other reviewed roles', () => {

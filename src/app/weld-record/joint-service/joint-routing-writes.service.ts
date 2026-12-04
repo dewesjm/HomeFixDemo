@@ -1,7 +1,7 @@
 /* Weld Record's routing calls, named by joint key (joint-lookup.ts), each with a required reason:
      deprogress(key, reason)            = undoes the latest signoff that can be undone (Deprogress
                                           permission, or Deprogress Sold on a Sold joint);
-     setRouting(key, routingId, reason) = Routing Override to a required routing.
+     setRouting(key, routingId, reason) = Routing Override to a required routing (Routing Override permission).
    History, Joint Details, Admin > Routing Override and Admin > Services all use them. Each answers
    { ok: true, data } or { ok: false, error, title } (jointFailure), never throws. */
 import { inject, Injectable } from '@angular/core';
@@ -32,7 +32,7 @@ export class JointRoutingWritesService {
   }
 
   setRouting(key: JointKey, routingId: string, reason: string): JointResult<{ routing: string }> {
-    if (!this.viewer.canMaintainAdminTables()) {
+    if (!this.viewer.canOverrideRouting()) {
       return jointFailure('You do not have permission to override routing.', 'Access denied');
     }
     const found = findJoint(key);

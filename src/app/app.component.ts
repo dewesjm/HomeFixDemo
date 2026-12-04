@@ -120,6 +120,7 @@ export class AppComponent {
       const adminPage = url.split(/[?#]/, 1)[0];
       const adminAccess = adminPage === '/admin/groups' ? this.viewer.canManageGroups()
         : adminPage === '/admin/services' ? this.viewer.canAccessWeldRecordServices()
+        : adminPage === '/admin/routing-override' ? this.viewer.canOverrideRouting()
         : this.viewer.canMaintainAdminTables();
       if ((!adminAccess && adminPage.startsWith('/admin/')) ||
           (!this.viewer.canViewMakeup() && /^\/makeup(?:[/?#]|$)/.test(url)) ||

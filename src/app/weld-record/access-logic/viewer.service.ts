@@ -1,5 +1,5 @@
 import { DestroyRef, Injectable, NgZone, computed, effect, inject, signal } from '@angular/core';
-import { API_ACCESS_PERMISSION, DEPROGRESS_PERMISSION, DEPROGRESS_SOLD_PERMISSION, DEVELOPER_GROUP_ID, EDIT_FABRICATION_PERMISSION, ENGINEERING_GROUP_ID, ENGINEERING_OVERRIDE_PERMISSION, RELEASE_ENGINEERING_HOLD_PERMISSION, FITTING_GROUP_ID, FOREMAN_GROUP_ID, HISTORY_PAGE_PERMISSION, INSPECTOR_GROUP_ID, isPrivilegedGroup, JOINT_DETAILS_PERMISSION, JOINT_HISTORY_PERMISSION, MAINTAIN_ADMIN_TABLES_PERMISSION, MANAGE_GROUPS_PERMISSION, MANAGE_MAKEUP_PERMISSION, NQC_INSPECTOR_GROUP_ID, O04_RECORDS_GROUP_ID, O63_RECORDS_GROUP_ID, SIGN_EXCAVATION_NDT_PERMISSION, VIEW_PERMISSION, VIEW_GROUP_ID, WELDING_GROUP_ID, signoffPermission } from '../../data/admin-groups';
+import { API_ACCESS_PERMISSION, ROUTING_OVERRIDE_PERMISSION, DEPROGRESS_PERMISSION, DEPROGRESS_SOLD_PERMISSION, DEVELOPER_GROUP_ID, EDIT_FABRICATION_PERMISSION, ENGINEERING_GROUP_ID, ENGINEERING_OVERRIDE_PERMISSION, RELEASE_ENGINEERING_HOLD_PERMISSION, FITTING_GROUP_ID, FOREMAN_GROUP_ID, HISTORY_PAGE_PERMISSION, INSPECTOR_GROUP_ID, isPrivilegedGroup, JOINT_DETAILS_PERMISSION, JOINT_HISTORY_PERMISSION, MAINTAIN_ADMIN_TABLES_PERMISSION, MANAGE_GROUPS_PERMISSION, MANAGE_MAKEUP_PERMISSION, NQC_INSPECTOR_GROUP_ID, O04_RECORDS_GROUP_ID, O63_RECORDS_GROUP_ID, SIGN_EXCAVATION_NDT_PERMISSION, VIEW_PERMISSION, VIEW_GROUP_ID, WELDING_GROUP_ID, signoffPermission } from '../../data/admin-groups';
 import { DEFAULT_DEMO_PERSON, DEMO_PEOPLE, demoPersonName } from '../../data/demo-people';
 import { ROLES, type Role } from '../../data/roles';
 import { findSignoffType } from '../../data/signoff-types';
@@ -68,7 +68,10 @@ export class ViewerService {
   readonly canManageGroups = computed(() => this.permissions().has(MANAGE_GROUPS_PERMISSION));
   readonly canMaintainAdminTables = computed(() =>
     this.permissions().has(MAINTAIN_ADMIN_TABLES_PERMISSION) || this.canUseLegacyWorkflowActions());
-  readonly canAccessAdmin = computed(() => this.canManageGroups() || this.canMaintainAdminTables() || this.canAccessApi());
+  /* Admin > Routing Override and the setRouting call (Routing Override permission) */
+  readonly canOverrideRouting = computed(() => this.permissions().has(ROUTING_OVERRIDE_PERMISSION));
+  readonly canAccessAdmin = computed(() =>
+    this.canManageGroups() || this.canMaintainAdminTables() || this.canOverrideRouting() || this.canAccessApi());
   readonly canSearch = computed(() => this.permissions().has(VIEW_PERMISSION));
   readonly canViewJoint = computed(() => this.permissions().has(JOINT_DETAILS_PERMISSION));
   readonly canViewJointHistory = computed(() => this.permissions().has(JOINT_HISTORY_PERMISSION));
