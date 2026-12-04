@@ -1,14 +1,14 @@
 /* Every localStorage key the app uses, in one place. */
 export const STORAGE = {
   appVersion: 'welding:app-version',
-  workflows: 'welding:workflows:v7',
+  workflows: 'welding:workflows:v8',
   offlineJointPrefix: 'welding:offline-joint:v1:',
-  stageTemplates: 'welding:stage-templates:v7',
-  signoffTypeRouting: 'welding:signoff-type-routing:v1',
+  stageTemplates: 'welding:stage-templates:v8',
+  signoffTypeRouting: 'welding:signoff-type-routing:v2',
   signoffTypes: 'welding:signoff-types:v6',
   /* Structural's own copies of the four per-joint-type settings tables (Pipe uses the keys above) */
-  structuralStageTemplates: 'welding:structural:stage-templates:v1',
-  structuralSignoffTypeRouting: 'welding:structural:signoff-type-routing:v1',
+  structuralStageTemplates: 'welding:structural:stage-templates:v2',
+  structuralSignoffTypeRouting: 'welding:structural:signoff-type-routing:v2',
   structuralSignoffTypes: 'welding:structural:signoff-types:v1',
   structuralStepFieldConfig: 'welding:structural:step-field-config:v9',
   penetrants: 'welding:penetrants:v1',
@@ -54,7 +54,7 @@ export const STORAGE = {
   featureToggles: 'welding:feature-toggles:v1',
   stepFieldConfig: 'welding:step-field-config:v27',
   signoffFormFields: 'welding:signoff-form-fields:v3',
-  attributeCodeExceptions: 'welding:attribute-code-exceptions:v1',
+  attributeCodeExceptions: 'welding:attribute-code-exceptions:v2',
 } as const;
 
 /* Caches that must be rebuilt when stage definitions change (new app version or new build activated).

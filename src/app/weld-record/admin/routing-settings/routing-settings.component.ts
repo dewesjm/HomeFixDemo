@@ -38,17 +38,17 @@ import {
 } from '../../routing-logic/routing-settings-rules';
 import { ROLES, type Role } from '../../../data/roles';
 import { TableToolbarComponent } from '../../../shared/table-toolbar.component';
-import { ConditionClause, ConditionRule } from '../../conditions-logic/joint-conditions';
 import { describeConditions } from '../../conditions-logic/condition-text';
+import { ConditionGroup, cloneConditionGroup, groupComplete, hasClauses, newClause, pruneConditionGroup } from '../../conditions-logic/condition-group';
+import { EditorSection } from '../../conditions-logic/condition-fields';
+import { ConditionEditorComponent } from '../../condition-editor/condition-editor.component';
+import { catalogSections } from '../../catalogs/editor-sections';
 import { RouteToRule } from '../../routing-logic/route-to-rules';
 import { DEFAULT_STEP_CONDITIONS } from '../../../data/welding-steps';
 import { ConditionCatalogField } from '../../catalogs/field-catalog';
-import { ROUTING_CONDITION_FIELDS, stageConditionFields, stepAnswerFieldsBefore, fieldChoiceLabel } from '../../catalogs/field-choices';
+import { ROUTING_CONDITION_FIELDS, stageConditionFields, stepAnswerFieldsBefore } from '../../catalogs/field-choices';
 import { SETTINGS_JOINT_TYPE } from '../joint-type-settings/joint-type-settings';
 import { JointTypeSelectComponent } from '../joint-type-settings/joint-type-select.component';
-import {
-  conditionFieldGroups, conditionValueOptions, clauseTyped, clauseValid, patchClause, newConditionClause
-} from './rules/condition-editing';
 
 interface RoutingRow {
   id: string;
@@ -69,7 +69,7 @@ interface RoutingRow {
   selector: 'app-admin-routing-settings',
   standalone: true,
   imports: [JointTypeSelectComponent, RoutingDescriptionComponent, PersonaRulesComponent, AttributeCodeNoteComponent, TableToolbarComponent,
-    CommonModule, FormsModule, SortHeaderComponent, TooltipDirective,
+    CommonModule, FormsModule, SortHeaderComponent, TooltipDirective, ConditionEditorComponent,
     LucidePencil, LucideCheck, LucideX,
     LucideTrash2, LucideArrowUp, LucideArrowDown, LucideFilter, LucidePlus, LucideGitBranch, LucideGripVertical
   ],
@@ -126,9 +126,9 @@ export class AdminRoutingSettingsComponent {
   newRowId = signal<string | null>(null);  // highlights the newly added row
 
   // ── Included when dialog ──
-  condFields = signal<ConditionCatalogField[]>([]);
+  condSections = signal<EditorSection[]>([]);
   condRow = signal<RoutingRow | null>(null);
-  condRules = signal<ConditionRule[]>([]);
+  condWhen = signal<ConditionGroup>({ op: 'any', items: [] });
 
   constructor() {
     /* shown in Order unless another heading is clicked, so a drag or arrow move shows right away */
@@ -193,7 +193,7 @@ export class AdminRoutingSettingsComponent {
     if (this.editingId()) return;
     const newId = `new-${++this.seq}`;
     const sequence = nextRoutingNumber(this.rows().filter(row => !this.isAdded(row)));
-    const row: RoutingRow = { added, status: added ? 'draft' : 'active', id: newId, routing: '', displayName: '', sequence, rejectToStage: '', persona: 'View', includedWhen: describeConditions([], this.jointType), rejectRules: [], thenRules: [], fabricationEditable: false };
+    const row: RoutingRow = { added, status: added ? 'draft' : 'active', id: newId, routing: '', displayName: '', sequence, rejectToStage: '', persona: 'View', includedWhen: describeConditions(undefined, this.jointType), rejectRules: [], thenRules: [], fabricationEditable: false };
     this.table.clearFilters();
     this.rows.update(r => [...r, row]);
     this.editingId.set(newId);
@@ -419,18 +419,10 @@ export class AdminRoutingSettingsComponent {
 
   openConditions(row: RoutingRow) {
     const stage = getTemplates(this.jointType).find(t => t.id === row.id);
-    this.condFields.set([...ROUTING_CONDITION_FIELDS, ...stepAnswerFieldsBefore(this.jointType, row.id)]);
-    this.condRules.set((stage?.includeWhen ?? []).map(rule => rule.map(c => ({ ...c, values: [...c.values] }))));
+    this.condSections.set(catalogSections([...ROUTING_CONDITION_FIELDS, ...stepAnswerFieldsBefore(this.jointType, row.id)]));
+    this.condWhen.set(stage?.includeWhen ? cloneConditionGroup(stage.includeWhen) : { op: 'any', items: [] });
     this.condRow.set(row);
   }
-
-  /* ── shared by both rule dialogs ── */
-
-  readonly groupsOf = conditionFieldGroups;
-  readonly choiceLabel = fieldChoiceLabel;
-  readonly optionsOf = conditionValueOptions;
-  readonly typed = clauseTyped;
-  readonly clauseValid = clauseValid;
 
   /* the built-in rule for this step, if it has one */
   hasDefaultConditions(row: RoutingRow): boolean {
@@ -439,41 +431,18 @@ export class AdminRoutingSettingsComponent {
 
   restoreDefaultConditions() {
     const row = this.condRow();
-    if (!row) return;
-    this.condRules.set((DEFAULT_STEP_CONDITIONS[row.id] ?? []).map(rule => rule.map(c => ({ ...c, values: [...c.values] }))));
+    const builtIn = row && DEFAULT_STEP_CONDITIONS[row.id];
+    if (builtIn) this.condWhen.set(cloneConditionGroup(builtIn));
   }
 
-  addRule() {
-    this.condRules.update(r => [...r, [newConditionClause()]]);
-  }
-  removeRule(ri: number) {
-    this.condRules.update(r => r.filter((_, i) => i !== ri));
-  }
-  addClause(ri: number) {
-    this.condRules.update(r => r.map((rule, i) => i === ri ? [...rule, newConditionClause()] : rule));
-  }
-  removeClause(ri: number, ci: number) {
-    /* a rule left with no conditions would always match, so it goes too */
-    this.condRules.update(r => r.map((rule, i) => i === ri ? rule.filter((_, j) => j !== ci) : rule).filter(rule => rule.length));
-  }
-  setClause(ri: number, ci: number, patch: Partial<ConditionClause>) {
-    this.condRules.update(r => r.map((rule, i) => i !== ri ? rule : rule.map((c, j) => {
-      return j === ci ? patchClause(this.condFields(), c, patch) : c;
-    })));
-  }
-  toggleValue(ri: number, ci: number, value: string) {
-    const c = this.condRules()[ri][ci];
-    this.setClause(ri, ci, { values: c.values.includes(value) ? c.values.filter(v => v !== value) : [...c.values, value] });
-  }
-
-  conditionsValid = computed(() => this.condRules().every(rule => rule.every(c => this.clauseValid(this.condFields(), c))));
+  conditionsValid = computed(() => groupComplete(this.condWhen()));
 
   saveConditions() {
     const row = this.condRow();
-    if (!row) return;
-    const rules = this.condRules();
-    updateStageTemplate(this.jointType, row.id, { includeWhen: rules });
-    this.rows.update(r => r.map(x => x.id === row.id ? { ...x, includedWhen: describeConditions(rules, this.jointType) } : x));
+    if (!row || !this.conditionsValid()) return;
+    const when = pruneConditionGroup(this.condWhen());
+    updateStageTemplate(this.jointType, row.id, { includeWhen: hasClauses(when) ? when : undefined });
+    this.rows.update(r => r.map(x => x.id === row.id ? { ...x, includedWhen: describeConditions(when, this.jointType) } : x));
     this.condRow.set(null);
     this.messages.add({ severity: 'success', summary: 'Conditions saved', detail: row.routing, life: 3000 });
   }
@@ -483,7 +452,7 @@ export class AdminRoutingSettingsComponent {
   rejRow = signal<RoutingRow | null>(null);
   rejRules = signal<RouteToRule[]>([]);
   rejDefaultTarget = signal('');
-  rejFields = signal<ConditionCatalogField[]>([]);
+  rejSections = signal<EditorSection[]>([]);
 
   private templateFor(row: RoutingRow) {
     return getTemplates(this.jointType).find(t => t.id === row.id);
@@ -498,7 +467,7 @@ export class AdminRoutingSettingsComponent {
   private rejectRuleLines(row: RoutingRow): string[] {
     const fields = this.rejectFieldsFor(row);
     return (this.templateFor(row)?.rejectRules ?? [])
-      .map(r => `${describeConditions([r.when], this.jointType, fields)} → ${this.getRejectLabel(r.to)}`);
+      .map(r => `${describeConditions(r.when, this.jointType, fields)} → ${this.getRejectLabel(r.to)}`);
   }
 
   /* Ordinary definitions can continue their captured path or request another insertion. */
@@ -512,8 +481,8 @@ export class AdminRoutingSettingsComponent {
   openRejectRules(row: RoutingRow) {
     this.ruleMode.set('reject');
     this.rejDefaultTarget.set(row.rejectToStage);
-    this.rejFields.set(this.rejectFieldsFor(row));
-    this.rejRules.set((this.templateFor(row)?.rejectRules ?? []).map(r => ({ to: r.to, when: r.when.map(c => ({ ...c, values: [...c.values] })) })));
+    this.rejSections.set(catalogSections(this.rejectFieldsFor(row)));
+    this.rejRules.set((this.templateFor(row)?.rejectRules ?? []).map(r => ({ to: r.to, when: cloneConditionGroup(r.when) })));
     this.rejRow.set(row);
   }
 
@@ -524,15 +493,16 @@ export class AdminRoutingSettingsComponent {
 
   openThenRules(row: RoutingRow) {
     this.ruleMode.set('then');
-    this.rejFields.set(this.rejectFieldsFor(row));
-    this.rejRules.set((this.templateFor(row)?.thenRules ?? []).map(r => ({ to: r.to, when: r.when.map(c => ({ ...c, values: [...c.values] })) })));
+    this.rejSections.set(catalogSections(this.rejectFieldsFor(row)));
+    this.rejRules.set((this.templateFor(row)?.thenRules ?? []).map(r => ({ to: r.to, when: cloneConditionGroup(r.when) })));
     this.rejRow.set(row);
   }
 
   addRejectRule() {
     const row = this.rejRow();
     const to = (this.ruleMode() === 'then' ? row?.id : row?.rejectToStage) || this.rejectTargets(row!)[0]?.id || '';
-    this.rejRules.update(r => [...r, { when: [{ field: this.rejFields()[0]?.key ?? '', op: 'is', values: [] }], to }]);
+    const first = this.rejSections()[0]?.fields[0]?.key ?? '';
+    this.rejRules.update(r => [...r, { when: { op: 'all', items: [newClause(first)] }, to }]);
   }
   removeRejectRule(ri: number) {
     this.rejRules.update(r => r.filter((_, i) => i !== ri));
@@ -549,21 +519,8 @@ export class AdminRoutingSettingsComponent {
   setRejectTo(ri: number, to: string) {
     this.rejRules.update(r => r.map((x, i) => i === ri ? { ...x, to } : x));
   }
-  addRejectClause(ri: number) {
-    this.rejRules.update(r => r.map((x, i) => i === ri ? { ...x, when: [...x.when, { field: this.rejFields()[0]?.key ?? '', op: 'is' as const, values: [] }] } : x));
-  }
-  removeRejectClause(ri: number, ci: number) {
-    /* A rule without conditions is the table's unconditional fallback. */
-    this.rejRules.update(r => r.map((x, i) => i === ri ? { ...x, when: x.when.filter((_, j) => j !== ci) } : x));
-  }
-  setRejectClause(ri: number, ci: number, patch: Partial<ConditionClause>) {
-    this.rejRules.update(r => r.map((x, i) => i !== ri ? x : { ...x, when: x.when.map((c, j) => {
-      return j === ci ? patchClause(this.rejFields(), c, patch) : c;
-    }) }));
-  }
-  toggleRejectValue(ri: number, ci: number, value: string) {
-    const c = this.rejRules()[ri].when[ci];
-    this.setRejectClause(ri, ci, { values: c.values.includes(value) ? c.values.filter(v => v !== value) : [...c.values, value] });
+  setRejectWhen(ri: number, when: ConditionGroup) {
+    this.rejRules.update(r => r.map((x, i) => i === ri ? { ...x, when } : x));
   }
 
   ruleConfigurationError(): string {
@@ -573,19 +530,24 @@ export class AdminRoutingSettingsComponent {
     return insertionConfigurationErrors(getTemplates(this.jointType).map(t => t.id === row.id ? { ...t, ...patch } : t)).join(' ');
   }
 
-  rejectRulesValid = computed(() => !this.ruleConfigurationError() && this.rejRules().every(r => !!r.to && r.when.every(c => this.clauseValid(this.rejFields(), c))));
+  rejectRulesValid = computed(() => !this.ruleConfigurationError() && this.rejRules().every(r => !!r.to && groupComplete(r.when)));
+
+  /* the rules as saved: groups left empty while editing are dropped */
+  private prunedRules(): RouteToRule[] {
+    return this.rejRules().map(r => ({ to: r.to, when: pruneConditionGroup(r.when) }));
+  }
 
   saveRejectRules() {
     const row = this.rejRow();
     if (!row || !this.rejectRulesValid()) return;
     if (this.ruleMode() === 'then') {
-      updateStageTemplate(this.jointType, row.id, { thenRules: this.rejRules() });
+      updateStageTemplate(this.jointType, row.id, { thenRules: this.prunedRules() });
       this.rows.update(r => r.map(x => x.id === row.id ? { ...x, thenRules: this.thenRuleLines(row) } : x));
       this.rejRow.set(null);
       this.messages.add({ severity: 'success', summary: 'Then go to rules saved', detail: row.routing, life: 3000 });
       return;
     }
-    updateStageTemplate(this.jointType, row.id, { rejectRules: this.rejRules(), rejectRulesEdited: true, rejectToStage: this.rejDefaultTarget() });
+    updateStageTemplate(this.jointType, row.id, { rejectRules: this.prunedRules(), rejectRulesEdited: true, rejectToStage: this.rejDefaultTarget() });
     this.rows.update(r => r.map(x => x.id === row.id ? { ...x, rejectToStage: this.rejDefaultTarget(), rejectRules: this.rejectRuleLines(row) } : x));
     this.rejRow.set(null);
     this.messages.add({ severity: 'success', summary: 'Reject rules saved', detail: row.routing, life: 3000 });

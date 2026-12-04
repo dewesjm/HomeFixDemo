@@ -1,3 +1,4 @@
+import { all, is } from '../../conditions-logic/condition-builders';
 import { originalInspectionType } from '../../conditions-logic/inspection-types';
 import { TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { JOBS, Job } from '../../../data/jobs';
@@ -89,9 +90,9 @@ describe('Configured regular and NQC Excavation', () => {
     setSignoffTypeRoutingRows('pipe', getSignoffTypeRoutingRows('pipe').map(r => r.stepId === 'excavation-ndt'
       ? { ...r, typeExceptions: [{ from: 'pt', to: 'mt' }] } : r));
     updateStageTemplate('pipe', 'excavation-ndt', { thenRules: [
-      { when: [{ field: 'self.originalInspectionType', op: 'is', values: ['pt'] },
-        { field: 'self.performedInspectionType', op: 'is', values: ['mt'] }], to: 'tack' },
-      { when: [], to: 'rejecting-ndt' },
+      { when: all(is('self.originalInspectionType', 'pt'),
+        is('self.performedInspectionType', 'mt')), to: 'tack' },
+      { when: all(), to: 'rejecting-ndt' },
     ] });
     rejectOriginal(); const id = weldRepair();
     expect(current().typeOptions?.map(o => o.value)).toEqual(['mt']);
@@ -105,24 +106,24 @@ describe('Configured regular and NQC Excavation', () => {
   });
 
   it('selects by editable applicability rather than fixed nuclear checks and rejects ambiguity', () => {
-    updateStageTemplate('pipe', 'excavation-ndt', { includeWhen: [[{ field: 'nInd', op: 'is', values: ['1'] }]] });
-    updateStageTemplate('pipe', 'nqc-excavation-ndt', { includeWhen: [[{ field: 'nInd', op: 'is', values: ['2', '3'] }]] });
+    updateStageTemplate('pipe', 'excavation-ndt', { includeWhen: all(is('nInd', '1')) });
+    updateStageTemplate('pipe', 'nqc-excavation-ndt', { includeWhen: all(is('nInd', '2', '3')) });
     expect(excavationDefinition(job).id).toBe('nqc-excavation-ndt');
-    updateStageTemplate('pipe', 'excavation-ndt', { includeWhen: [] });
+    updateStageTemplate('pipe', 'excavation-ndt', { includeWhen: undefined });
     rejectOriginal();
     patch('repair', { repairType: 'weld-repair' });
     const before = structuredClone(wf());
     expect(signoff.signStage(job, 'repair')).toBeFalse();
     expect(wf()).toEqual(before);
     expect(signoff.previewSignoff(wf(), job, 'repair').reasons.join(' ')).toContain('found 2');
-    updateStageTemplate('pipe', 'excavation-ndt', { includeWhen: [[{ field: 'nInd', op: 'is', values: ['1'] }]] });
+    updateStageTemplate('pipe', 'excavation-ndt', { includeWhen: all(is('nInd', '1')) });
     updateStageTemplate('pipe', 'nqc-excavation-ndt', { status: 'inactive' });
     expect(signoff.signStage(job, 'repair')).toBeFalse();
     expect(wf()).toEqual(before);
   });
   it('uses independently saved Type options and enable conditions, and keeps existing instances', () => {
     setSignoffTypeRoutingRows('pipe', getSignoffTypeRoutingRows('pipe').map(r => r.stepId === 'nqc-excavation-ndt'
-      ? { stepId: r.stepId, types: [{ type: 'ut', enableWhen: [[{ field: 'nInd', op: 'is', values: ['1'] }]] }] } : r));
+      ? { stepId: r.stepId, types: [{ type: 'ut', enableWhen: all(is('nInd', '1')) }] } : r));
     expect(excavationNdtStageFor({ ...job, nInd: '1' }, 'pt', 'repair-2').typeOptions?.map(o => o.value)).toEqual(['ut']);
     expect(excavationNdtStageFor({ ...job, nInd: '2' }, 'pt', 'repair-2').typeOptions).toEqual([]);
     const regular = excavationNdtStageFor(job, 'pt', 'repair-2');

@@ -3,8 +3,11 @@
    rows are added and removed here */
 import { isExcavationNdtStageId } from '../../../data/welding-step-ids';
 import { typeExceptionCondition } from '../../signoff-forms-logic/type-exceptions';
-import { TypeEnableConditionsComponent } from './type-enable-conditions.component';
-import { JOINT_DETAIL_FIELDS } from '../../catalogs/field-choices';
+import { ENABLE_WHEN_FIELDS } from '../../catalogs/field-choices';
+import { catalogSections } from '../../catalogs/editor-sections';
+import { NO_CONDITION, groupComplete, hasClauses, pruneConditionGroup } from '../../conditions-logic/condition-group';
+import { describeConditions } from '../../conditions-logic/condition-text';
+import { ConditionEditorComponent } from '../../condition-editor/condition-editor.component';
 import { TypeExceptionsComponent } from './type-exceptions.component';
 import { AttributeCodeNoteComponent } from '../attribute-code-exceptions/attribute-code-note.component';
 import { Component, effect, inject, signal } from '@angular/core';
@@ -39,7 +42,7 @@ const EXCAVATION_NOTE = 'Same as the inspection that rejected the joint';
   standalone: true,
   imports: [
     JointTypeSelectComponent,
-    TypeEnableConditionsComponent, TypeExceptionsComponent, AttributeCodeNoteComponent, CommonModule, FormsModule, TableToolbarComponent, SortHeaderComponent,
+    ConditionEditorComponent, TypeExceptionsComponent, AttributeCodeNoteComponent, CommonModule, FormsModule, TableToolbarComponent, SortHeaderComponent,
     LucidePlus, LucidePencil, LucideCheck, LucideX, LucideTrash2, LucideChevronUp, LucideChevronDown
   ],
   templateUrl: './signoff-type-routing.component.html'
@@ -84,6 +87,10 @@ export class AdminSignoffTypeRoutingComponent {
     return this.steps.filter(s => !used.has(s.id));
   }
 
+  /* Enable when's fields: Joint Details and the returning inspection's Type */
+  readonly enableSections = catalogSections(ENABLE_WHEN_FIELDS);
+  readonly noCondition = NO_CONDITION;
+
   hasDefault(row: TypeRow): boolean {
     return row.types.some(t => t.default);
   }
@@ -94,9 +101,7 @@ export class AdminSignoffTypeRoutingComponent {
   }
 
   enableText(t: AvailableType): string {
-    return t.enableWhen?.length ? t.enableWhen.map(rule => rule.map(c =>
-      `${JOINT_DETAIL_FIELDS.find(f => f.key === c.field)?.label ?? (c.field === 'self.returningInspectionType' ? 'Returning inspection Type' : c.field)} ${c.op === 'isNot' ? 'is not' : c.op} ${c.values.map(v => v || 'Blank').join(' or ')}`
-    ).join(' AND ')).join(' OR ') : 'Always';
+    return describeConditions(t.enableWhen, this.jointType, ENABLE_WHEN_FIELDS);
   }
 
   exportCsv() {
@@ -143,7 +148,16 @@ export class AdminSignoffTypeRoutingComponent {
       this.messages.add({ severity: 'warn', summary: 'Pick a routing', life: 3000 });
       return;
     }
-    this.rows.update(r => r.map(x => x.uid === row.uid ? { ...x, types: x.types.filter(t => t.type) } : x));
+    if (!current.types.every(t => !t.enableWhen || groupComplete(t.enableWhen))) {
+      this.messages.add({ severity: 'warn', summary: 'Enter or select a value for every clause', life: 3000 });
+      return;
+    }
+    /* an Enable when left with no clauses is dropped (always enabled) */
+    const types = current.types.filter(t => t.type).map(({ enableWhen, ...t }) => {
+      const when = enableWhen && pruneConditionGroup(enableWhen);
+      return hasClauses(when) ? { ...t, enableWhen: when } : t;
+    });
+    this.rows.update(r => r.map(x => x.uid === row.uid ? { ...x, types } : x));
     delete this.cloned[row.uid];
     this.editingUid.set(null);
     this.persist();

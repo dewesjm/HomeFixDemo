@@ -13,7 +13,9 @@ import { SortHeaderComponent } from '../../../shared/sort-header.component';
 import { downloadCsv } from '../../../shared/export-csv';
 import { PROGRESSION_ATTRIBUTE_CODES } from '../../../data/attribute-codes';
 import { getTemplates } from '../../routing-logic/routing-settings-rules';
-import { ConditionRule } from '../../conditions-logic/joint-conditions';
+import { ConditionGroup, NO_CONDITION, groupComplete, hasClauses, pruneConditionGroup } from '../../conditions-logic/condition-group';
+import { ConditionEditorComponent } from '../../condition-editor/condition-editor.component';
+import { catalogSections } from '../../catalogs/editor-sections';
 import { getSignoffTypes } from '../../../data/signoff-types';
 import { getSignoffTypeRoutingRows } from '../../../data/signoff-type-routing';
 import {
@@ -22,7 +24,6 @@ import {
 import {
   accessibleText, appliesWhenText, exceptionConditionFields, minRtText, routingChangeText, typesText,
 } from '../../attribute-codes-logic/exception-text';
-import { TypeEnableConditionsComponent } from '../signoff-type-routing/type-enable-conditions.component';
 
 interface ExceptionRow extends AttributeCodeException {
   uid: string;
@@ -33,7 +34,7 @@ interface ExceptionRow extends AttributeCodeException {
 @Component({
   selector: 'app-admin-attribute-code-exceptions',
   standalone: true,
-  imports: [CommonModule, FormsModule, TableToolbarComponent, SortHeaderComponent, TypeEnableConditionsComponent,
+  imports: [CommonModule, FormsModule, TableToolbarComponent, SortHeaderComponent, ConditionEditorComponent,
     LucidePencil, LucideCheck, LucideX, LucideTrash2],
   templateUrl: './attribute-code-exceptions.component.html',
 })
@@ -49,7 +50,8 @@ export class AdminAttributeCodeExceptionsComponent {
     .filter(t => t.classification !== 'added')
     .map(t => ({ id: t.id, label: t.label }));
   readonly typeChoices = getSignoffTypes('pipe');
-  readonly conditionFields = exceptionConditionFields();
+  readonly conditionSections = catalogSections(exceptionConditionFields());
+  readonly noCondition = NO_CONDITION;
   readonly text = { appliesWhenText, routingChangeText, typesText, accessibleText, minRtText };
 
   rows = signal<ExceptionRow[]>(getAttributeCodeExceptions().map(r => this.toRow(r)));
@@ -108,7 +110,7 @@ export class AdminAttributeCodeExceptionsComponent {
     this.rows.update(r => r.map(x => x.uid === row.uid ? { ...x, routing, routingLabel: this.routingLabel(routing) } : x));
   }
 
-  setWhen(row: ExceptionRow, when: ConditionRule[]) {
+  setWhen(row: ExceptionRow, when: ConditionGroup) {
     row.when = when;
   }
 
@@ -143,6 +145,10 @@ export class AdminAttributeCodeExceptionsComponent {
       this.messages.add({ severity: 'warn', summary: 'Pick a code and a routing', life: 3000 });
       return;
     }
+    if (current.when && !groupComplete(current.when)) {
+      this.messages.add({ severity: 'warn', summary: 'Enter or select a value for every clause', life: 3000 });
+      return;
+    }
     delete this.cloned[row.uid];
     this.editingUid.set(null);
     this.persist();
@@ -173,7 +179,7 @@ export class AdminAttributeCodeExceptionsComponent {
       const { uid: _uid, routingLabel: _label, message: _message, ...row } = saved;
       return [{
         code: row.code, routing: row.routing,
-        ...(row.when?.length ? { when: row.when } : {}),
+        ...(hasClauses(row.when) ? { when: pruneConditionGroup(row.when) } : {}),
         ...(row.routingChange ? { routingChange: row.routingChange } : {}),
         ...(row.typesMode && row.types?.length ? { typesMode: row.typesMode, types: row.types } : {}),
         ...(row.accessible?.length ? { accessible: row.accessible } : {}),

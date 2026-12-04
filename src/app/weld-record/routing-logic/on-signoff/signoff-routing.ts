@@ -197,7 +197,7 @@ export function routeSignoff(wf: JobWorkflow, job: Job, stageId: string, enginee
   if (st.result === 'unsat' && !rejectsToItself) {
     const { to, rule } = rejectTarget(stages, job, st, stageId, fabricationData);
     if (to) {
-      reasons.push(rule ? `Reject rule ${describeConditions([rule.when], job.jointType, stageConditionFields(job.jointType, st))} -> ${to}` : `Rejected (UNSAT) -> ${to}`);
+      reasons.push(rule ? `Reject rule ${describeConditions(rule.when, job.jointType, stageConditionFields(job.jointType, st))} -> ${to}` : `Rejected (UNSAT) -> ${to}`);
       executeTarget(to, rule ? rejectHoldReason(st, rule) : `${st.label} was UNSAT`);
     }
   }
@@ -205,7 +205,7 @@ export function routeSignoff(wf: JobWorkflow, job: Job, stageId: string, enginee
     const rule = firstMatchingRule((st.insertion?.definition ?? getTemplates(job.jointType).find(t => t.id === routingTemplateId(stageId)))?.thenRules, job, stages, signing, fabricationData);
     if (rule && (st.insertion || (isRepairStageId(stageId) && isCustomRepairCode(st.inputs['repairType'])) || isAddTarget(rule.to) || stages.some(s => s.id === resolveRuleTarget(stages, st, rule.to)))) {
       executeTarget(rule.to);
-      reasons.push(`Then go to rule ${describeConditions([rule.when], job.jointType, stageConditionFields(job.jointType, signing))} -> ${RULE_TARGETS.find(t => t.id === rule.to)?.label ?? stages.find(s => s.id === rule.to)?.label ?? rule.to}`);
+      reasons.push(`Then go to rule ${describeConditions(rule.when, job.jointType, stageConditionFields(job.jointType, signing))} -> ${RULE_TARGETS.find(t => t.id === rule.to)?.label ?? stages.find(s => s.id === rule.to)?.label ?? rule.to}`);
     }
   }
 

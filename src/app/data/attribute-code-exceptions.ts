@@ -5,7 +5,8 @@
    weld-record/attribute-codes-logic/exception-effects.ts. */
 import { STORAGE } from './storage-keys';
 import { SHIPBOARD_FIELD } from '../weld-record/catalogs/field-catalog';
-import { ConditionRule } from '../weld-record/conditions-logic/joint-conditions';
+import { ConditionGroup } from '../weld-record/conditions-logic/condition-group';
+import { all, is, isNot, mapClauses } from '../weld-record/conditions-logic/condition-builders';
 import { NQC_SPLIT_STEP_IDS, nqcStepId } from './welding-step-ids';
 
 export type AccessibleAnswer = 'yes' | 'no';
@@ -15,7 +16,7 @@ export interface AttributeCodeException {
   /* the Routing Settings routing's id; an NQC row ('nqc-<id>') has its own rows */
   routing: string;
   /* extra conditions on top of the code being on the joint; none = always */
-  when?: ConditionRule[];
+  when?: ConditionGroup;
   routingChange?: 'add' | 'drop';
   /* only = the routing offers just these Types; add = these Types are offered as well */
   typesMode?: 'only' | 'add';
@@ -32,20 +33,18 @@ export interface AttributeCodeException {
 export const ROOT_WELD_PROCESS = 'step.root-weld.weldProcess';
 export const FINAL_WELD_PROCESS = 'step.final-weld.weldProcess';
 
-const rtTaken = (field: 'rtRoot' | 'rtFinal'): ConditionRule[] => [[{ field, op: 'isNot', values: ['', 'NA'] }]];
+const rtTaken = (field: 'rtRoot' | 'rtFinal') => all(isNot(field, '', 'NA'));
 /* the routing was signed with "ID is accessible" Yes */
-const signedAccessible = (routing: string): ConditionRule[] => [[{ field: `step.${routing}.idAccessible`, op: 'is', values: ['yes'] }]];
-const notMtPt = (field: string): ConditionRule[] => [[{ field, op: 'isNot', values: ['MT', 'PT', 'MT/PT'] }]];
-const shop = (field: 'rtRoot' | 'rtFinal'): ConditionRule[] => [[
-  { field: SHIPBOARD_FIELD, op: 'is', values: ['No'] }, { field, op: 'isNot', values: ['', 'NA'] },
-]];
-const gtaw = (field: string): ConditionRule[] => [[{ field, op: 'is', values: ['gtaw'] }]];
+const signedAccessible = (routing: string) => all(is(`step.${routing}.idAccessible`, 'Yes'));
+const notMtPt = (field: string) => all(isNot(field, 'MT', 'PT', 'MT/PT'));
+const shop = (field: 'rtRoot' | 'rtFinal') => all(is(SHIPBOARD_FIELD, 'No'), isNot(field, '', 'NA'));
+const gtaw = (field: string) => all(is(field, 'gtaw'));
 
 /* a seed row's copy for the routing's NQC row, reading the NQC rows' answers */
 function withNqcCopy(row: AttributeCodeException): AttributeCodeException[] {
   if (!NQC_SPLIT_STEP_IDS.includes(row.routing)) return [row];
   const field = (f: string) => f.replace(/^step\.([^.]+)\./, (m, id) => NQC_SPLIT_STEP_IDS.includes(id) ? `step.${nqcStepId(id)}.` : m);
-  const when = row.when?.map(rule => rule.map(c => ({ ...c, field: field(c.field) })));
+  const when = row.when && mapClauses(row.when, c => ({ ...c, field: field(c.field) }));
   return [row, { ...row, routing: nqcStepId(row.routing), ...(when ? { when } : {}) }];
 }
 
@@ -76,7 +75,7 @@ const REGULAR_SEEDS: AttributeCodeException[] = [
     code: 'IR', routing: `${phase}-ndt-utrt`, when: rtTaken(phase === 'root' ? 'rtRoot' : 'rtFinal'),
     typesMode: 'add', types: ['pt', 'mt'], accessible: [{ type: 'pt', answer: 'yes' }, { type: 'mt', answer: 'yes' }],
   })),
-  { code: 'LR', routing: 'layer-ndt-mtpt', when: [[{ field: 'ndtEach', op: 'is', values: ['PT', 'MT/PT'] }]],
+  { code: 'LR', routing: 'layer-ndt-mtpt', when: all(is('ndtEach', 'PT', 'MT/PT')),
     typesMode: 'add', types: ['rt'], minRt: 60 },
   { code: 'GV', routing: 'root-ndt-vt5x', when: gtaw(ROOT_WELD_PROCESS), routingChange: 'add', typesMode: 'only', types: ['5x'] },
   { code: 'GV', routing: 'root-ndt-mtpt', when: gtaw(ROOT_WELD_PROCESS), routingChange: 'drop' },

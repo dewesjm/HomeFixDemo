@@ -1,12 +1,14 @@
 /* Ordered replacements apply once to the original Type; replacements never chain. */
 import { Job } from '../../data/jobs';
-import { ConditionRule, conditionsMatch } from '../conditions-logic/joint-conditions';
-import { JOINT_DETAIL_FIELDS } from '../catalogs/field-choices';
+import { conditionsMatch } from '../conditions-logic/joint-conditions';
+import { ConditionGroup, hasClauses } from '../conditions-logic/condition-group';
+import { describeConditions } from '../conditions-logic/condition-text';
+import { ENABLE_WHEN_FIELDS } from '../catalogs/field-choices';
 
 export interface TypeException {
   from: string;
   to: string;
-  when?: ConditionRule[];
+  when?: ConditionGroup;   /* none = always */
 }
 
 export function replacedType(rules: TypeException[] | undefined, original: string, job?: Job,
@@ -17,8 +19,5 @@ export function replacedType(rules: TypeException[] | undefined, original: strin
 }
 
 export function typeExceptionCondition(rule: TypeException): string {
-  const conditions = rule.when?.map(r => r.map(c =>
-    `${JOINT_DETAIL_FIELDS.find(f => f.key === c.field)?.label ?? c.field} ${c.op === 'isNot' ? 'is not' : c.op} ${c.values.map(v => v || 'Blank').join(' or ')}`
-  ).join(' AND ')).join(' OR ');
-  return conditions ? `(${conditions})` : 'Always';
+  return hasClauses(rule.when) ? `(${describeConditions(rule.when, 'pipe', ENABLE_WHEN_FIELDS)})` : 'Always';
 }

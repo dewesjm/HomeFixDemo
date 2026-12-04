@@ -1,3 +1,4 @@
+import { all, is } from '../../conditions-logic/condition-builders';
 import { getSignoffTypeRoutingRows, setSignoffTypeRoutingRows } from '../../../data/signoff-type-routing';
 import { TestBed } from '@angular/core/testing';
 import { JOBS, Job } from '../../../data/jobs';
@@ -25,7 +26,7 @@ describe('Configured Repair Code routing', () => {
   }
   function rule(to: string) {
     const repair = getTemplates('pipe').find(t => t.id === 'repair')!;
-    updateStageTemplate('pipe', 'repair', { thenRules: [{ when: [{ field: 'self.repairType', op: 'is', values: ['extra'] }], to }, ...(repair.thenRules ?? [])] });
+    updateStageTemplate('pipe', 'repair', { thenRules: [{ when: all(is('self.repairType', 'extra')), to }, ...(repair.thenRules ?? [])] });
   }
   beforeEach(() => {
     localStorage.clear();

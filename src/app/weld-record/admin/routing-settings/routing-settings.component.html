@@ -202,69 +202,16 @@
   <dialog class="modal modal-open" (close)="condRow.set(null)">
     <div class="modal-box max-w-3xl max-h-[85vh]">
       <h3 class="text-lg font-semibold mb-1">Included when: {{ row.routing }}</h3>
-      <p class="mb-1">A joint gets this routing when any rule below matches. A rule matches when all of its conditions do. With no rules, the routing is always included.</p>
+      <p class="mb-1">A joint gets this routing when the condition below matches. With no condition, the routing is always included.</p>
       <p class="mb-4">Joint Details conditions are checked when a joint's routing is built. An earlier routing's answers are blank until that routing is signed, and this routing turns on or off as they are signed.</p>
 
-      @for (rule of condRules(); track $index; let ri = $index) {
-        @if (ri > 0) { <div class="font-semibold my-2">or</div> }
-        <div class="border border-base-300 rounded-box p-3">
-          <div class="flex items-center justify-between mb-2">
-            <span class="font-semibold">Rule {{ ri + 1 }}</span>
-            <button type="button" class="btn btn-ghost btn-xs text-error" (click)="removeRule(ri)" aria-label="Remove rule">
-              <svg lucideTrash2 class="size-4"></svg>
-            </button>
-          </div>
-          @for (c of rule; track $index; let ci = $index) {
-            @if (ci > 0) { <div class="font-semibold my-1">and</div> }
-            <div class="flex flex-wrap items-center gap-2">
-              <select class="select select-bordered select-sm w-auto max-w-full" [ngModel]="c.field" (ngModelChange)="setClause(ri, ci, { field: $event })">
-                @for (g of groupsOf(condFields()); track g.label) {
-                  <optgroup [label]="g.label">
-                    @for (f of g.fields; track f.key) { <option [ngValue]="f.key">{{ choiceLabel(f) }}</option> }
-                  </optgroup>
-                }
-              </select>
-              <select class="select select-bordered select-sm w-28" [ngModel]="c.op" (ngModelChange)="setClause(ri, ci, { op: $event })">
-                <option ngValue="is">is</option>
-                <option ngValue="isNot">is not</option>
-                <option ngValue="contains">contains</option>
-              </select>
-              <button type="button" class="btn btn-ghost btn-xs text-error" (click)="removeClause(ri, ci)" aria-label="Remove condition">
-                <svg lucideX class="size-4"></svg>
-              </button>
-            </div>
-            @if (typed(condFields(), c)) {
-              <input type="text" class="input input-bordered input-sm mt-1 ml-1 w-64 max-w-full" [placeholder]="c.op === 'contains' ? 'Text to look for' : 'Value'" [attr.aria-label]="c.op === 'contains' ? 'Text to look for' : 'Value'"
-                     [ngModel]="c.values[0]" (ngModelChange)="setClause(ri, ci, { values: [$event] })" />
-              @if (!clauseValid(condFields(), c)) { <div class="text-error mt-1">Type a value.</div> }
-            } @else {
-              <div class="flex flex-wrap gap-x-4 gap-y-1 mt-1 ml-1">
-                @for (o of optionsOf(condFields(), c.field); track o.value) {
-                  <label class="flex items-center gap-1">
-                    <input type="checkbox" class="checkbox checkbox-sm" [checked]="c.values.includes(o.value)" (change)="toggleValue(ri, ci, o.value)" />
-                    {{ o.label }}
-                  </label>
-                }
-              </div>
-              @if (!c.values.length) { <div class="text-error mt-1">Pick at least one value.</div> }
-            }
-          }
-          <button type="button" class="btn btn-xs btn-outline mt-2" (click)="addClause(ri)">
-            <svg lucidePlus class="size-3"></svg> And condition
-          </button>
-        </div>
-      } @empty {
-        <p class="font-semibold">No rules: this routing is always included.</p>
-      }
+      <app-condition-editor [group]="condWhen()" [sections]="condSections()" emptyText="Always" (changed)="condWhen.set($event)" />
 
-      <div class="flex flex-wrap gap-2 mt-3">
-        <button type="button" class="btn btn-sm btn-outline" (click)="addRule()">
-          <svg lucidePlus class="size-4"></svg> Or rule
-        </button>
-        @if (hasDefaultConditions(row)) {
+      @if (hasDefaultConditions(row)) {
+        <div class="flex flex-wrap gap-2 mt-3">
           <button type="button" class="btn btn-sm btn-ghost" (click)="restoreDefaultConditions()">Restore built-in rules</button>
-        }
-      </div>
+        </div>
+      }
 
       <div class="modal-action">
         <button type="button" class="btn btn-ghost" (click)="condRow.set(null)">Cancel</button>
@@ -301,44 +248,7 @@
               </button>
             </div>
           </div>
-          @for (c of rule.when; track $index; let ci = $index) {
-            @if (ci > 0) { <div class="font-semibold my-1">and</div> }
-            <div class="flex flex-wrap items-center gap-2">
-              <select class="select select-bordered select-sm w-auto max-w-full" [ngModel]="c.field" (ngModelChange)="setRejectClause(ri, ci, { field: $event })">
-                @for (g of groupsOf(rejFields()); track g.label) {
-                  <optgroup [label]="g.label">
-                    @for (f of g.fields; track f.key) { <option [ngValue]="f.key">{{ choiceLabel(f) }}</option> }
-                  </optgroup>
-                }
-              </select>
-              <select class="select select-bordered select-sm w-28" [ngModel]="c.op" (ngModelChange)="setRejectClause(ri, ci, { op: $event })">
-                <option ngValue="is">is</option>
-                <option ngValue="isNot">is not</option>
-                <option ngValue="contains">contains</option>
-              </select>
-              <button type="button" class="btn btn-ghost btn-xs text-error" (click)="removeRejectClause(ri, ci)" aria-label="Remove condition">
-                <svg lucideX class="size-4"></svg>
-              </button>
-            </div>
-            @if (typed(rejFields(), c)) {
-              <input type="text" class="input input-bordered input-sm mt-1 ml-1 w-64 max-w-full" [placeholder]="c.op === 'contains' ? 'Text to look for' : 'Value'" [attr.aria-label]="c.op === 'contains' ? 'Text to look for' : 'Value'"
-                     [ngModel]="c.values[0]" (ngModelChange)="setRejectClause(ri, ci, { values: [$event] })" />
-              @if (!clauseValid(rejFields(), c)) { <div class="text-error mt-1">Type a value.</div> }
-            } @else {
-              <div class="flex flex-wrap gap-x-4 gap-y-1 mt-1 ml-1">
-                @for (o of optionsOf(rejFields(), c.field); track o.value) {
-                  <label class="flex items-center gap-1">
-                    <input type="checkbox" class="checkbox checkbox-sm" [checked]="c.values.includes(o.value)" (change)="toggleRejectValue(ri, ci, o.value)" />
-                    {{ o.label }}
-                  </label>
-                }
-              </div>
-              @if (!c.values.length) { <div class="text-error mt-1">Pick at least one value.</div> }
-            }
-          }
-          <button type="button" class="btn btn-xs btn-outline mt-2" (click)="addRejectClause(ri)">
-            <svg lucidePlus class="size-3"></svg> And condition
-          </button>
+          <app-condition-editor [group]="rule.when" [sections]="rejSections()" emptyText="Always" (changed)="setRejectWhen(ri, $event)" />
           <div class="flex flex-wrap items-center gap-2 mt-3">
             <span class="font-semibold">Routes to</span>
             <select class="select select-bordered select-sm" [attr.aria-label]="'Rule ' + (ri + 1) + ' destination'" [ngModel]="rule.to" (ngModelChange)="setRejectTo(ri, $event)">

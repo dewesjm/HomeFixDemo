@@ -5,6 +5,7 @@ import { stageConditionFields } from '../../../catalogs/field-choices';
 import { insertionDefinitionId } from '../../../routing-logic/inserted-routing/instance-identity';
 import type { JointType } from '../../../../data/jobs';
 import { DEVIATIONS_ON } from '../../../deviation-logic/deviations-switch';
+import { hasClauses } from '../../../conditions-logic/condition-group';
 
 export interface InsertionTrigger {
   sourceId?: string;
@@ -22,11 +23,11 @@ export function insertionTriggers(jointType: JointType, templates: StageTemplate
       const rules = mode === 'then' ? source.thenRules : source.rejectRules;
       for (const rule of rules ?? []) {
         if (matches(rule.to)) triggers.push({ sourceId: source.id, mode,
-          label: `${source.label}: ${mode === 'then' ? 'Accepted signoff' : 'UNSAT'} — ${describeConditions([rule.when], jointType, stageConditionFields(jointType, source))}` });
-        if (!rule.when.length) break;
+          label: `${source.label}: ${mode === 'then' ? 'Accepted signoff' : 'UNSAT'} — ${describeConditions(rule.when, jointType, stageConditionFields(jointType, source))}` });
+        if (!hasClauses(rule.when)) break;
       }
     }
-    if (source.rejectToStage && matches(source.rejectToStage) && !source.rejectRules?.some(r => !r.when.length)) {
+    if (source.rejectToStage && matches(source.rejectToStage) && !source.rejectRules?.some(r => !hasClauses(r.when))) {
       triggers.push({ sourceId: source.id, mode: 'reject', label: `${source.label}: UNSAT${source.rejectRules?.length ? ' — otherwise' : ''}` });
     }
   }

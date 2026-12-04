@@ -1,3 +1,5 @@
+import { all, any, is, isNot } from '../conditions-logic/condition-builders';
+import { groupClauses } from '../conditions-logic/condition-group';
 import { JOBS } from '../../data/jobs';
 import { excavationTypeOptions } from './signoff-type-routing-rules';
 import { getSignoffTypeRoutingRows } from '../../data/signoff-type-routing';
@@ -10,7 +12,7 @@ describe('Separate material exception conditions', () => {
   it('seeds explicit non-ferrous OR austenitic conditions for both Excavations', () => {
     for (const id of ['excavation-ndt', 'nqc-excavation-ndt']) {
       const rule = getSignoffTypeRoutingRows('pipe').find(r => r.stepId === id)!.typeExceptions![0];
-      expect(rule.when!.map(g => g[0].field)).toEqual(['material.nonFerrous', 'material.austenitic']);
+      expect(groupClauses(rule.when!).map(c => c.field)).toEqual(['material.nonFerrous', 'material.austenitic']);
       for (const material of ['12-SS304', '63-AL10', '60-TICP']) {
         expect(excavationTypeOptions('pipe', job('02-CS', material), 'pt', id)?.[0].value).toBe('5x');
       }
@@ -19,13 +21,13 @@ describe('Separate material exception conditions', () => {
     }
   });
   it('supports AND, OR and negative material clauses across both members', () => {
-    const rule: TypeException = { from: 'pt', to: '5x', when: [[
-      { field: 'material.titanium', op: 'is', values: ['Yes'] },
-      { field: 'material.austenitic', op: 'is', values: ['Yes'] },
-    ]] };
+    const rule: TypeException = { from: 'pt', to: '5x', when: any(all(
+      is('material.titanium', 'Yes'),
+      is('material.austenitic', 'Yes'),
+    )) };
     expect(replacedType([rule], 'pt', job('60-TICP', '12-SS304'))).toBe('5x');
     expect(replacedType([rule], 'pt', job('60-TICP'))).toBe('pt');
-    rule.when!.push([{ field: 'material.nonFerrous', op: 'isNot', values: ['Yes'] }]);
+    rule.when = any(rule.when!, isNot('material.nonFerrous', 'Yes'));
     expect(replacedType([rule], 'pt', job('02-CS'))).toBe('5x');
   });
 });

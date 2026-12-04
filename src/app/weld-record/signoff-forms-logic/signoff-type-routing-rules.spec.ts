@@ -1,3 +1,4 @@
+import { all, any, is, contains } from '../conditions-logic/condition-builders';
 import { JOBS } from '../../data/jobs';
 import { buildStages } from '../routing-logic/build-stages';
 import { STORAGE } from '../../data/storage-keys';
@@ -25,22 +26,22 @@ describe('Signoff Type to Routing', () => {
   });
   it('retains return context when an exception condition needs the performed inspection Type', () => {
     setSignoffTypeRoutingRows('pipe', [{ stepId: 'final-ndt-vt5x', types: [{ type: 'vt' }], typeExceptions: [
-      { from: 'vt', to: '5x', when: [[{ field: 'self.returningInspectionType', op: 'is', values: ['5x'] }]] }] }]);
+      { from: 'vt', to: '5x', when: all(is('self.returningInspectionType', '5x')) }] }]);
     expect(usesReturningInspectionType('pipe', 'final-ndt-vt5x')).toBeTrue();
     expect(signoffTypeOptions('pipe', 'final-ndt-vt5x', JOBS[0], { returningInspectionType: '5x' })?.[0].value).toBe('5x');
     expect(signoffTypeOptions('pipe', 'final-ndt-vt5x', JOBS[0])?.[0].value).toBe('vt');
   });
   it('replaces enabled configured Types once, merges duplicates and retains the default', () => {
     setSignoffTypeRoutingRows('pipe', [{ stepId: 'fit', types: [{ type: 'vt', default: true }, { type: '5x' }],
-      typeExceptions: [{ from: 'vt', to: '5x', when: [[{ field: 'nInd', op: 'is', values: ['3'] }]] },
-        { from: '5x', to: 'pt', when: [[{ field: 'nInd', op: 'is', values: ['1'] }]] }] }]);
+      typeExceptions: [{ from: 'vt', to: '5x', when: all(is('nInd', '3')) },
+        { from: '5x', to: 'pt', when: all(is('nInd', '1')) }] }]);
     expect(signoffTypeOptions('pipe', 'fit', { ...JOBS[0], nInd: '3' })).toEqual([{ value: '5x', label: '5X', default: true }]);
     expect(signoffTypeOptions('pipe', 'fit', { ...JOBS[0], nInd: '2' })?.map(o => o.value)).toEqual(['vt', '5x']);
   });
 
   it('does not bypass replacement enable conditions or resurrect a deleted replacement', () => {
     setSignoffTypeRoutingRows('pipe', [{ stepId: 'fit', types: [{ type: 'vt', default: true },
-      { type: '5x', enableWhen: [[{ field: 'nInd', op: 'is', values: ['1'] }]] }],
+      { type: '5x', enableWhen: all(is('nInd', '1')) }],
       typeExceptions: [{ from: 'vt', to: '5x' }] }]);
     expect(signoffTypeOptions('pipe', 'fit', { ...JOBS[0], nInd: '3' })).toEqual([]);
     setSignoffTypes('pipe', getSignoffTypes('pipe').filter(t => t.value !== '5x'));
@@ -49,8 +50,7 @@ describe('Signoff Type to Routing', () => {
 
   it('uses first matching AND/OR conditions for numbered Repair rows', () => {
     setSignoffTypeRoutingRows('pipe', [{ stepId: 'repair', types: [{ type: 'repair' }], typeExceptions: [
-      { from: 'repair', to: 'vt', when: [[{ field: 'nInd', op: 'is', values: ['3'] }, { field: 'hull', op: 'contains', values: ['test'] }],
-        [{ field: 'nInd', op: 'is', values: ['1'] }]] }, { from: 'repair', to: '5x' }] }]);
+      { from: 'repair', to: 'vt', when: any(all(is('nInd', '3'), contains('hull', 'test')), all(is('nInd', '1'))) }, { from: 'repair', to: '5x' }] }]);
     expect(signoffTypeOptions('pipe', 'repair-2', { ...JOBS[0], nInd: '3', hull: 'TEST' })?.[0].value).toBe('vt');
     expect(signoffTypeOptions('pipe', 'repair-2', { ...JOBS[0], nInd: '2' })?.[0].value).toBe('5x');
   });
@@ -69,13 +69,13 @@ describe('Signoff Type to Routing', () => {
       expect(signoffTypeOptions('pipe', id, { ...job, ndtFinal: '5X' })?.map(o => o.value)).toEqual(['5x']);
     }
     setSignoffTypeRoutingRows('pipe', getSignoffTypeRoutingRows('pipe').map(r => r.stepId === 'final-ndt-vt5x'
-      ? { ...r, types: r.types.map(t => ({ ...t, enableWhen: [] })) } : r));
+      ? { ...r, types: r.types.map(t => ({ ...t, enableWhen: undefined })) } : r));
     expect(buildStages({ ...job, nInd: '3' }).find(s => s.id === 'final-ndt-vt5x')?.typeOptions?.map(o => o.value)).toEqual(['vt', '5x']);
   });
 
   it('does not select a disabled default, and no enabled Types still requires a pick', () => {
     setSignoffTypeRoutingRows('pipe', [{ stepId: 'fit', types: [{ type: 'fit', default: true,
-      enableWhen: [[{ field: 'nInd', op: 'is', values: ['1'] }]] }] }]);
+      enableWhen: all(is('nInd', '1')) }] }]);
     const stage = buildStages({ ...JOBS[0], nInd: '3' }).find(s => s.id === 'fit')!;
     expect(stage.typeOptions).toEqual([]);
     expect(stage.inspectionType).toBe('');

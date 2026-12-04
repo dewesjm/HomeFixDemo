@@ -1,5 +1,6 @@
 /** Describe the condition separately from the destination in Routing Settings. */
-import { describeClauses } from '../../../conditions-logic/condition-text';
+import { describeConditions } from '../../../conditions-logic/condition-text';
+import { hasClauses } from '../../../conditions-logic/condition-group';
 import { RouteToRule } from '../../../routing-logic/route-to-rules';
 import { ConditionCatalogField } from '../../../catalogs/field-catalog';
 import type { JointType } from '../../../../data/jobs';
@@ -9,6 +10,6 @@ export function thenRuleSummary(rule: RouteToRule, jointType: JointType, fields:
     ...field,
     label: field.label.replace(/ - Volumetric inspection \(UT\/RT\) is required$/, ''),
   }));
-  if (!rule.when.length) return `Always → Then go to ${destination}`;
-  return `If ${describeClauses(rule.when, jointType, summaryFields).join(' and ')} → Then go to ${destination}`;
+  if (!hasClauses(rule.when)) return `Always → Then go to ${destination}`;
+  return `If ${describeConditions(rule.when, jointType, summaryFields, true)} → Then go to ${destination}`;
 }

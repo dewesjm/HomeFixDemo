@@ -1,3 +1,4 @@
+import { all, is, isNot, contains } from '../conditions-logic/condition-builders';
 import { buildStages } from './build-stages';
 import { applySignedFlags } from './route-changes';
 import { updateStageTemplate, reorderStageTemplates, getTemplates } from './routing-settings-rules';
@@ -57,9 +58,9 @@ describe('step conditions', () => {
   it('uses an admin-changed rule', () => {
     const job = { ...JOBS[0], nInd: '3', jointDesign: 'C-24' };
     expect(buildStages(job).some(s => s.id === 'pre-fit')).toBeFalse();
-    updateStageTemplate('pipe', 'pre-fit', { includeWhen: [[{ field: 'nInd', op: 'is', values: ['3'] }]] });
+    updateStageTemplate('pipe', 'pre-fit', { includeWhen: all(is('nInd', '3')) });
     expect(buildStages(job).some(s => s.id === 'pre-fit')).toBeTrue();
-    updateStageTemplate('pipe', 'pre-fit', { includeWhen: [] });
+    updateStageTemplate('pipe', 'pre-fit', { includeWhen: undefined });
     expect(buildStages({ ...job, nInd: '1' }).some(s => s.id === 'pre-fit')).toBeTrue();
   });
 
@@ -75,9 +76,9 @@ describe('step conditions', () => {
   });
 
   it('describes rules in plain words', () => {
-    expect(describeConditions([], 'pipe')).toBe('Always');
+    expect(describeConditions(all(), 'pipe')).toBe('Always');
     expect(describeConditions(DEFAULT_STEP_CONDITIONS['root-ndt-utrt'], 'pipe'))
-      .toBe('NDT Root is UT and N Ind. is 3; or RT Degree Root is 10 or 100 or 360 or 60 or 75 and N Ind. is 3');
+      .toBe('(NDT Root is UT OR RT Degree Root is 10 OR RT Degree Root is 100 OR RT Degree Root is 360 OR RT Degree Root is 60 OR RT Degree Root is 75) AND N Ind. is 3');
   });
 });
 
@@ -101,10 +102,10 @@ describe('step order (Admin > Routing Settings)', () => {
 describe('contains conditions', () => {
   const job = { ...JOBS[0], nInd: '3', weldType: 'Fillet' };
   it('matches typed text anywhere in the value, any case', () => {
-    expect(conditionsMatch([[{ field: 'weldType', op: 'contains', values: ['ILL'] }]], job)).toBeTrue();
-    expect(conditionsMatch([[{ field: 'weldType', op: 'contains', values: ['groove'] }]], job)).toBeFalse();
-    expect(conditionsMatch([[{ field: 'weldType', op: 'contains', values: ['  '] }]], job)).toBeFalse();
-    expect(describeConditions([[{ field: 'weldType', op: 'contains', values: ['ill'] }]], 'pipe')).toBe('Weld Type contains "ill"');
+    expect(conditionsMatch(all(contains('weldType', 'ILL')), job)).toBeTrue();
+    expect(conditionsMatch(all(contains('weldType', 'groove')), job)).toBeFalse();
+    expect(conditionsMatch(all(contains('weldType', '  ')), job)).toBeFalse();
+    expect(describeConditions(all(contains('weldType', 'ill')), 'pipe')).toBe('Weld Type contains "ill"');
   });
 });
 
@@ -133,13 +134,13 @@ describe('Fabrication editable (Admin > Routing Settings)', () => {
 
 describe('every field as a condition (Admin > Routing Settings)', () => {
   const job = JOBS.find(j => buildStages(j).some(s => s.id === 'root-ndt-vt5x'))!;
-  afterEach(() => updateStageTemplate('pipe', 'root-layer', { includeWhen: [] }));
+  afterEach(() => updateStageTemplate('pipe', 'root-layer', { includeWhen: undefined }));
 
   it('offers Joint Details text fields, matched as typed (any case)', () => {
     const j = { ...job, engineeringNotes: 'Check Alignment' };
-    expect(conditionsMatch([[{ field: 'engineeringNotes', op: 'is', values: ['check alignment '] }]], j)).toBeTrue();
-    expect(conditionsMatch([[{ field: 'engineeringNotes', op: 'contains', values: ['ALIGN'] }]], j)).toBeTrue();
-    expect(conditionsMatch([[{ field: 'engineeringNotes', op: 'isNot', values: ['Check Alignment'] }]], j)).toBeFalse();
+    expect(conditionsMatch(all(is('engineeringNotes', 'check alignment ')), j)).toBeTrue();
+    expect(conditionsMatch(all(contains('engineeringNotes', 'ALIGN')), j)).toBeTrue();
+    expect(conditionsMatch(all(isNot('engineeringNotes', 'Check Alignment')), j)).toBeFalse();
   });
 
   it('only offers the answers of steps before this one', () => {
@@ -151,7 +152,7 @@ describe('every field as a condition (Admin > Routing Settings)', () => {
   });
 
   it('a step answer (Root NDT Weld Color is Straw) turns a later step on once signed', () => {
-    updateStageTemplate('pipe', 'root-layer', { includeWhen: [[{ field: 'step.root-ndt-vt5x.weldColor', op: 'is', values: ['straw'] }]] });
+    updateStageTemplate('pipe', 'root-layer', { includeWhen: all(is('step.root-ndt-vt5x.weldColor', 'straw')) });
     let stages = buildStages(job);
     const req = () => stages.find(s => s.id === 'root-layer')!.required;
     expect(req()).toBeFalse();

@@ -4,6 +4,7 @@
    rows, so N Ind doesn't pick a row and Repair's NQC destinations are left out. */
 import { StageTemplate } from '../weld-record/model/stage-template';
 import { RouteToRule } from '../weld-record/routing-logic/route-to-rules';
+import { withoutClauses } from '../weld-record/conditions-logic/condition-builders';
 import { ADDED_STAGE_TEMPLATES, BUILT_IN_CONDITIONS, BUILT_IN_REJECT_RULES, BUILT_IN_STEPS, DEFAULT_THEN_RULES } from './welding-steps';
 import { STRUCTURAL_STEP_IDS } from './welding-step-ids';
 
@@ -15,7 +16,7 @@ const STEPS_BY_ID = new Map(BUILT_IN_STEPS
 /* Repair without the destinations that name an NQC row, and without the N Ind half of its other rules */
 const withoutNqc = (rules: RouteToRule[] = []): RouteToRule[] => rules
   .filter(r => !r.to.includes('nqc'))
-  .map(r => ({ ...r, when: r.when.filter(c => c.field !== 'nInd') }));
+  .map(r => ({ ...r, when: withoutClauses(r.when, c => c.field === 'nInd') }));
 
 /* Repair, Excavation NDT (the regular one only, for every joint) and Engineering Hold */
 const STRUCTURAL_ADDED: StageTemplate[] = ADDED_STAGE_TEMPLATES

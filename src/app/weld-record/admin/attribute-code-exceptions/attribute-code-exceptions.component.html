@@ -47,8 +47,8 @@
           </td>
           <td>
             @if (editing) {
-              <app-type-enable-conditions heading="Applies when" emptyText="Always, when the code is on the joint"
-                [rules]="row.when ?? []" [fields]="conditionFields" [listId]="row.uid" (changed)="setWhen(row, $event)" />
+              <app-condition-editor [group]="row.when ?? noCondition" [sections]="conditionSections"
+                emptyText="Always, when the code is on the joint" (changed)="setWhen(row, $event)" />
             } @else {
               <span class="text-sm">{{ text.appliesWhenText(row) }}</span>
             }

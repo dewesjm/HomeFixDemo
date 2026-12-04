@@ -5,6 +5,7 @@ import { ConditionCatalogField } from '../catalogs/field-catalog';
 import { allStepAnswerFields, FABRICATION_DEPENDENT_FIELDS, JOINT_DETAIL_FIELDS } from '../catalogs/field-choices';
 import { typeLabel } from '../../data/signoff-types';
 import { AttributeCodeException, FINAL_WELD_PROCESS, ROOT_WELD_PROCESS } from '../../data/attribute-code-exceptions';
+import { hasClauses } from '../conditions-logic/condition-group';
 
 /* what an Applies when condition can read: Joint Details, Fabrication,
    Root's and Final Weld's Weld Process, and each MT/PT routing's Type and ID accessible answer. Attribute
@@ -20,7 +21,7 @@ export function exceptionConditionFields(): ConditionCatalogField[] {
 }
 
 export const appliesWhenText = (row: AttributeCodeException) =>
-  row.when?.length ? describeConditions(row.when, 'pipe', exceptionConditionFields()) : 'Always';
+  hasClauses(row.when) ? describeConditions(row.when, 'pipe', exceptionConditionFields()) : 'Always';
 
 export const routingChangeText = (row: AttributeCodeException) =>
   row.routingChange === 'add' ? 'Add' : row.routingChange === 'drop' ? 'Drop' : '-';

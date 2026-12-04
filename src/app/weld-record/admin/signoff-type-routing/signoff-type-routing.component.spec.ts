@@ -1,3 +1,5 @@
+import { all, is } from '../../conditions-logic/condition-builders';
+import { GroupClause } from '../../conditions-logic/condition-group';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { AdminSignoffTypeRoutingComponent } from './signoff-type-routing.component';
@@ -6,7 +8,7 @@ import { getSignoffTypeRoutingRows, setSignoffTypeRoutingRows } from '../../../d
 describe('Signoff Type to Routing admin', () => {
   it('exports readable ordered exception conditions with the routing and source', async () => {
     setSignoffTypeRoutingRows('pipe', [{ stepId: 'fit', types: [{ type: 'fit' }], typeExceptions: [
-      { from: 'fit', to: 'vt', when: [[{ field: 'nInd', op: 'is', values: ['3'] }]] }] }]);
+      { from: 'fit', to: 'vt', when: all(is('nInd', '3')) }] }]);
     const component = TestBed.runInInjectionContext(() => new AdminSignoffTypeRoutingComponent());
     TestBed.flushEffects();
     let exported: Blob | undefined;
@@ -40,14 +42,14 @@ describe('Signoff Type to Routing admin', () => {
     const row = component.rows().find(r => r.stepId === 'final-ndt-vt5x')!;
     const original = structuredClone(row.types);
     component.startEdit(row);
-    row.types[0].enableWhen![0][0].values = ['MT'];
+    (row.types[0].enableWhen!.items[0] as GroupClause).value = 'MT';
     component.cancelEdit(row);
     const restored = component.rows().find(r => r.stepId === row.stepId)!;
     expect(restored.types).toEqual(original);
     component.startEdit(restored);
-    restored.types[0].enableWhen = [];
+    restored.types[0].enableWhen = all();
     component.saveEdit(restored);
-    expect(getSignoffTypeRoutingRows('pipe').find(r => r.stepId === row.stepId)!.types[0].enableWhen).toEqual([]);
+    expect(getSignoffTypeRoutingRows('pipe').find(r => r.stepId === row.stepId)!.types[0].enableWhen).toBeUndefined();
   });
   it('retains Excavation Type rules when another routing is edited and saved', () => {
     const component = TestBed.runInInjectionContext(() => new AdminSignoffTypeRoutingComponent());

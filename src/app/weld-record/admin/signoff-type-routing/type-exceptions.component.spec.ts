@@ -1,3 +1,4 @@
+import { groupClauses } from '../../conditions-logic/condition-group';
 import { TestBed } from '@angular/core/testing';
 import { TypeExceptionsComponent } from './type-exceptions.component';
 import { getSignoffTypeRoutingRows, setSignoffTypeRoutingRows } from '../../../data/signoff-type-routing';
@@ -30,13 +31,15 @@ describe('Type exceptions grid', () => {
     const f = create(); const c = f.componentInstance;
     c.edit(c.rows[0]); f.detectChanges(); await f.whenStable();
     const host: HTMLElement = f.nativeElement;
-    const fields = host.querySelectorAll<HTMLSelectElement>('[aria-label="Joint Details field"]');
-    expect(Array.from(fields).map(e => e.value)).toEqual(['material.nonFerrous', 'material.austenitic']);
-    fields[0].value = 'material.titanium'; fields[0].dispatchEvent(new Event('change')); f.detectChanges();
+    const fields = host.querySelectorAll<HTMLSelectElement>('[aria-label="Field"]');
+    expect(groupClauses(c.rows[0].rule.when!).map(x => x.field)).toEqual(['material.nonFerrous', 'material.austenitic']);
+    fields[0].value = Array.from(fields[0].options).find(o => o.value.endsWith(': material.titanium'))!.value; fields[0].dispatchEvent(new Event('change')); f.detectChanges();
+    /* a new field starts with no value */
+    const value = host.querySelector<HTMLSelectElement>('[aria-label="Value"]')!;
+    value.value = 'Yes'; value.dispatchEvent(new Event('change')); f.detectChanges();
     host.querySelector<HTMLButtonElement>('[aria-label="Save exception"]')!.click(); f.detectChanges();
     const reopened = create().componentInstance;
-    expect(reopened.rows[0].rule.when![0][0].field).toBe('material.titanium');
-    expect(reopened.rows[0].rule.when![1][0].field).toBe('material.austenitic');
+    expect(groupClauses(reopened.rows[0].rule.when!).map(c => c.field)).toEqual(['material.titanium', 'material.austenitic']);
   });
   it('cancels drafts and saves changes without changing another routing or its source', () => {
     const f = create(); const c = f.componentInstance; const row = c.rows[0];

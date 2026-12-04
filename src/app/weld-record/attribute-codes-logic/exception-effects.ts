@@ -5,7 +5,9 @@
 import { Job, JointType } from '../../data/jobs';
 import { StageOption, StageTemplate } from '../model/stage-template';
 import { WorkflowStage } from '../model/workflow-types';
-import { ConditionRule, conditionsMatch, usesFabrication, usesStepAnswers } from '../conditions-logic/joint-conditions';
+import { conditionsMatch, usesFabrication, usesStepAnswers } from '../conditions-logic/joint-conditions';
+import { ConditionGroup } from '../conditions-logic/condition-group';
+import { withoutClauses } from '../conditions-logic/condition-builders';
 import { NQC_SPLIT_STEP_IDS, baseStepId } from '../../data/welding-step-ids';
 import { getSignoffTypes } from '../../data/signoff-types';
 import { signoffTypeOptions } from '../signoff-forms-logic/signoff-type-routing-rules';
@@ -42,8 +44,8 @@ function applies(row: AttributeCodeException, job: Job, stages: WorkflowStage[],
 }
 
 /* conditions known only once something on the joint is signed */
-function readsLaterAnswers(rules: ConditionRule[] | undefined, jointType: JointType): boolean {
-  return usesStepAnswers(rules, jointType);
+function readsLaterAnswers(when: ConditionGroup | undefined, jointType: JointType): boolean {
+  return usesStepAnswers(when, jointType);
 }
 
 const rowsFor = (routingId: string, job: Job) => {
@@ -91,8 +93,7 @@ export function routingEffect(routingId: string, job: Job, stages: WorkflowStage
    (a row with no N Ind. clause matches every joint). The other row of the pair is never consulted. */
 export function isJointsTwin(t: Pick<StageTemplate, 'id' | 'includeWhen'>, job: Job): boolean {
   if (!NQC_SPLIT_STEP_IDS.includes(baseStepId(t.id))) return true;
-  const rules = t.includeWhen?.map(r => r.filter(c => c.field === 'nInd')).filter(r => r.length);
-  return !rules?.length || conditionsMatch(rules, job);
+  return !t.includeWhen || conditionsMatch(withoutClauses(t.includeWhen, c => c.field !== 'nInd'), job);
 }
 
 /* the routing's Types after the matching rows: only = just those, add = those as well */

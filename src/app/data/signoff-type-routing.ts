@@ -6,7 +6,8 @@
 import { settingsKey } from './storage-keys';
 import type { JointType } from './jobs';
 import { TypeException } from '../weld-record/signoff-forms-logic/type-exceptions';
-import { ConditionRule } from '../weld-record/conditions-logic/joint-conditions';
+import { ConditionGroup } from '../weld-record/conditions-logic/condition-group';
+import { all, any, is, isNot } from '../weld-record/conditions-logic/condition-builders';
 import { NDT_KINDS } from './welding-steps';
 import { PHASE_NDT_KINDS, nqcStepId, STRUCTURAL_PHASES, STRUCTURAL_STEP_IDS } from './welding-step-ids';
 import { ET_TYPE, WELD_BUILDUP_TYPE, signoffTypesVersion } from './signoff-types';
@@ -15,7 +16,7 @@ import { ET_TYPE, WELD_BUILDUP_TYPE, signoffTypesVersion } from './signoff-types
 export interface AvailableType {
   type: string;
   default?: boolean;
-  enableWhen?: ConditionRule[];
+  enableWhen?: ConditionGroup;
 }
 
 export interface SignoffTypeRoutingRow {
@@ -38,13 +39,12 @@ const ndtRows = (phase: 'root' | 'layer' | 'final'): SignoffTypeRoutingRow[] => 
     .map(stepId => ({ stepId, types: NDT_KINDS[kind].options.map(o => ({ type: o.value, enableWhen: inspectionEnableWhen(phase, o.value) })) })));
 
 /* Default availability belongs to the routing's Type configuration, not the builder. */
-function inspectionEnableWhen(phase: string, type: string): ConditionRule[] {
+function inspectionEnableWhen(phase: string, type: string): ConditionGroup {
   const field = phase === 'root' ? 'ndtRoot' : phase === 'layer' ? 'ndtEach' : 'ndtFinal';
-  if (type === 'vt') return [[{ field, op: 'isNot', values: ['5X'] }]];
-  if (type === '5x') return [[{ field, op: 'is', values: ['5X'] }],
-    [{ field: 'self.returningInspectionType', op: 'is', values: ['5x'] }]];
-  if (type === 'rt') return [[{ field: phase === 'root' ? 'rtRoot' : 'rtFinal', op: 'isNot', values: ['', 'NA'] }]];
-  return [[{ field, op: 'is', values: type === 'mt' ? ['MT', 'MT/PT'] : type === 'pt' ? ['PT', 'MT/PT'] : ['UT'] }]];
+  if (type === 'vt') return all(isNot(field, '5X'));
+  if (type === '5x') return any(is(field, '5X'), is('self.returningInspectionType', '5x'));
+  if (type === 'rt') return all(isNot(phase === 'root' ? 'rtRoot' : 'rtFinal', '', 'NA'));
+  return any(is(field, ...(type === 'mt' ? ['MT', 'MT/PT'] : type === 'pt' ? ['PT', 'MT/PT'] : ['UT'])));
 }
 
 const SEED_ROWS: SignoffTypeRoutingRow[] = [
@@ -66,9 +66,9 @@ const SEED_ROWS: SignoffTypeRoutingRow[] = [
   { stepId: 'sold', types: only('sold') },
   { stepId: REPAIR_TYPE_ROW, types: only('repair') },
   { stepId: NQC_EXCAVATION_TYPE_ROW, types: [], typeSource: 'rejecting-inspection',
-    typeExceptions: [{ from: 'pt', to: '5x', when: [[{ field: 'material.nonFerrous', op: 'is', values: ['Yes'] }], [{ field: 'material.austenitic', op: 'is', values: ['Yes'] }]] }] },
+    typeExceptions: [{ from: 'pt', to: '5x', when: any(is('material.nonFerrous', 'Yes'), is('material.austenitic', 'Yes')) }] },
   { stepId: EXCAVATION_TYPE_ROW, types: [], typeSource: 'rejecting-inspection',
-    typeExceptions: [{ from: 'pt', to: '5x', when: [[{ field: 'material.nonFerrous', op: 'is', values: ['Yes'] }], [{ field: 'material.austenitic', op: 'is', values: ['Yes'] }]] }] },
+    typeExceptions: [{ from: 'pt', to: '5x', when: any(is('material.nonFerrous', 'Yes'), is('material.austenitic', 'Yes')) }] },
 ];
 
 /* bumped on every save of this table or of Signoff Types, so getTemplates() knows its cached

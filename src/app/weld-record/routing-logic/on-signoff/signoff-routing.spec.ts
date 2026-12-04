@@ -1,3 +1,4 @@
+import { all, is } from '../../conditions-logic/condition-builders';
 import { originalInspectionType, performedInspectionType } from '../../conditions-logic/inspection-types';
 import { JOBS, Job } from '../../../data/jobs';
 import { JobWorkflow, WorkflowStage } from '../../model/workflow-types';
@@ -60,7 +61,7 @@ describe('Inserted routing table decisions', () => {
 
   it('an edited Repair rule changes the destination for numbered rounds', () => {
     repair();
-    updateStageTemplate('pipe', 'repair', { thenRules: [{ when: [], to: 'tack' }] });
+    updateStageTemplate('pipe', 'repair', { thenRules: [{ when: all(), to: 'tack' }] });
     sign('repair', { inputs: { ...stage(wf, 'repair').inputs, repairType: 'grind' } });
     expect(activeStageId(wf.stages)).toBe('tack');
     expect(stage(wf, 'root-ndt-mtpt').signed).toBeFalse();
@@ -114,28 +115,28 @@ describe('Inserted routing table decisions', () => {
   });
   it('applies enable conditions to added Repair routings', () => {
     setSignoffTypeRoutingRows('pipe', getSignoffTypeRoutingRows('pipe').map(r => r.stepId === 'repair'
-      ? { ...r, types: r.types.map(t => ({ ...t, enableWhen: [[{ field: 'nInd', op: 'is' as const, values: ['1'] }]] })) } : r));
+      ? { ...r, types: r.types.map(t => ({ ...t, enableWhen: all(is('nInd', '1')) })) } : r));
     repair();
     expect(stage(wf, 'repair').typeOptions).toEqual([]);
     expect(stage(wf, 'repair').inspectionType).toBe('');
   });
   it('an edited Excavation rule replaces the default return to rejecting NDT', () => {
     repair(); weldRepair(); selectExcavation('pt');
-    updateStageTemplate('pipe', 'excavation-ndt', { thenRules: [{ when: [], to: 'fit' }] });
+    updateStageTemplate('pipe', 'excavation-ndt', { thenRules: [{ when: all(), to: 'fit' }] });
     sign('excavation-ndt', { result: 'sat' });
     expect(activeStageId(wf.stages)).toBe('fit');
   });
   it('an Excavation reject rule can add Engineering Hold instead of returning to Repair', () => {
     repair(); weldRepair(); selectExcavation('pt');
-    updateStageTemplate('pipe', 'excavation-ndt', { rejectRules: [{ when: [], to: 'engineering-hold' }], rejectRulesEdited: true });
+    updateStageTemplate('pipe', 'excavation-ndt', { rejectRules: [{ when: all(), to: 'engineering-hold' }], rejectRulesEdited: true });
     sign('excavation-ndt', { result: 'unsat' });
     expect(activeStageId(wf.stages)).toBe('engineering-hold');
   });
   it('an accepted signoff can add Repair or Engineering Hold', () => {
-    updateStageTemplate('pipe', 'root-ndt-mtpt', { thenRules: [{ when: [], to: 'repair' }] });
+    updateStageTemplate('pipe', 'root-ndt-mtpt', { thenRules: [{ when: all(), to: 'repair' }] });
     sign('root-ndt-mtpt', { inspectionType: 'pt', signoffType: 'pt', result: 'sat' });
     expect(activeStageId(wf.stages)).toBe('repair');
-    updateStageTemplate('pipe', 'repair', { thenRules: [{ when: [], to: 'engineering-hold' }] });
+    updateStageTemplate('pipe', 'repair', { thenRules: [{ when: all(), to: 'engineering-hold' }] });
     sign('repair');
     expect(activeStageId(wf.stages)).toBe('engineering-hold');
   });

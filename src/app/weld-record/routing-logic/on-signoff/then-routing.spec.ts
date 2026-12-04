@@ -1,3 +1,4 @@
+import { all, is } from '../../conditions-logic/condition-builders';
 import { JOBS, Job } from '../../../data/jobs';
 import { STORAGE } from '../../../data/storage-keys';
 import { buildStages, newWorkflow } from '../build-stages';
@@ -9,7 +10,7 @@ import { typeValues } from '../../signoff-forms-logic/stage-rules';
 import { RouteToRule } from '../route-to-rules';
 
 const rule = (to: string, value = 'tack'): RouteToRule => ({
-  when: [{ field: 'self.inspectionType', op: 'is', values: [value] }], to,
+  when: all(is('self.inspectionType', value)), to,
 });
 const job = (more: Partial<Job> = {}): Job => ({ ...JOBS[0], nInd: '3',
   ndtEach: '', ndtRoot: 'VT', ndtFinal: 'VT', ...more });

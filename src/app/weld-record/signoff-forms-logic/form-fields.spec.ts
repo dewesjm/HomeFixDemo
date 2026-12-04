@@ -1,3 +1,4 @@
+import { all, is } from '../conditions-logic/condition-builders';
 import { JOBS } from '../../data/jobs';
 import { buildStages } from '../routing-logic/build-stages';
 import { stageFromTemplate } from '../routing-logic/inserted-routing/added-routings';
@@ -66,9 +67,9 @@ describe('Catalog and Type forms as the only field definitions', () => {
     expect(checkbox.get({ job: job(), step: { signoffInputs: { deferTack: 'yes' } } })).toBe('Yes');
     const j = job();
     const tack = { ...buildStages(j).find(s => s.id === 'tack')!, signed: true, inputs: { wtn: '123' } };
-    expect(conditionsMatch([[{ field: 'step.tack.wtn', op: 'is', values: ['123'] }]], j, [tack])).toBeFalse();
+    expect(conditionsMatch(all(is('step.tack.wtn', '123')), j, [tack])).toBeFalse();
     resetStepFieldConfig('pipe');
-    expect(conditionsMatch([[{ field: 'step.tack.wtn', op: 'is', values: ['123'] }]], j, [tack])).toBeTrue();
+    expect(conditionsMatch(all(is('step.tack.wtn', '123')), j, [tack])).toBeTrue();
   });
   it('an empty form stays empty even when values have already been recorded', () => {
     const tack = { ...buildStages(job()).find(s => s.id === 'tack')!, inputs: { wtn: 'saved' } };

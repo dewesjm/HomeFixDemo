@@ -1,3 +1,4 @@
+import { all, is, isNot } from './condition-builders';
 import {
   ConditionGroup, GroupClause, clauseMatches, clauseWithOp, clauseWithValue, clauseWords, groupComplete,
   groupMatches, groupText, hasClauses, newNestedGroup, pruneConditionGroup, withAdded, withItem, withoutItem,
@@ -106,11 +107,11 @@ describe('condition group', () => {
     const job = { jointType: 'pipe', nInd: '1' } as never;
 
     it('Routing Settings rules: is A or B, is not A or B', () => {
-      expect(conditionsMatch([[{ field: 'self.color', op: 'is', values: ['straw', 'blue'] }]], job, [],
+      expect(conditionsMatch(all(is('self.color', 'straw', 'blue')), job, [],
         { inputs: { color: 'Blue' }, signoffInputs: {} } as never)).toBeTrue();
-      expect(conditionsMatch([[{ field: 'self.color', op: 'isNot', values: ['straw', 'blue'] }]], job, [],
+      expect(conditionsMatch(all(isNot('self.color', 'straw', 'blue')), job, [],
         { inputs: { color: 'Blue' }, signoffInputs: {} } as never)).toBeFalse();
-      expect(conditionsMatch([], job)).toBeTrue();
+      expect(conditionsMatch(all(), job)).toBeTrue();
     });
 
     it('Signoff Type Forms compare any case', () => {

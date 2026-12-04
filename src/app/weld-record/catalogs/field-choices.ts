@@ -41,6 +41,12 @@ export const readsFabrication = (f: ConditionCatalogField | undefined): boolean 
 export const JOINT_DETAIL_FIELDS: ConditionCatalogField[] = RULE_ROWS.filter(f => f.source === 'Joint Details' || (f.source === 'Calculated' && !f.stepAnswer));
 /* fields that need Fabrication: every Fabrication row and the Calculated rows that read it */
 export const FABRICATION_DEPENDENT_FIELDS: ConditionCatalogField[] = RULE_ROWS.filter(readsFabrication);
+/* Signoff Type to Routing's Enable when and Type Exceptions: Joint Details, and the Type of the
+   inspection a routing goes back to (read from the routing itself) */
+export const ENABLE_WHEN_FIELDS: ConditionCatalogField[] = [...JOINT_DETAIL_FIELDS, {
+  key: 'self.returningInspectionType', label: 'This routing: Returning inspection Type', source: 'This routing',
+  values: ['vt', '5x', 'mt', 'pt', 'ut', 'rt'], get: () => '',
+}];
 /* all rule rows */
 export const JOINT_AND_FABRICATION_FIELDS: ConditionCatalogField[] = RULE_ROWS;
 /* a rule row by key */

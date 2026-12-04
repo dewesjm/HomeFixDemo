@@ -5,7 +5,7 @@ import { excavationDefinition } from './excavation-definition';
 import { getAddedTemplate } from '../routing-settings-rules';
 import { routingPersona } from '../routing-persona';
 import { Job, JointType } from '../../../data/jobs';
-import { describeClauses } from '../../conditions-logic/condition-text';
+import { describeConditions } from '../../conditions-logic/condition-text';
 import { RouteToRule } from '../route-to-rules';
 import { stageConditionFields } from '../../catalogs/field-choices';
 import { StageTemplate } from '../../model/stage-template';
@@ -59,9 +59,9 @@ export function nextEngineeringHoldId(stages: { id: string }[]): string {
 }
 
 /* why a reject rule sent `stage`'s UNSAT to Engineering Hold (the hold's holdReason), e.g.
-   "Final NDT MT/PT was UNSAT (Type is PT, and Final Weld: Weld Process is GTAW)" */
+   "Final NDT MT/PT was UNSAT (Type is PT AND Final Weld: Weld Process is GTAW)" */
 export function rejectHoldReason(stage: WorkflowStage, rule: RouteToRule): string {
-  return `${stage.label} was UNSAT (${describeClauses(rule.when, stage.jointType, stageConditionFields(stage.jointType, stage)).join(', and ')})`;
+  return `${stage.label} was UNSAT (${describeConditions(rule.when, stage.jointType, stageConditionFields(stage.jointType, stage), true)})`;
 }
 
 /* a new Engineering Hold right after `afterId`, and the current routing starts there. `reason` is

@@ -1,3 +1,4 @@
+import { all, is } from '../conditions-logic/condition-builders';
 import { getSignoffTypeRoutingRows, setSignoffTypeRoutingRows } from '../../data/signoff-type-routing';
 import { JOBS, Job } from '../../data/jobs';
 import { routingPersona } from './routing-persona';
@@ -36,8 +37,8 @@ describe('Configured routing personas', () => {
   it('uses the first matching rule, falls back to the base persona, and supports removing all rules', () => {
     updateStageTemplate('pipe', 'excavation-ndt', {
       persona: 'Foreman', personaRules: [
-        { when: [{ field: 'nInd', op: 'is', values: ['3'] }], persona: 'Engineering' },
-        { when: [], persona: 'Welding' },
+        { when: all(is('nInd', '3')), persona: 'Engineering' },
+        { when: all(), persona: 'Welding' },
       ],
     });
     expect(excavationNdtStageFor(job('3'), 'pt', 'repair').role).toBe('Engineering');
@@ -50,7 +51,7 @@ describe('Configured routing personas', () => {
   it('applies persona rules to numbered and inserted routings without changing existing instances', () => {
     const existing = excavationNdtStageFor(job('1'), 'pt', 'repair');
     for (const id of ['nqc-excavation-ndt', 'repair', 'engineering-hold', 'tack']) {
-      updateStageTemplate('pipe', id, { personaRules: [{ when: [], persona: 'Engineering' }] });
+      updateStageTemplate('pipe', id, { personaRules: [{ when: all(), persona: 'Engineering' }] });
     }
     expect(excavationNdtStageFor(job('1'), 'pt', 'repair-2').role).toBe('Engineering');
     expect(nextRepairStage([], job('1')).persona).toBe('Engineering');

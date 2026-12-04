@@ -122,6 +122,9 @@ export function clauseComplete(c: GroupClause): boolean {
   return !takesValue(c.op) || !!c.value?.trim();
 }
 
+/* what an editor shows for a condition not set yet; never changed, since every edit returns a new group */
+export const NO_CONDITION: ConditionGroup = { op: 'all', items: [] };
+
 /* edits, each returning a new group */
 
 export const newClause = (field: string): GroupClause => ({ field, op: 'is' });

@@ -6,6 +6,7 @@ import { Job, JointType } from '../../data/jobs';
 import { replacedType } from './type-exceptions';
 import { StageOption } from '../model/stage-template';
 import { conditionsMatch } from '../conditions-logic/joint-conditions';
+import { groupClauses } from '../conditions-logic/condition-group';
 import { isExcavationNdtStageId, isRepairStageId } from '../../data/welding-step-ids';
 import { getSignoffTypes } from '../../data/signoff-types';
 import {
@@ -56,7 +57,7 @@ function resolveTypeOptions(jointType: JointType, row: SignoffTypeRoutingRow, st
 export function usesReturningInspectionType(jointType: JointType, stageId: string): boolean {
   const row = getSignoffTypeRoutingRows(jointType).find(r => r.stepId === signoffTypeRowId(stageId));
   return [...(row?.types.map(t => t.enableWhen) ?? []), ...(row?.typeExceptions?.map(r => r.when) ?? [])]
-    .some(rules => rules?.some(rule => rule.some(c => c.field === 'self.returningInspectionType')));
+    .some(when => !!when && groupClauses(when).some(c => c.field === 'self.returningInspectionType'));
 }
 
 const option = (jointType: JointType, stageId: string, type: string) => signoffTypeOptions(jointType, stageId)?.find(o => o.value === type);

@@ -1,3 +1,4 @@
+import { all, is } from '../../conditions-logic/condition-builders';
 import { ActivatedRoute, convertToParamMap, provideRouter, Router } from '@angular/router';
 import { JointPageComponent } from '../../joint-page/joint-page.component';
 import { ConfirmService } from '../../../shared/confirm.service';
@@ -33,7 +34,7 @@ describe('Ordinary insertion execution and preview', () => {
     updateStageTemplate('pipe', id, { status: 'active' });
   }
   function rule(source: string, to: string) {
-    updateStageTemplate('pipe', source, { thenRules: [{ when: [], to }] });
+    updateStageTemplate('pipe', source, { thenRules: [{ when: all(), to }] });
   }
   function sign(id = current().id) { expect(signoff.signStage(job, id)).toBeTrue(); }
   beforeEach(() => {
@@ -58,9 +59,9 @@ describe('Ordinary insertion execution and preview', () => {
   });
 
   it('inserts only the first matching target with blank values, conditional persona and shared form', () => {
-    definition('extra', { personaRules: [{ when: [{ field: 'nInd', op: 'is', values: ['3'] }], persona: 'Foreman' }] });
+    definition('extra', { personaRules: [{ when: all(is('nInd', '3')), persona: 'Foreman' }] });
     definition('other');
-    updateStageTemplate('pipe', 'pre-fit', { thenRules: [{ when: [], to: insertionTarget('extra') }, { when: [], to: insertionTarget('other') }] });
+    updateStageTemplate('pipe', 'pre-fit', { thenRules: [{ when: all(), to: insertionTarget('extra') }, { when: all(), to: insertionTarget('other') }] });
     expect(wf().stages.some(s => s.insertion)).toBeFalse();
     const preview = signoff.previewSignoff(wf(), job, 'pre-fit');
     expect(preview.target?.role).toBe('Foreman');
@@ -101,7 +102,7 @@ describe('Ordinary insertion execution and preview', () => {
   it('shares conditional replacements between preview and execution and freezes existing inserted choices', () => {
     definition(); rule('pre-fit', insertionTarget('extra'));
     setSignoffTypeRoutingRows('pipe', getSignoffTypeRoutingRows('pipe').map(r => r.stepId === 'extra' ? { ...r,
-      typeExceptions: [{ from: 'extra-type', to: 'vt', when: [[{ field: 'nInd', op: 'is', values: ['3'] }]] }] } : r));
+      typeExceptions: [{ from: 'extra-type', to: 'vt', when: all(is('nInd', '3')) }] } : r));
     const preview = signoff.previewSignoff(wf(), job, 'pre-fit');
     expect(preview.target?.typeOptions?.map(o => o.value)).toEqual(['vt']);
     sign('pre-fit');
@@ -116,7 +117,7 @@ describe('Ordinary insertion execution and preview', () => {
     job.ndtRoot = 'PT';
     store.update(job, () => newWorkflow(job));
     definition();
-    updateStageTemplate('pipe', 'root-ndt-mtpt', { rejectRulesEdited: true, rejectRules: [{ when: [], to: insertionTarget('extra') }] });
+    updateStageTemplate('pipe', 'root-ndt-mtpt', { rejectRulesEdited: true, rejectRules: [{ when: all(), to: insertionTarget('extra') }] });
     setSignoffTypeRoutingRows('pipe', getSignoffTypeRoutingRows('pipe').map(r => r.stepId === 'extra' ? { ...r, types: [],
       typeSource: 'rejecting-inspection', typeExceptions: [{ from: 'pt', to: '5x' }] } : r));
     store.update(job, w => ({ ...w, stages: w.stages.map(s => s.id === 'root-ndt-mtpt'
@@ -142,8 +143,8 @@ describe('Ordinary insertion execution and preview', () => {
     it(`blocks ${failure} targets before signing or writing History, consistently with preview`, () => {
       definition(); rule('pre-fit', insertionTarget('extra'));
       if (failure === 'inactive') updateStageTemplate('pipe', 'extra', { status: 'inactive' });
-      if (failure === 'applicability') updateStageTemplate('pipe', 'extra', { includeWhen: [[{ field: 'nInd', op: 'is', values: ['1'] }]] });
-      if (failure === 'types') setSignoffTypeRoutingRows('pipe', getSignoffTypeRoutingRows('pipe').map(r => r.stepId === 'extra' ? { ...r, types: r.types.map(t => ({ ...t, enableWhen: [[{ field: 'nInd', op: 'is' as const, values: ['1'] }]] })) } : r));
+      if (failure === 'applicability') updateStageTemplate('pipe', 'extra', { includeWhen: all(is('nInd', '1')) });
+      if (failure === 'types') setSignoffTypeRoutingRows('pipe', getSignoffTypeRoutingRows('pipe').map(r => r.stepId === 'extra' ? { ...r, types: r.types.map(t => ({ ...t, enableWhen: all(is('nInd', '1')) })) } : r));
       if (failure === 'missing') {
         const templates = getTemplates('pipe');
         templates.splice(templates.findIndex(t => t.id === 'extra'), 1);
@@ -160,14 +161,14 @@ describe('Ordinary insertion execution and preview', () => {
     expect(() => rule('extra', insertionTarget('extra'))).toThrowError(/cycle/);
     rule('extra', insertionTarget('nested'));
     expect(() => rule('nested', insertionTarget('extra'))).toThrowError(/cycle/);
-    updateStageTemplate('pipe', 'nested', { thenRules: [{ when: [{ field: 'self.comments', op: 'is', values: ['repeat'] }], to: insertionTarget('extra') }] });
+    updateStageTemplate('pipe', 'nested', { thenRules: [{ when: all(is('self.comments', 'repeat')), to: insertionTarget('extra') }] });
     expect(getTemplates('pipe').find(t => t.id === 'nested')!.thenRules!.length).toBe(1);
   });
 
   it('freezes open instance labels/personas/rules/Types, retaining stable references through rename/deactivation', () => {
     definition(); rule('pre-fit', insertionTarget('extra')); sign('pre-fit');
     const inserted = current();
-    updateStageTemplate('pipe', 'extra', { label: 'Renamed', persona: 'Foreman', thenRules: [{ when: [], to: 'pre-fit' }], status: 'inactive' });
+    updateStageTemplate('pipe', 'extra', { label: 'Renamed', persona: 'Foreman', thenRules: [{ when: all(), to: 'pre-fit' }], status: 'inactive' });
     setSignoffTypeRoutingRows('pipe', getSignoffTypeRoutingRows('pipe').filter(r => r.stepId !== 'extra'));
     expect(current()).toBe(inserted);
     expect(getTemplates('pipe').find(t => t.id === 'pre-fit')!.thenRules![0].to).toBe(insertionTarget('extra'));
@@ -200,7 +201,7 @@ describe('Ordinary insertion execution and preview', () => {
   });
 
   it('resolves source inspection/phase context, preserves it on Type changes and uses relative returns', () => {
-    definition('extra', { thenRules: [{ when: [], to: 'rejecting-ndt' }] });
+    definition('extra', { thenRules: [{ when: all(), to: 'rejecting-ndt' }] });
     rule('root-ndt-vt5x', insertionTarget('extra'));
     sign('root-ndt-vt5x');
     expect(current().insertion?.originPhase).toBe('root');
@@ -211,7 +212,7 @@ describe('Ordinary insertion execution and preview', () => {
   });
 
   it('blocks an unresolved relative return instead of silently advancing', () => {
-    definition('extra', { thenRules: [{ when: [], to: 'own-repair' }] });
+    definition('extra', { thenRules: [{ when: all(), to: 'own-repair' }] });
     rule('pre-fit', insertionTarget('extra')); sign('pre-fit');
     const before = wf();
     expect(signoff.signStage(job, current().id)).toBeFalse();
@@ -219,8 +220,8 @@ describe('Ordinary insertion execution and preview', () => {
   });
 
   it('inserts on a reject rule and applies an ordinary rejected destination', () => {
-    definition('extra', { rejectRules: [{ when: [], to: 'fit' }] });
-    updateStageTemplate('pipe', 'root-ndt-vt5x', { rejectRulesEdited: true, rejectRules: [{ when: [], to: insertionTarget('extra') }] });
+    definition('extra', { rejectRules: [{ when: all(), to: 'fit' }] });
+    updateStageTemplate('pipe', 'root-ndt-vt5x', { rejectRulesEdited: true, rejectRules: [{ when: all(), to: insertionTarget('extra') }] });
     store.update(job, w => ({ ...w, stages: w.stages.map(s => s.id === 'root-ndt-vt5x' ? { ...s, result: 'unsat', inspectionType: 'vt', signoffType: 'vt' } : s) }));
     const preview = signoff.previewSignoff(wf(), job, 'root-ndt-vt5x');
     sign('root-ndt-vt5x'); expect(current()).toEqual(preview.target!);

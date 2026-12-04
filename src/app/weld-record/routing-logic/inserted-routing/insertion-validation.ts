@@ -1,6 +1,7 @@
 /* Configuration validation is independent of execution and persistence. */
 import { StageTemplate } from '../../model/stage-template';
 import { insertionDefinitionId } from './instance-identity';
+import { hasClauses } from '../../conditions-logic/condition-group';
 
 export function insertionConfigurationErrors(templates: StageTemplate[]): string[] {
   const errors: string[] = [];
@@ -15,7 +16,7 @@ export function insertionConfigurationErrors(templates: StageTemplate[]): string
         errors.push(`${t.label}: insertion target is not an ordinary inserted routing.`);
       }
     }
-    edges.set(t.id, rules.filter(r => !r.when.length).map(r => insertionDefinitionId(r.to)).filter(Boolean));
+    edges.set(t.id, rules.filter(r => !hasClauses(r.when)).map(r => insertionDefinitionId(r.to)).filter(Boolean));
     if (insertionDefinitionId(t.rejectToStage ?? '')) edges.get(t.id)!.push(insertionDefinitionId(t.rejectToStage!));
   }
   const visited = new Set<string>();

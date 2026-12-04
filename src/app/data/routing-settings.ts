@@ -6,7 +6,6 @@ import { settingsKey } from './storage-keys';
 import type { JointType } from './jobs';
 import { WELDING_STEPS, DEFAULT_STEP_CONDITIONS, DEFAULT_REJECT_RULES, DEFAULT_THEN_RULES, ADDED_STAGE_TEMPLATES } from './welding-steps';
 import { StageTemplate } from '../weld-record/model/stage-template';
-import { ConditionRule } from '../weld-record/conditions-logic/joint-conditions';
 import { RouteToRule } from '../weld-record/routing-logic/route-to-rules';
 import { isFitupInspId } from './welding-step-ids';
 import { STRUCTURAL_WELDING_STEPS } from './structural-welding-steps';
@@ -41,7 +40,7 @@ interface SerializedStage {
   rejectToStage: string;
   persona?: string;
   personaRules?: StageTemplate['personaRules'];
-  includeWhen?: ConditionRule[];
+  includeWhen?: StageTemplate['includeWhen'];
   rejectRules?: RouteToRule[];
   thenRules?: RouteToRule[];
   rejectRulesEdited?: boolean;
@@ -59,7 +58,7 @@ function serializeStage(t: StageTemplate): SerializedStage {
     rejectToStage: t.rejectToStage ?? '',
     persona: t.persona ?? '',
     personaRules: t.personaRules ?? [],
-    includeWhen: t.includeWhen ?? [],
+    includeWhen: t.includeWhen,
     rejectRules: t.rejectRules ?? [],
     thenRules: t.thenRules ?? [],
     rejectRulesEdited: t.rejectRulesEdited,

@@ -1,3 +1,4 @@
+import { all, is } from './condition-builders';
 import { InspectionContextStage, originalInspectionType, performedInspectionType } from './inspection-types';
 import { conditionsMatch } from './joint-conditions';
 import { stageConditionFields } from '../catalogs/field-choices';
@@ -29,8 +30,8 @@ describe('General inspection routing facts', () => {
     expect(fields.some(f => f.key === 'self.typeChangedFromPtTo5x')).toBeFalse();
     const repair = record('repair-2', 'ut');
     const excavation = record('nqc-excavation-ndt-2', '', 'rt');
-    const rules = [[{ field: 'self.originalInspectionType', op: 'is' as const, values: ['ut'] },
-      { field: 'self.performedInspectionType', op: 'is' as const, values: ['rt'] }]];
+    const rules = all(is('self.originalInspectionType', 'ut'),
+      is('self.performedInspectionType', 'rt'));
     expect(conditionsMatch(rules, JOBS[0], [repair, excavation], excavation)).toBeTrue();
     excavation.inspectionType = 'pt';
     expect(conditionsMatch(rules, JOBS[0], [repair, excavation], excavation)).toBeFalse();

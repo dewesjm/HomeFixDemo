@@ -1,3 +1,4 @@
+import { all, is } from '../conditions-logic/condition-builders';
 import { JOBS, Job } from '../../data/jobs';
 import { conditionField, conditionFields, conditionRequirements, qualConditions, setQualConditions } from '../qualifications-logic/qual-conditions';
 import { buildConditionContext } from '../signoff-forms-logic/condition-context';
@@ -9,10 +10,10 @@ import { fieldCatalog, formFields, lookupCatalogField } from './field-catalog';
 import { JOINT_AND_FABRICATION_FIELDS, JOINT_DETAIL_FIELDS, ROUTING_CONDITION_FIELDS, allStepAnswerFields, catalogField, formFieldValues, fieldChoiceLabel, jointOrFabricationField, readsFabrication, stageConditionFields, stepAnswerFieldsBefore } from './field-choices';
 import { exceptionConditionFields } from '../attribute-codes-logic/exception-text';
 import { clauseChoices } from '../admin/signoff-type-forms/rules/condition-choices';
-import { conditionFieldGroups } from '../admin/routing-settings/rules/condition-editing';
+import { catalogSections } from './editor-sections';
 import { recheckFabricationRules } from '../routing-logic/route-changes';
 import { getTemplates, updateStageTemplate } from '../routing-logic/routing-settings-rules';
-import { ConditionRule, conditionsMatch, usesFabrication, usesStepAnswers } from '../conditions-logic/joint-conditions';
+import { conditionsMatch, usesFabrication, usesStepAnswers } from '../conditions-logic/joint-conditions';
 
 const job = (more: Partial<Job> = {}): Job => ({ ...JOBS[0], ...more });
 const stage = { id: 'tack', signed: false, inputs: {}, signoffInputs: {}, inspectionType: '', result: null } as unknown as WorkflowStage;
@@ -67,8 +68,8 @@ describe('field catalog', () => {
     expect(readsFabrication(catalogField('fab.id1', 'pipe'))).toBeTrue();
     expect(readsFabrication(catalogField('consumableInsertRequired', 'pipe'))).toBeTrue();
     expect(readsFabrication(catalogField('controlledMaterial', 'pipe'))).toBeFalse();
-    expect(usesFabrication([[{ field: 'fabricationShipboard', op: 'is', values: ['Yes'] }]], 'pipe')).toBeTrue();
-    expect(usesFabrication([[{ field: 'controlledMaterial', op: 'is', values: ['Yes'] }]], 'pipe')).toBeFalse();
+    expect(usesFabrication(all(is('fabricationShipboard', 'Yes')), 'pipe')).toBeTrue();
+    expect(usesFabrication(all(is('controlledMaterial', 'Yes')), 'pipe')).toBeFalse();
   });
 });
 
@@ -84,9 +85,9 @@ describe('what each screen offers', () => {
 
   it('heads Routing Settings droplists with the Source, in order', () => {
     const t = steps().find(s => s.id === 'fit')!;
-    const groups = conditionFieldGroups([...stageConditionFields('pipe', t), ...ROUTING_CONDITION_FIELDS, ...stepAnswerFieldsBefore('pipe', 'fit')]);
-    expect(groups.map(g => g.label)).toEqual(['This routing', 'Joint Details', 'Calculated', 'Fabrication', 'Earlier routings (once signed)']);
-    expect(keysOf(groups.find(g => g.label === 'Calculated')!.fields)).toEqual(keysOf(fieldCatalog().filter(f => f.source === 'Calculated')));
+    const groups = catalogSections([...stageConditionFields('pipe', t), ...ROUTING_CONDITION_FIELDS, ...stepAnswerFieldsBefore('pipe', 'fit')]);
+    expect(groups.map(g => g.name)).toEqual(['This routing', 'Joint Details', 'Calculated', 'Fabrication', 'Routing answers (once signed)']);
+    expect(keysOf(groups.find(g => g.name === 'Calculated')!.fields)).toEqual(keysOf(fieldCatalog().filter(f => f.source === 'Calculated')));
   });
 
   it('names a droplist field with its Source once, leaving rule text to the plain label', () => {
@@ -126,7 +127,7 @@ describe('condition catalog', () => {
     expect(mic.label).toBe('Fabrication: Joining Item MIC');
     expect(mic.get(job(), [], { id1: 'MIC-1' })).toBe('MIC-1');
     expect(mic.get(job(), [])).toBe('');
-    expect(conditionsMatch([[{ field: 'fab.id1', op: 'is', values: ['mic-1'] }]], job(), [], undefined, { id1: 'MIC-1' })).toBeTrue();
+    expect(conditionsMatch(all(is('fab.id1', 'mic-1')), job(), [], undefined, { id1: 'MIC-1' })).toBeTrue();
   });
 
   it('keeps the original and the current Joint Design apart', () => {
@@ -153,7 +154,7 @@ describe('condition catalog', () => {
 });
 
 describe('rules on Fabrication', () => {
-  const rule: ConditionRule[] = [[{ field: 'fab.weldMemo', op: 'is', values: ['M1'] }]];
+  const rule = all(is('fab.weldMemo', 'M1'));
   const before = getTemplates('pipe').find(t => t.id === 'tack')!.includeWhen;
   afterEach(() => { updateStageTemplate('pipe', 'tack', { includeWhen: before }); localStorage.clear(); });
 

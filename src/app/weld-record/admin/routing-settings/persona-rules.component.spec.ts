@@ -1,3 +1,5 @@
+import { all, is } from '../../conditions-logic/condition-builders';
+import { groupClauses, newClause, withoutItem } from '../../conditions-logic/condition-group';
 import { getSignoffTypeRoutingRows, setSignoffTypeRoutingRows } from '../../../data/signoff-type-routing';
 import { TestBed } from '@angular/core/testing';
 import { PersonaRulesComponent } from './persona-rules.component';
@@ -9,7 +11,7 @@ describe('Persona rules editor', () => {
   beforeEach(() => { localStorage.clear(); setSignoffTypeRoutingRows('pipe', getSignoffTypeRoutingRows('pipe')); TestBed.configureTestingModule({ imports: [PersonaRulesComponent] }); });
   afterEach(() => localStorage.clear());
   function editor() {
-    updateStageTemplate('pipe', 'nqc-excavation-ndt', { personaRules: [{ when: [{ field: 'nInd', op: 'is', values: ['1', '2'] }], persona: 'NQC Inspector' }] });
+    updateStageTemplate('pipe', 'nqc-excavation-ndt', { personaRules: [{ when: all(is('nInd', '1', '2')), persona: 'NQC Inspector' }] });
     const fixture = TestBed.createComponent(PersonaRulesComponent);
     fixture.componentRef.setInput('routing', getAddedTemplate('pipe', 'nqc-excavation-ndt'));
     fixture.detectChanges();
@@ -19,13 +21,13 @@ describe('Persona rules editor', () => {
     const fixture = editor();
     const component = fixture.componentInstance;
     expect(fixture.nativeElement.textContent).toContain('Persona: NQC Excavation NDT');
-    component.toggle(0, 0, '1');
+    component.rules[0].when = withoutItem(component.rules[0].when, 0);
     component.rules[0].persona = 'Foreman';
     const cancel = [...fixture.nativeElement.querySelectorAll('button')].find((button: any) => button.textContent.trim() === 'Cancel') as HTMLButtonElement;
     const closed = spyOn(component.closed, 'emit');
     cancel.click();
     expect(closed).toHaveBeenCalled();
-    expect(getAddedTemplate('pipe', 'nqc-excavation-ndt').personaRules![0].when[0].values).toEqual(['1', '2']);
+    expect(groupClauses(getAddedTemplate('pipe', 'nqc-excavation-ndt').personaRules![0].when).map(c => c.value)).toEqual(['1', '2']);
     expect(getAddedTemplate('pipe', 'nqc-excavation-ndt').personaRules![0].persona).toBe('NQC Inspector');
   });
   it('saves through the rendered control and affects newly created Excavation', () => {
@@ -49,9 +51,9 @@ describe('Persona rules editor', () => {
   it('validates conditions and supports ordered and unconditional rules', () => {
     const component = editor().componentInstance;
     component.add(); expect(component.valid()).toBeFalse();
-    component.patch(1, 0, { values: ['3'] }); expect(component.valid()).toBeTrue();
-    component.move(1, -1); expect(component.rules[0].when[0].values).toEqual(['3']);
-    component.rules[0].when = []; expect(component.valid()).toBeTrue();
-    component.patch(1, 0, { field: 'self.repairType' }); expect(component.valid()).toBeFalse();
+    component.rules[1].when = all(is('nInd', '3')); expect(component.valid()).toBeTrue();
+    component.move(1, -1); expect(groupClauses(component.rules[0].when).map(c => c.value)).toEqual(['3']);
+    component.rules[0].when = all(); expect(component.valid()).toBeTrue();
+    component.rules[1].when = all(newClause('nInd')); expect(component.valid()).toBeFalse();
   });
 });

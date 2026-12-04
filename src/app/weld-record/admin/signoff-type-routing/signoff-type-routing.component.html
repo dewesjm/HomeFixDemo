@@ -56,8 +56,11 @@
                       <svg lucideTrash2 class="size-3"></svg>
                     </button>
                   </div>
-                  <app-type-enable-conditions [rules]="opt.enableWhen ?? []" [listId]="row.uid + '-' + i"
-                    (changed)="opt.enableWhen = $event" />
+                  <div class="border border-base-300 rounded-box p-2 my-1">
+                    <div class="font-semibold">Enable when</div>
+                    <app-condition-editor [group]="opt.enableWhen ?? noCondition" [sections]="enableSections" emptyText="Always enabled"
+                      (changed)="opt.enableWhen = $event" />
+                  </div>
                 }
                 @if (row.types.length > 0) {
                   <label class="flex items-center gap-1 text-xs cursor-pointer">

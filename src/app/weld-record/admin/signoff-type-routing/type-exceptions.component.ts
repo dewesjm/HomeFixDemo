@@ -7,7 +7,10 @@ import { typeSourceLabel } from '../../signoff-forms-logic/signoff-type-routing-
 import { getSignoffTypeRoutingRows, setSignoffTypeRoutingRows } from '../../../data/signoff-type-routing';
 import { getSignoffTypes } from '../../../data/signoff-types';
 import { getTemplates } from '../../routing-logic/routing-settings-rules';
-import { TypeEnableConditionsComponent } from './type-enable-conditions.component';
+import { ConditionEditorComponent } from '../../condition-editor/condition-editor.component';
+import { catalogSections } from '../../catalogs/editor-sections';
+import { ENABLE_WHEN_FIELDS } from '../../catalogs/field-choices';
+import { NO_CONDITION, groupComplete, hasClauses, pruneConditionGroup } from '../../conditions-logic/condition-group';
 import { TypeException, typeExceptionCondition } from '../../signoff-forms-logic/type-exceptions';
 import { SETTINGS_JOINT_TYPE } from '../joint-type-settings/joint-type-settings';
 
@@ -15,7 +18,7 @@ interface ExceptionRow { id: number; routing: string; rule: TypeException; }
 
 @Component({
   selector: 'app-type-exceptions', standalone: true,
-  imports: [FormsModule, TypeEnableConditionsComponent, LucidePlus, LucidePencil, LucideCheck, LucideX, LucideTrash2, LucideArrowUp, LucideArrowDown, LucideGripVertical],
+  imports: [FormsModule, ConditionEditorComponent, LucidePlus, LucidePencil, LucideCheck, LucideX, LucideTrash2, LucideArrowUp, LucideArrowDown, LucideGripVertical],
   templateUrl: './type-exceptions.component.html',
 })
 export class TypeExceptionsComponent {
@@ -31,6 +34,9 @@ export class TypeExceptionsComponent {
   dragId: number | null = null;
   message = '';
   condition = typeExceptionCondition;
+  /* the fields an exception's condition can test: Joint Details and the returning inspection's Type */
+  readonly sections = catalogSections(ENABLE_WHEN_FIELDS);
+  readonly noCondition = NO_CONDITION;
   label(id: string) { return this.routings.find(r => r.id === id)?.label ?? id; }
   typeLabel(id: string) { return this.types.find(t => t.value === id)?.label ?? id; }
   routingSource(routing: string) {
@@ -53,6 +59,9 @@ export class TypeExceptionsComponent {
     if (!this.routings.some(r => r.id === row.routing) || !this.types.some(t => t.value === row.rule.from) || !this.types.some(t => t.value === row.rule.to)) {
       this.message = 'Select a routing and existing original and replacement Types.'; return;
     }
+    if (row.rule.when && !groupComplete(row.rule.when)) { this.message = 'Enter or select a value for every clause'; return; }
+    const when = row.rule.when && pruneConditionGroup(row.rule.when);
+    row.rule = { from: row.rule.from, to: row.rule.to, ...(hasClauses(when) ? { when } : {}) };
     this.editing = null; this.original = undefined; this.persist();
   }
   remove(row: ExceptionRow) { this.rows = this.rows.filter(r => r.id !== row.id); this.persist(); }

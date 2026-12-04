@@ -1,3 +1,4 @@
+import { all, is } from '../conditions-logic/condition-builders';
 import { ADMINISTRATORS_GROUP_ID, FITTING_GROUP_ID, MAINTAIN_ADMIN_TABLES_PERMISSION, MANAGE_GROUPS_PERMISSION, permissionsIn, signoffPermission, WELDING_GROUP_ID } from '../../data/admin-groups';
 import { GroupsStore } from '../access-logic/groups.store';
 import { ViewerService } from '../access-logic/viewer.service';
@@ -248,7 +249,7 @@ describe('SignoffService', () => {
   });
 
   describe('reject rules (Admin > Routing Settings)', () => {
-    const straw = [{ when: [{ field: 'self.weldColor', op: 'is' as const, values: ['straw'] }], to: 'root-weld' }];
+    const straw = [{ when: all(is('self.weldColor', 'straw')), to: 'root-weld' }];
     afterEach(() => updateStageTemplate('pipe', 'root-ndt-vt5x', { rejectRules: [] }));
     const failVt = (job: Job, weldColor: string) => {
       store.update(job, wf => ({ ...wf, stages: wf.stages.map(s => s.id === 'root-ndt-vt5x'

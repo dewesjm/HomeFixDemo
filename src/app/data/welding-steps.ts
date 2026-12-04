@@ -3,7 +3,8 @@
    Saved changes are in routing-settings.ts. Type options are in signoff-type-routing.ts. */
 import { StageOption, StageTemplate } from '../weld-record/model/stage-template';
 import { NQC_SPLIT_STEP_IDS, PHASE_NDT_KINDS, nqcStepId } from './welding-step-ids';
-import { ConditionClause, ConditionRule } from '../weld-record/conditions-logic/joint-conditions';
+import { ConditionGroup } from '../weld-record/conditions-logic/condition-group';
+import { all, any, is, isNot } from '../weld-record/conditions-logic/condition-builders';
 import { RouteToRule } from '../weld-record/routing-logic/route-to-rules';
 import { ENGINEERING_HOLD_TARGET } from '../weld-record/routing-logic/on-signoff/rule-targets';
 
@@ -56,52 +57,35 @@ export const WELDING_STEPS: StageTemplate[] = BUILT_IN_STEPS.flatMap(t => NQC_SP
 /* ── Starting Included when / Reject routes to / Then go to rules ── */
 
 const RT_TAKEN = ['10', '100', '360', '60', '75'];
-const utrtRule = (ndtKey: string, rtKey: string): ConditionRule[] => [
-  [{ field: ndtKey, op: 'is', values: ['UT'] }],
-  [{ field: rtKey, op: 'is', values: RT_TAKEN }],
-];
-const mtptRule = (ndtKey: string): ConditionRule[] => [[{ field: ndtKey, op: 'is', values: ['MT', 'PT', 'MT/PT'] }]];
+const utrtRule = (ndtKey: string, rtKey: string) => any(is(ndtKey, 'UT'), is(rtKey, ...RT_TAKEN));
+const mtptRule = (ndtKey: string) => any(is(ndtKey, 'MT', 'PT', 'MT/PT'));
 
 /* the rules the app was built with, before the NQC split below (Structural's rows use them as they are) */
-export const BUILT_IN_CONDITIONS: Record<string, ConditionRule[]> = {
-  'pre-fit': [
-    [{ field: 'nInd', op: 'is', values: ['1', '2'] }],
-    [{ field: 'jdInsert', op: 'is', values: ['Yes'] }],
-    [{ field: 'jdRing', op: 'is', values: ['Yes'] }],
-  ],
-  'tack': [[{ field: 'fitDeferTack', op: 'isNot', values: ['Yes'] }]],
-  'fitup-release': [[{ field: 'inspReleaseToWelding', op: 'is', values: ['No'] }]],
-  'deferred-tack': [[{ field: 'fitDeferTack', op: 'is', values: ['Yes'] }]],
+export const BUILT_IN_CONDITIONS: Record<string, ConditionGroup> = {
+  'pre-fit': any(is('nInd', '1', '2'), is('jdInsert', 'Yes'), is('jdRing', 'Yes')),
+  'tack': all(isNot('fitDeferTack', 'Yes')),
+  'fitup-release': all(is('inspReleaseToWelding', 'No')),
+  'deferred-tack': all(is('fitDeferTack', 'Yes')),
   'root-ndt-mtpt': mtptRule('ndtRoot'),
   'root-ndt-utrt': utrtRule('ndtRoot', 'rtRoot'),
   /* Layer NDT comes up only when NDT Each is set */
-  'layer-ndt-vt5x': [[{ field: 'ndtEach', op: 'is', values: ['VT', '5X'] }]],
+  'layer-ndt-vt5x': any(is('ndtEach', 'VT', '5X')),
   'layer-ndt-mtpt': mtptRule('ndtEach'),
   'final-ndt-mtpt': mtptRule('ndtFinal'),
   'final-ndt-utrt': utrtRule('ndtFinal', 'rtFinal'),
   /* O04 when any of SFCC, DSS-SOC or SS is positive (SS is SS or HI, DSS-SOC is F); O63 when none is */
-  'review-o63': [[
-    { field: 'sfff', op: 'is', values: ['No'] },
-    { field: 'dssAaa', op: 'is', values: ['N'] },
-    { field: 'ss', op: 'is', values: ['NS'] },
-  ]],
-  'review-o04': [
-    [{ field: 'sfff', op: 'is', values: ['Yes'] }],
-    [{ field: 'dssAaa', op: 'is', values: ['F'] }],
-    [{ field: 'ss', op: 'is', values: ['SS', 'HI'] }],
-  ],
+  'review-o63': all(is('sfff', 'No'), is('dssAaa', 'N'), is('ss', 'NS')),
+  'review-o04': any(is('sfff', 'Yes'), is('dssAaa', 'F'), is('ss', 'SS', 'HI')),
 };
 
-/* every rule of `rules` (or the one rule, when it has none) gets an "N Ind. is <values>" clause added */
-const withNInd = (rules: ConditionRule[] | undefined, values: string[]): ConditionRule[] => {
-  const clause: ConditionClause = { field: 'nInd', op: 'is', values };
-  return rules?.length ? rules.map(r => [...r, clause]) : [[clause]];
-};
+/* the step's rule (if it has one) AND "N Ind. is <values>" */
+const withNInd = (when: ConditionGroup | undefined, values: string[]): ConditionGroup =>
+  when ? all(when, is('nInd', ...values)) : all(is('nInd', ...values));
 
 /* the rules the app was built with; Admin > Routing Settings can change any of them. An NQC row
    (welding-step-ids.ts) is included when N Ind is 1 or 2, its regular row when N Ind is 3, each on top of the
    step's own rules */
-export const DEFAULT_STEP_CONDITIONS: Record<string, ConditionRule[]> = {
+export const DEFAULT_STEP_CONDITIONS: Record<string, ConditionGroup> = {
   ...BUILT_IN_CONDITIONS,
   ...Object.fromEntries(NQC_SPLIT_STEP_IDS.flatMap(id => [
     [id, withNInd(BUILT_IN_CONDITIONS[id], ['3'])],
@@ -113,10 +97,7 @@ export const DEFAULT_STEP_CONDITIONS: Record<string, ConditionRule[]> = {
 /* built-in reject rules (Admin > Routing Settings can change them): a PT failure on a GTAW weld goes to
    Engineering Hold instead of Repair; the weld that counts is that phase's own weld step */
 const gtawPtHold = (weldStepId: string): RouteToRule[] => [{
-  when: [
-    { field: 'self.inspectionType', op: 'is', values: ['pt'] },
-    { field: `step.${weldStepId}.weldProcess`, op: 'is', values: ['gtaw'] },
-  ],
+  when: all(is('self.inspectionType', 'pt'), is(`step.${weldStepId}.weldProcess`, 'gtaw')),
   to: ENGINEERING_HOLD_TARGET,
 }];
 export const BUILT_IN_REJECT_RULES: Record<string, RouteToRule[]> = {
@@ -133,20 +114,13 @@ export const DEFAULT_REJECT_RULES: Record<string, RouteToRule[]> = {
 /* Starting accepted-signoff rules, editable in Routing Settings. Attribute code IA can add Layer MT/PT
    (Admin > Attribute Code Exceptions), so Layer and Layer VT/5X go back to Layer only without IA and
    Layer MT/PT does it after them. */
-const NOT_IA: ConditionClause = { field: 'attributeCodes', op: 'isNot', values: ['IA'] };
+const NOT_IA = isNot('attributeCodes', 'IA');
 export const DEFAULT_THEN_RULES: Record<string, RouteToRule[]> = {
-  fit: [{ when: [{ field: 'self.inspectionType', op: 'is', values: ['weld-buildup'] }], to: 'fit' }],
-  'root-layer': [{ when: [
-    { field: 'self.inspectionType', op: 'is', values: ['interim'] },
-    { field: 'ndtEach', op: 'is', values: [''] },
-    NOT_IA,
-  ], to: 'root-layer' }],
+  fit: [{ when: all(is('self.inspectionType', 'weld-buildup')), to: 'fit' }],
+  'root-layer': [{ when: all(is('self.inspectionType', 'interim'), is('ndtEach', ''), NOT_IA), to: 'root-layer' }],
   ...Object.fromEntries(PHASE_NDT_KINDS.layer.flatMap(kind => {
     const id = `layer-ndt-${kind}`;
-    const rules: RouteToRule[] = [{ when: [
-      { field: 'step.root-layer.inspectionType', op: 'is', values: ['interim'] },
-      ...(kind === 'vt5x' ? [NOT_IA] : []),
-    ], to: 'root-layer' }];
+    const rules: RouteToRule[] = [{ when: all(is('step.root-layer.inspectionType', 'interim'), ...(kind === 'vt5x' ? [NOT_IA] : [])), to: 'root-layer' }];
     return [[id, rules], [nqcStepId(id), rules]];
   })),
 };
@@ -165,26 +139,26 @@ const ENGINEERING_HOLD_STAGE: StageTemplate = {
 
 export const ADDED_STAGE_TEMPLATES: StageTemplate[] = [
   { ...REPAIR_STAGE, thenRules: [
-    { when: [{ field: 'self.allowableThicknessExceededN1', op: 'is', values: ['yes'] }, { field: 'nInd', op: 'is', values: ['1', '2'] }], to: 'rejecting-nqc-utrt' },
-    { when: [{ field: 'self.allowableThicknessExceededN23', op: 'is', values: ['yes'] }, { field: 'nInd', op: 'is', values: ['1', '2'] }], to: 'rejecting-nqc-utrt' },
-    { when: [{ field: 'self.allowableThicknessExceededN23', op: 'is', values: ['yes'] }, { field: 'nInd', op: 'is', values: ['3'] }], to: 'rejecting-utrt' },
-    { when: [{ field: 'self.repairType', op: 'is', values: ['grind'] }], to: 'rejecting-ndt' },
-    { when: [{ field: 'self.repairType', op: 'is', values: ['cut'] }], to: 'fit' },
-    { when: [{ field: 'self.repairType', op: 'is', values: ['weld-repair'] }], to: 'add-excavation-ndt' },
+    { when: all(is('self.allowableThicknessExceededN1', 'yes'), is('nInd', '1', '2')), to: 'rejecting-nqc-utrt' },
+    { when: all(is('self.allowableThicknessExceededN23', 'yes'), is('nInd', '1', '2')), to: 'rejecting-nqc-utrt' },
+    { when: all(is('self.allowableThicknessExceededN23', 'yes'), is('nInd', '3')), to: 'rejecting-utrt' },
+    { when: all(is('self.repairType', 'grind')), to: 'rejecting-ndt' },
+    { when: all(is('self.repairType', 'cut')), to: 'fit' },
+    { when: all(is('self.repairType', 'weld-repair')), to: 'add-excavation-ndt' },
   ] },
   { classification: 'added', lifecycle: 'excavation', status: 'active', id: 'excavation-ndt', label: 'Excavation NDT', required: true, persona: 'Inspector',
     description: 'Excavation NDT is a request to repair, validating that the joint has been prepared and is ready for the actual repair (weld repair, cut, etc.) to proceed. Requires NQC for nuclear joints',
-    includeWhen: [[{ field: 'nInd', op: 'is', values: ['3'] }]],
+    includeWhen: all(is('nInd', '3')),
     rejectToStage: 'own-repair', thenRules: [
-      { when: [{ field: 'self.originalInspectionType', op: 'is', values: ['pt'] }, { field: 'self.performedInspectionType', op: 'is', values: ['5x'] }], to: 'rejecting-vt5x' },
-      { when: [], to: 'rejecting-ndt' },
+      { when: all(is('self.originalInspectionType', 'pt'), is('self.performedInspectionType', '5x')), to: 'rejecting-vt5x' },
+      { when: all(), to: 'rejecting-ndt' },
     ] },
   { classification: 'added', lifecycle: 'excavation', status: 'active', id: 'nqc-excavation-ndt', label: 'NQC Excavation NDT', displayName: 'Excavation NDT', required: true, persona: 'NQC Inspector',
     description: 'Excavation NDT is a request to repair, validating that the joint has been prepared and is ready for the actual repair (weld repair, cut, etc.) to proceed. Requires NQC for nuclear joints',
-    includeWhen: [[{ field: 'nInd', op: 'is', values: ['1', '2'] }]],
+    includeWhen: any(is('nInd', '1', '2')),
     rejectToStage: 'own-repair', thenRules: [
-      { when: [{ field: 'self.originalInspectionType', op: 'is', values: ['pt'] }, { field: 'self.performedInspectionType', op: 'is', values: ['5x'] }], to: 'rejecting-nqc-vt5x' },
-      { when: [], to: 'rejecting-ndt' },
+      { when: all(is('self.originalInspectionType', 'pt'), is('self.performedInspectionType', '5x')), to: 'rejecting-nqc-vt5x' },
+      { when: all(), to: 'rejecting-ndt' },
     ] },
   ENGINEERING_HOLD_STAGE,
 ];

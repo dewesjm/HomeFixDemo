@@ -1,3 +1,5 @@
+import { all, is } from '../../conditions-logic/condition-builders';
+import { groupClauses, withoutItem } from '../../conditions-logic/condition-group';
 import { getRepairCodes, setRepairCodes } from '../../../data/repair-codes';
 import { STORAGE } from '../../../data/storage-keys';
 import { resetStepFieldConfig } from '../../../data/signoff-type-forms';
@@ -95,17 +97,17 @@ describe('Routing Settings rules editor', () => {
 
   it('offers admin-defined Repair Codes in the rendered destination rule editor and preserves their stable value', fakeAsync(() => {
     setRepairCodes([...getRepairCodes(), { code: 'custom-recheck', name: 'Recheck', active: true }]);
-    updateStageTemplate('pipe', 'repair', { thenRules: [{ when: [{ field: 'self.repairType', op: 'is', values: ['custom-recheck'] }], to: 'rejecting-ndt' }] });
+    updateStageTemplate('pipe', 'repair', { thenRules: [{ when: all(is('self.repairType', 'custom-recheck')), to: 'rejecting-ndt' }] });
     const fixture = TestBed.createComponent(AdminRoutingSettingsComponent);
     const editor = fixture.componentInstance;
     editor.openThenRules(editor.rows().find(r => r.id === 'repair')!);
     fixture.detectChanges(); tick(); fixture.detectChanges();
     const host: HTMLElement = fixture.nativeElement;
-    const label = Array.from(host.querySelectorAll('dialog label')).find(l => l.textContent!.trim() === 'Recheck')!;
-    expect(label).toBeTruthy(); expect(label.querySelector<HTMLInputElement>('input')!.checked).toBeTrue();
+    const value = host.querySelector<HTMLSelectElement>('dialog select[aria-label="Value"]')!;
+    expect(value.selectedOptions[0].textContent!.trim()).toBe('Recheck');
     Array.from(host.querySelectorAll<HTMLButtonElement>('dialog button')).find(b => b.textContent!.trim() === 'Save Then go to rules')!.click();
     fixture.detectChanges();
-    expect(getTemplates('pipe').find(t => t.id === 'repair')!.thenRules![0].when[0].values).toEqual(['custom-recheck']);
+    expect(getTemplates('pipe').find(t => t.id === 'repair')!.thenRules![0].when.items[0]).toEqual(is('self.repairType', 'custom-recheck'));
     fixture.destroy();
   }));
 
@@ -116,11 +118,12 @@ describe('Routing Settings rules editor', () => {
     expect(host.textContent).toContain('Inserted routings are unplanned work');
     const open = () => { host.querySelector<HTMLButtonElement>('[aria-label="Edit applicability for NQC Excavation NDT"]')!.click(); fixture.detectChanges(); tick(); fixture.detectChanges(); };
     const button = (label: string) => Array.from(host.querySelectorAll('dialog button')).find(b => b.textContent!.trim() === label) as HTMLButtonElement;
-    open(); editor.toggleValue(0, 0, '2'); button('Cancel').click(); fixture.detectChanges();
-    open(); expect(editor.condRules()[0][0].values).toEqual(['1', '2']);
-    editor.toggleValue(0, 0, '2'); button('Save conditions').click(); fixture.detectChanges();
-    expect(getTemplates('pipe').find(t => t.id === 'nqc-excavation-ndt')!.includeWhen![0][0].values).toEqual(['1']);
-    open(); expect(editor.condRules()[0][0].values).toEqual(['1']);
+    const values = () => groupClauses(editor.condWhen()).map(c => c.value);
+    open(); editor.condWhen.set(withoutItem(editor.condWhen(), 1)); button('Cancel').click(); fixture.detectChanges();
+    open(); expect(values()).toEqual(['1', '2']);
+    editor.condWhen.set(withoutItem(editor.condWhen(), 1)); button('Save conditions').click(); fixture.detectChanges();
+    expect(groupClauses(getTemplates('pipe').find(t => t.id === 'nqc-excavation-ndt')!.includeWhen!).map(c => c.value)).toEqual(['1']);
+    open(); expect(values()).toEqual(['1']);
     fixture.destroy();
   }));
 
@@ -153,7 +156,7 @@ describe('Routing Settings rules editor', () => {
     fixture.detectChanges();
     const editor = fixture.componentInstance;
     const row = editor.rows().find(r => r.id === 'fit')!;
-    editor.openThenRules(row); editor.rejRules.set([]); editor.addRejectRule(); editor.removeRejectClause(0, 0);
+    editor.openThenRules(row); editor.rejRules.set([]); editor.addRejectRule(); editor.setRejectWhen(0, all());
     fixture.detectChanges();
     const host: HTMLElement = fixture.nativeElement;
     const select = Array.from(host.querySelectorAll('select')).find(s => Array.from(s.options).some(o => o.text === 'Insert Extra check'))!;
@@ -167,7 +170,7 @@ describe('Routing Settings rules editor', () => {
     expect(getTemplates('pipe').find(t => t.id === 'fit')!.thenRules![0].to).toBe(insertionTarget('extra'));
     expect(editor.rows().find(r => r.id === row.id)!.thenRules[0]).toContain('Insert Extra check');
     editor.openThenRules(editor.rows().find(r => r.id === 'extra')!);
-    editor.addRejectRule(); editor.removeRejectClause(0, 0); editor.setRejectTo(0, insertionTarget('extra'));
+    editor.addRejectRule(); editor.setRejectWhen(0, all()); editor.setRejectTo(0, insertionTarget('extra'));
     fixture.detectChanges();
     expect(editor.rejectRulesValid()).toBeFalse();
     expect(host.querySelector('[role=alert]')?.textContent).toContain('cycle');
@@ -310,8 +313,10 @@ describe('Routing Settings rules editor', () => {
     expect(ids).toContain('sold');
     expect(ids).toContain('repair');
     expect(ids).toContain('engineering-hold');
-    expect(component.rejFields().some(f => f.key === 'self.inspectionType')).toBeTrue();
-    expect(component.rejFields().find(f => f.key === 'ndtEach')!.values).toContain('');
+    const fields = component.rejSections().flatMap(s => s.fields);
+    expect(fields.some(f => f.key === 'self.inspectionType')).toBeTrue();
+    /* blank is "is blank", not a value to pick */
+    expect(fields.find(f => f.key === 'ndtEach')!.options!.map(o => o.value)).not.toContain('');
   });
 
   it('edits a copy, saves ordered rules and leaves reject settings untouched', () => {
@@ -320,8 +325,8 @@ describe('Routing Settings rules editor', () => {
     component.setRejectTo(0, 'tack');
     expect(getTemplates('pipe').find(t => t.id === 'fit')!.thenRules![0].to).toBe('fit');
     component.addRejectRule();
-    component.setRejectClause(1, 0, { field: 'self.inspectionType' });
-    component.toggleRejectValue(1, 0, 'fit');
+    expect(component.rejectRulesValid()).toBeFalse();
+    component.setRejectWhen(1, all(is('self.inspectionType', 'fit')));
     component.moveRejectRule(1, -1);
     expect(component.rejectRulesValid()).toBeTrue();
     component.saveRejectRules();
@@ -342,12 +347,11 @@ describe('Routing Settings rules editor', () => {
     ]);
     const row = component.rows().find(r => r.id === 'excavation-ndt')!;
     component.openThenRules(row);
-    expect(component.rejRules().at(-1)?.when).toEqual([]);
+    expect(component.rejRules().at(-1)?.when).toEqual(all());
     expect(component.rejectRulesValid()).toBeTrue();
-    while (component.rejRules()[0].when.length) component.removeRejectClause(0, 0);
-    expect(component.rejRules()[0].when).toEqual([]);
+    component.setRejectWhen(0, all());
     component.saveRejectRules();
-    expect(getTemplates('pipe').find(t => t.id === 'excavation-ndt')!.thenRules![0].when).toEqual([]);
+    expect(getTemplates('pipe').find(t => t.id === 'excavation-ndt')!.thenRules![0].when).toEqual(all());
   });
 
   it('keeps the Reject editor on its existing rules and targets', () => {
