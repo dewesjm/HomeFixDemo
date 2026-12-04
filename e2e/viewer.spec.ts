@@ -84,7 +84,7 @@ test('View can read joints and use each History permission independently', async
   await expect(page).toHaveURL(/jointHistory=/);
 });
 
-test('Fitter can sign Fit and read joint History, with separate Weld Build-Up access', async ({ page }) => {
+test('Fitter can sign Fit, then Deprogress and Correct it from joint History, with separate Weld Build-Up access', async ({ page }) => {
   await page.goto('/pipe-welding');
   await page.getByRole('button', { name: 'User menu' }).click();
   await page.getByLabel('View as').selectOption({ label: 'Bob (Fitter)' });
@@ -114,10 +114,13 @@ test('Fitter can sign Fit and read joint History, with separate Weld Build-Up ac
   await (await pipeWeldingRow(page, FIT_JOINT)).getByRole('button', { name: 'History' }).click();
   await expect(page).toHaveURL(/jointHistory=/);
   await expect(page.locator('main')).toContainText('Fit - Signed off');
-  await expect(page.getByRole('button', { name: 'Deprogress' })).toHaveCount(0);
+  /* edit users Deprogress joints that aren't Sold, and Correct what they could sign */
+  const fitRow = page.getByRole('row').filter({ hasText: 'Fit - Signed off' });
+  await expect(fitRow.getByRole('button', { name: 'Deprogress', exact: true })).toBeEnabled();
+  await expect(fitRow.getByRole('button', { name: 'Correct', exact: true })).toBeEnabled();
 });
 
-test('Welding can sign Weld Build-Up and Tack, with read-only History', async ({ page }) => {
+test('Welding can sign Weld Build-Up and Tack, then Deprogress and Correct Tack from History', async ({ page }) => {
   await page.goto('/pipe-welding');
   await page.getByRole('button', { name: 'User menu' }).click();
   await page.getByLabel('View as').selectOption({ label: 'Jordan (Welder)' });
@@ -144,8 +147,12 @@ test('Welding can sign Weld Build-Up and Tack, with read-only History', async ({
   await page.goto('/pipe-welding');
   await page.getByRole('combobox', { name: 'Role', exact: true }).selectOption({ label: 'View All' });
   await (await pipeWeldingRow(page, TACK_JOINT)).getByRole('button', { name: 'History' }).click();
-  await expect(page.getByRole('button', { name: 'Deprogress', exact: true })).toBeDisabled();
-  await expect(page.getByRole('button', { name: 'Correct', exact: true }).first()).toBeDisabled();
+  const tackRow = page.getByRole('row').filter({ hasText: 'Tack - Signed off' });
+  await expect(tackRow.getByRole('button', { name: 'Deprogress', exact: true })).toBeEnabled();
+  await expect(tackRow.getByRole('button', { name: 'Correct', exact: true })).toBeEnabled();
+  /* Fit was signed as Fit, which welders can't sign: its Correct is greyed out */
+  const fitRow = page.getByRole('row').filter({ has: page.getByRole('cell', { name: 'Fit', exact: true }) });
+  await expect(fitRow.getByRole('button', { name: 'Correct', exact: true })).toBeDisabled();
   await expect(page.getByText('Requires Deprogress access.', { exact: true })).toHaveCount(0);
   await expect(page.getByText('Requires correction access.', { exact: true })).toHaveCount(0);
 
