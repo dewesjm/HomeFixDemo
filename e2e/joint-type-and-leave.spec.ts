@@ -1,6 +1,9 @@
-/* Type changes and leaving the joint page with edits that were never signed. */
+/* Type changes, which forms show References, and leaving the joint page with edits that were never signed. */
 import { test, expect } from '@playwright/test';
-import { FIT_JOINT, openJoint, expectRouting, fillAndLeave, signoffPanel, typeSelect, fabricationInput } from './support/joint-page';
+import {
+  FIT_JOINT, ROOT_MTPT_JOINT, ROOT_RT_JOINT, VT5X_JOINT, openJoint, expectRouting, fillAndLeave, signoffPanel, typeSelect,
+  fabricationInput, signAndConfirm, openHistory,
+} from './support/joint-page';
 
 test('changing Type clears what was entered and loads the new Type\'s form', async ({ page }) => {
   await openJoint(page, FIT_JOINT);
@@ -62,4 +65,70 @@ test('reloading with unsigned edits shows the browser leave warning and loses th
   /* going ahead loses the edits: nothing is saved until it is signed */
   await expect(signoffPanel(page).getByRole('textbox', { name: 'Backing Ring MIC*' })).toHaveValue('');
   await expect(fabricationInput(page, 'Actual Thickness')).not.toHaveValue('0.5');
+});
+
+/* FIXME (finding 2026-12-04, awaiting decision in Tasks.md): on this joint code IA asks ID accessible (askAccessible), so
+   the form shows it above Type, but typeChange() keeps the answer only when accessible rules are set, so a Type change
+   blanks it and the box shows nothing selected. Switch to test() once the intended behavior is decided. */
+test.fixme('changing an NDT Type keeps the ID accessible answer and blanks the rest of the form', async ({ page }) => {
+  await openJoint(page, ROOT_MTPT_JOINT);
+  const panel = signoffPanel(page);
+  const idAccessible = panel.getByRole('combobox', { name: /^Inner surface of the weld \/ ID is accessible\*?$/ });
+  const procedure = panel.getByRole('combobox', { name: 'Procedure Used for Inspection*' });
+  await idAccessible.selectOption('Yes');
+  await typeSelect(page).selectOption({ label: 'PT' });
+  await procedure.selectOption({ label: 'ASTM E165' });
+  await panel.getByRole('combobox', { name: 'Penetrant Manufacturer' }).selectOption({ label: 'Magnaflux' });
+
+  await typeSelect(page).selectOption({ label: 'MT' });
+  await expect(idAccessible.locator('option:checked')).toHaveText('Yes');
+  await expect(procedure.locator('option:checked')).not.toHaveText('ASTM E165');
+  await expect(procedure.getByRole('option', { name: 'ASTM E709' })).toHaveCount(1);
+  await expect(panel.getByRole('combobox', { name: 'Penetrant Manufacturer' })).toHaveCount(0);
+
+  await typeSelect(page).selectOption({ label: 'PT' });
+  await expect(idAccessible.locator('option:checked')).toHaveText('Yes');
+  await expect(panel.getByRole('combobox', { name: 'Penetrant Manufacturer' }).locator('option:checked')).not.toHaveText('Magnaflux');
+});
+
+test('References show on RT and not on MT, PT or VT/5X forms', async ({ page }) => {
+  const references = () => signoffPanel(page).getByText('References', { exact: true });
+  await openJoint(page, ROOT_RT_JOINT);
+  await typeSelect(page).selectOption({ label: 'RT' });
+  await expect(references()).toBeVisible();
+
+  await openJoint(page, ROOT_MTPT_JOINT);
+  for (const type of ['PT', 'MT']) {
+    await typeSelect(page).selectOption({ label: type });
+    await expect(signoffPanel(page).getByRole('combobox', { name: 'Procedure Used for Inspection*' })).toBeVisible();
+    await expect(references(), type).toHaveCount(0);
+  }
+
+  await openJoint(page, VT5X_JOINT);
+  await expectRouting(page, 'Root NDT 5X/VT');
+  await typeSelect(page).selectOption({ index: 1 });
+  await expect(signoffPanel(page).getByRole('radio', { name: 'SAT', exact: true })).toBeVisible();
+  await expect(references()).toHaveCount(0);
+});
+
+test('Leave discards only the unsigned edits: an earlier signoff stays signed', async ({ page }) => {
+  await openJoint(page, FIT_JOINT);
+  await signoffPanel(page).getByRole('combobox', { name: 'Backing Ring Type*' }).selectOption({ label: 'Standard' });
+  await fillAndLeave(signoffPanel(page).getByRole('textbox', { name: 'Backing Ring MIC*' }), '123A-4567-890-1');
+  await signAndConfirm(page);
+
+  await openJoint(page, FIT_JOINT);
+  await expectRouting(page, 'Tack');
+  const actual = signoffPanel(page).getByRole('textbox', { name: 'Actual PH Min*' });
+  await fillAndLeave(actual, '100');
+  await page.getByText('← Back').click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Leave' }).click();
+  await expect(page).toHaveURL(/\/pipe-welding$/);
+
+  await openJoint(page, FIT_JOINT);
+  await expectRouting(page, 'Tack');
+  await expect(actual).toHaveValue('');
+  await openHistory(page, FIT_JOINT);
+  await expect(page.locator('main')).toContainText('Fit - Signed off');
+  await expect(page.locator('main')).toContainText('123A-4567-890-1');
 });

@@ -22,6 +22,12 @@ export const ROOT_VT_JOINT: SeededJoint = { xrefid: 'FTERM', hull: 'S4949', draw
 /* at Root NDT RT/UT offering RT (RT Degree Root 60); Root NDT 5X/VT and Fit-Up Insp signed by the seed */
 export const ROOT_RT_JOINT: SeededJoint = { xrefid: '4T535', hull: 'N7099', drawing: 'H711-1235', joint: 'FO-11268' };
 
+/* at Fit-Up Insp (regular); its Verify fitting values rows (Drawing Rev Execution, Actual Thickness) are required checkboxes; blank XREFID */
+export const FITUP_INSP_JOINT: SeededJoint = { xrefid: '', hull: 'D6903', drawing: 'H731-5002', joint: 'SW-10757' };
+
+/* at Root NDT 5X/VT; blank XREFID */
+export const VT5X_JOINT: SeededJoint = { xrefid: '', hull: 'T5436', drawing: 'S753-0116', joint: 'ST-11016' };
+
 export const jointUrl =(j: SeededJoint) => `/jobs/${j.hull}/${j.drawing}/${j.joint}`;
 
 export async function openJoint(page: Page, j: SeededJoint) {
