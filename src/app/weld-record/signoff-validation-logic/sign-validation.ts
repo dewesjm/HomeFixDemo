@@ -8,14 +8,13 @@ import { Job } from '../../data/jobs';
 import { WorkflowStage } from '../model/workflow-types';
 import { checksFabrication } from '../fabrication-logic/fabrication-steps';
 import { rtDegreeRequired, rtDegrees } from '../signoff-forms-logic/rt-degree-minimum';
-import { ACTUAL_MIN_MAX, actualOrderError } from '../signoff-forms-logic/weld-fields';
 import { unsatWithoutRejectTarget, inspectionTypeRequired } from '../signoff-forms-logic/stage-rules';
 import { DECISION_KEY } from '../../data/signoff-type-forms';
 import { standardRequiredMessage } from '../signoff-forms-logic/field-rules';
 import { DrawnFieldRule, drawnFieldRule, visibleSignoffFields } from '../signoff-forms-logic/shown-fields';
 import { buildConditionContext } from '../signoff-forms-logic/condition-context';
 import { formatError } from './field-format';
-import { stageCheckError } from './field-checks';
+import { fieldsCheckedAgainst, stageCheckError } from './field-checks';
 import { ConditionContext } from '../conditions-logic/form-conditions';
 import { QUAL_CHECK_FAILED, qualCheckLocked } from '../qualifications-logic/qual-check-lock';
 
@@ -104,11 +103,6 @@ export function signProblems(stage: WorkflowStage, ctx: SignContext): SignProble
     const problem = f.disabled ? '' : valueError(f, val, stage, condCtx);
     if (problem) onField(f.key, problem);
   }
-  const visibleKeys = new Set(ctx.visibleFields.map(f => f.key));
-  for (const pair of ACTUAL_MIN_MAX) {
-    const err = visibleKeys.has(pair.max) ? actualOrderError(stage.inputs ?? {}, pair) : '';
-    if (err && !out.some(p => p.field === pair.max)) onField(pair.max, err);
-  }
   for (const f of unverified) onField(f.key, requiredError(f));
 
   /* Weld Build-Up's Affected Item, while it's shown: at least one while required, and each picked
@@ -166,9 +160,11 @@ export function errorsAfterSelect(errors: Record<string, string>, stage: Workflo
 }
 
 /* `errors` after one field loses focus: its required / Format / Checks are redone (Checks when
-   `condCtx` is given), and an Actual Min above Max is flagged on the Max field (rechecked when either
-   one changes). `stage` is the live stage, not a possibly stale copy from the click handler. */
-export function errorsAfterBlur(errors: Record<string, string>, stage: WorkflowStage | undefined, stageId: string, field: FormField, condCtx?: ConditionContext): Record<string, string> {
+   `condCtx` is given), and so are Format and Checks on the step's other filled-in fields whose Checks
+   compare with it (e.g. Actual PH Max against Actual PH Min), from `fields`, the step's shown fields.
+   `stage` is the live stage, not a possibly stale copy from the click handler. */
+export function errorsAfterBlur(errors: Record<string, string>, stage: WorkflowStage | undefined, stageId: string, field: FormField,
+    condCtx?: ConditionContext, fields: FormField[] = []): Record<string, string> {
   const key = `${stageId}:${field.key}`;
   const val = stage?.inputs?.[field.key];
   const next = { ...errors };
@@ -176,12 +172,14 @@ export function errorsAfterBlur(errors: Record<string, string>, stage: WorkflowS
   if (field.required && (val === undefined || val === null || val === '')) next[key] = requiredError(field);
   const format = valueError(field, val, stage, condCtx);
   if (format) next[key] = format;
-  const pair = ACTUAL_MIN_MAX.find(p => p.min === field.key || p.max === field.key);
-  if (pair) {
-    const maxKey = `${stageId}:${pair.max}`;
-    const err = actualOrderError(stage?.inputs ?? {}, pair);
-    if (err && !next[maxKey]) next[maxKey] = err;
-    if (!err && next[maxKey] === `${pair.maxLabel} is below ${pair.minLabel}`) delete next[maxKey];
+  if (!stage) return next;
+  const dependents = fieldsCheckedAgainst(stage, field.key, fields.filter(f => !f.disabled).map(f => f.key));
+  for (const dep of fields.filter(f => dependents.includes(f.key))) {
+    const depVal = stage.inputs?.[dep.key];
+    if (depVal === undefined || depVal === null || depVal === '') continue;
+    const depKey = `${stageId}:${dep.key}`;
+    const problem = valueError(dep, depVal, stage, condCtx);
+    if (problem) next[depKey] = problem; else delete next[depKey];
   }
   return next;
 }

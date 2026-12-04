@@ -4,6 +4,7 @@
    here — see ROUTING_LOCKED_FIELD_KEYS / [[project-correction-feature-fields]]. */
 import { FormField, isPersonField } from '../catalogs/field-catalog';
 import { formatError, numberStep } from '../signoff-validation-logic/field-format';
+import { CorrectionEdits, correctionCheckErrors } from '../signoff-validation-logic/correction-checks';
 import { Component, ElementRef, computed, effect, inject, input, output, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Job } from '../../data/jobs';
@@ -80,14 +81,33 @@ export class CorrectStageDialogComponent {
 
   readonly numberStep = numberStep;
 
-  /* the field's Format (max length, decimals, lowest/highest) against the value as edited */
-  formatProblem(f: FormField, fromSignoff = false): string {
-    return formatError(f, this.value(f.key, fromSignoff));
+  /* the changed values, by where they are stored */
+  private changedValues = computed<CorrectionEdits>(() => {
+    const st = this.stage();
+    const e = this.edits();
+    const pick = (fields: FormField[], saved: Record<string, string>) =>
+      Object.fromEntries(fields.filter(f => f.key in e && e[f.key] !== (saved[f.key] ?? '')).map(f => [f.key, e[f.key]]));
+    return st ? { inputs: pick(this.fields(), st.inputs), signoffInputs: pick(this.signoffFields(), st.signoffInputs) } : { inputs: {}, signoffInputs: {} };
+  });
+
+  /* the Checks on the values as corrected (correction-checks.ts) */
+  private checkErrors = computed(() => {
+    const st = this.stage();
+    const t = this.target();
+    if (!st || !t) return {};
+    return correctionCheckErrors(st, t.job, this.wf()?.stages ?? [], this.wf()?.fabricationData ?? {},
+      { inputs: this.fields(), signoffInputs: this.signoffFields() }, this.changedValues());
+  });
+
+  /* the field's Format (max length, decimals, lowest/highest) against the value as edited, else its
+     first failing Check */
+  fieldProblem(f: FormField, fromSignoff = false): string {
+    return formatError(f, this.value(f.key, fromSignoff)) || (this.checkErrors()[f.key] ?? '');
   }
 
-  private hasFormatProblems = computed(() =>
-    this.fields().some(f => !this.isLocked(f.key) && this.formatProblem(f))
-    || this.signoffFields().some(f => !this.isLocked(f.key) && this.formatProblem(f, true)));
+  private hasProblems = computed(() =>
+    this.fields().some(f => !this.isLocked(f.key) && this.fieldProblem(f))
+    || this.signoffFields().some(f => !this.isLocked(f.key) && this.fieldProblem(f, true)));
 
   value(key: string, fromSignoff = false): string {
     const e = this.edits();
@@ -118,22 +138,13 @@ export class CorrectStageDialogComponent {
     });
   });
 
-  canSave = computed(() => this.hasChanges() && this.reason().trim().length > 0 && !this.hasFormatProblems());
+  canSave = computed(() => this.hasChanges() && this.reason().trim().length > 0 && !this.hasProblems());
 
   save() {
     const t = this.target();
     const st = this.stage();
     if (!t || !st || !this.canSave()) return;
-    const e = this.edits();
-    const inputs: Record<string, string> = {};
-    const signoffInputs: Record<string, string> = {};
-    for (const f of this.fields()) {
-      if (f.key in e && e[f.key] !== (st.inputs[f.key] ?? '')) inputs[f.key] = e[f.key];
-    }
-    for (const f of this.signoffFields()) {
-      if (f.key in e && e[f.key] !== (st.signoffInputs[f.key] ?? '')) signoffInputs[f.key] = e[f.key];
-    }
-    if (this.editsService.correctRouting(t.job, t.stageId, { inputs, signoffInputs }, this.reason()).ok) this.close();
+    if (this.editsService.correctRouting(t.job, t.stageId, this.changedValues(), this.reason()).ok) this.close();
   }
 
   addReferences(files: FileList) {

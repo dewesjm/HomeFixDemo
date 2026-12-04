@@ -10,8 +10,8 @@ const PH_IP_REQUIREMENT = DEVIATIONS_ON
   ? 'Its Actual is checked against it as a number (out of range = a deviation); NC makes its Actual NC and locked.'
   : 'NC makes its Actual NC and locked.';
 const PH_IP_ACTUAL = DEVIATIONS_ON
-  ? 'Checked against its PH/IP requirement (out of range = a deviation); Actual Min above Actual Max stops the sign-off.'
-  : 'Actual Min above Actual Max stops the sign-off.';
+  ? 'Checked against its PH/IP requirement (out of range = a deviation); while it reads NC, no error is shown on it.'
+  : 'While it reads NC, no error is shown on it.';
 const OFF_LIST_FILLER = DEVIATIONS_ON
   ? 'A value the WTN doesn\'t allow is a deviation; '
   : 'A value the WTN doesn\'t allow is recorded with the Foreman Override that opened the list; ';

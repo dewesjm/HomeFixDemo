@@ -8,6 +8,7 @@ import { JobWorkflow, WorkflowStage } from '../model/workflow-types';
 import { ACTUAL_REQUIREMENT } from '../signoff-forms-logic/weld-fields';
 import { errorsAfterBlur, errorsAfterSelect } from './sign-validation';
 import { buildConditionContext } from '../signoff-forms-logic/condition-context';
+import { fieldsShown } from '../signoff-forms-logic/shown-fields';
 
 /* what the page hands over: its joint and live workflow */
 interface SignoffFormErrorsSource {
@@ -52,13 +53,15 @@ export class SignoffFormErrorsService {
     this.errors.set(Object.fromEntries(Object.entries(this.errors()).filter(([k]) => !k.startsWith(prefix))));
   }
 
-  /* a field lost focus: checks required, Format, Checks and Actual Min/Max order on the live stage,
-     since the stage a handler holds may be stale */
+  /* a field lost focus: checks required, Format and Checks on the live stage (since the stage a
+     handler holds may be stale), and redoes the fields whose Checks compare with it */
   afterBlur(stage: WorkflowStage, field: FormField) {
     const live = this.liveStage(stage.id);
     const wf = this.src?.wf();
-    const condCtx = live && wf ? buildConditionContext(live, this.src?.job, wf.stages, wf.fabricationData) : undefined;
-    this.errors.set(errorsAfterBlur(this.errors(), live, stage.id, field, condCtx));
+    const job = this.src?.job;
+    const condCtx = live && wf ? buildConditionContext(live, job, wf.stages, wf.fabricationData) : undefined;
+    const fields = live && wf && job ? fieldsShown(live, job, wf.stages, wf.fabricationData) : [];
+    this.errors.set(errorsAfterBlur(this.errors(), live, stage.id, field, condCtx, fields));
   }
 
   /* a droplist changed */

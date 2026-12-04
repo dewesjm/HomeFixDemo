@@ -75,6 +75,13 @@ export function stageCheckError(stage: WorkflowStage, field: { key: string; labe
   return checkError(fieldActivation(stage, field.key).checks, field.label, raw, ctx);
 }
 
+/* the keys of the step's fields whose Checks compare with `key` (another field on the form), so
+   their errors can be redone when it changes */
+export function fieldsCheckedAgainst(stage: WorkflowStage, key: string, candidates: string[]): string[] {
+  const reads = (o: CheckOperand | undefined) => o?.from === 'field' && o.key === key;
+  return candidates.filter(k => k !== key && (fieldActivation(stage, k).checks ?? []).some(c => reads(c.value) || reads(c.high)));
+}
+
 /* ── Text for Admin > Signoff Type Forms ── */
 
 /* e.g. "12", "PH Min", "Joint Details: Thickness" */

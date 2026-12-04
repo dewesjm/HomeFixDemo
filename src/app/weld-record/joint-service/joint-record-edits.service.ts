@@ -18,6 +18,7 @@ import { isUserEditable } from '../signoff-forms-logic/field-locks';
 import { fieldsShown, visibleSignoffFields } from '../signoff-forms-logic/shown-fields';
 import { isRoutingLockedField } from '../signoff-forms-logic/stage-rules';
 import { formatError } from '../signoff-validation-logic/field-format';
+import { correctionCheckErrors } from '../signoff-validation-logic/correction-checks';
 import { findJoint, jointFailure, type JointKey, type JointResult } from '../joint-link-logic/joint-lookup';
 
 type Correction = { inputs?: Record<string, string>; signoffInputs?: Record<string, string> };
@@ -68,6 +69,9 @@ export class JointRecordEditsService {
     if (!Object.values(patch).some(group => Object.keys(group).length)) {
       return jointFailure('Enter at least one changed field.', 'No changes');
     }
+    const checkError = Object.values(correctionCheckErrors(stage, job, wf.stages, wf.fabricationData, allowed,
+      { inputs: patch.inputs ?? {}, signoffInputs: patch.signoffInputs ?? {} }))[0];
+    if (checkError) return jointFailure(checkError, 'Invalid value');
     this.signoff.correctStage(job, routingId, patch, reason.trim());
     return { ok: true, data: { routingId } };
   }

@@ -95,6 +95,9 @@ const ifNc = (requirement: string): FieldCondition => ({ all: [{ source: 'field'
 /* an Actual PH/IP between its requirement pair, with the wording the warning had before checks */
 const betweenFields = (low: string, high: string): FieldCheck[] =>
   [{ rule: 'between', value: { from: 'field', key: low }, high: { from: 'field', key: high }, message: 'Out of Range' }];
+/* an Actual Max no lower than its Actual Min */
+const notBelow = (minKey: string, message: string): FieldCheck =>
+  ({ rule: 'atLeast', value: { from: 'field', key: minKey }, message });
 const ncFrom = (requirement: string): FieldFill => ({ from: 'thisStep', fieldKey: requirement, when: ifNc(requirement) });
 const fieldIs = (key: string, equals: string): FieldCondition => ({ all: [{ source: 'field', key, equals }] });
 const jointIs = (key: string, equals: string): FieldCondition => ({ all: [{ source: 'jointDetail', key, equals }] });
@@ -239,9 +242,9 @@ const STARTING_RULES: Record<string, Partial<FieldActivation>> = {
   ipMin: { fills: [fillFromWtn('ipMin')], disabledIf: ENGINEERING_OVERRIDE_OFF },
   ipMax: { fills: [fillFromWtn('ipMax')], disabledIf: ENGINEERING_OVERRIDE_OFF },
   actualPhMin: { ...REQ, fills: [ncFrom('phMin')], disabledIf: ifNc('phMin'), checks: betweenFields('phMin', 'phMax') },
-  actualPhMax: { ...REQ, fills: [ncFrom('phMax')], disabledIf: ifNc('phMax'), checks: betweenFields('phMin', 'phMax') },
+  actualPhMax: { ...REQ, fills: [ncFrom('phMax')], disabledIf: ifNc('phMax'), checks: [...betweenFields('phMin', 'phMax'), notBelow('actualPhMin', 'Actual PH Max is below Actual PH Min')] },
   actualIpMin: { ...REQ, fills: [ncFrom('ipMin')], disabledIf: ifNc('ipMin'), checks: betweenFields('ipMin', 'ipMax') },
-  actualIpMax: { ...REQ, fills: [ncFrom('ipMax')], disabledIf: ifNc('ipMax'), checks: betweenFields('ipMin', 'ipMax') },
+  actualIpMax: { ...REQ, fills: [ncFrom('ipMax')], disabledIf: ifNc('ipMax'), checks: [...betweenFields('ipMin', 'ipMax'), notBelow('actualIpMin', 'Actual IP Max is below Actual IP Min')] },
   weldPosition: { ...REQ, showIf: jointIs('nInd', '1') },
   fillerMetalType: { ...REQ, fills: [fillFromEwacc('fillerMetalType')] },
   fillerMetalSize: { ...REQ, fills: [fillFromEwacc('fillerMetalSize')] },

@@ -10,6 +10,7 @@ import { fabricationErrors } from '../fabrication-logic/fabrication-form';
 import { visibleStageFields } from './stage-form';
 import { isVerifyRow } from '../catalogs/field-catalog';
 import { testJob } from '../../testing/test-job';
+import { buildConditionContext } from '../signoff-forms-logic/condition-context';
 
 /* fixed fixture, not a seeded joint, so the routings each test reads always exist */
 const job = (over: Partial<Job> = {}): Job => testJob(over);
@@ -155,16 +156,19 @@ describe('joint-form sign-validation', () => {
     resetStepFieldConfig('pipe');
   });
 
-  it('on blur: a filled field loses its error and a fixed Min/Max order clears the Max error', () => {
+  it('on blur: a filled field loses its error, and the Max field Min check is redone when Min changes', () => {
     const j = job();
     const tack = stageOf(j, 'tack', { inputs: { weldProcedure: 'W-101', actualPhMin: '100', actualPhMax: '200' } });
-    const gwp = formInputFields(tack).find(f => f.key === 'weldProcedure')!;
-    const min = formInputFields(tack).find(f => f.key === 'actualPhMin')!;
+    const fields = formInputFields(tack);
+    const gwp = fields.find(f => f.key === 'weldProcedure')!;
+    const min = fields.find(f => f.key === 'actualPhMin')!;
+    const blur = (errors: Record<string, string>, st: WorkflowStage, f: typeof min) =>
+      errorsAfterBlur(errors, st, 'tack', f, buildConditionContext(st, j, []), fields);
     const before = { 'tack:weldProcedure': 'GWP is required', 'tack:actualPhMax': 'Actual PH Max is below Actual PH Min' };
-    expect(errorsAfterBlur(before, tack, 'tack', gwp)['tack:weldProcedure']).toBeUndefined();
-    expect(errorsAfterBlur(before, tack, 'tack', min)['tack:actualPhMax']).toBeUndefined();
+    expect(blur(before, tack, gwp)['tack:weldProcedure']).toBeUndefined();
+    expect(blur(before, tack, min)['tack:actualPhMax']).toBeUndefined();
     const flipped = { ...tack, inputs: { ...tack.inputs, actualPhMin: '300' } };
-    expect(errorsAfterBlur({}, flipped, 'tack', min)['tack:actualPhMax']).toBe('Actual PH Max is below Actual PH Min');
+    expect(blur({}, flipped, min)['tack:actualPhMax']).toBe('Actual PH Max is below Actual PH Min');
   });
 
   it('every field problem is on a field the sign-off form draws, so none is invisible', () => {
