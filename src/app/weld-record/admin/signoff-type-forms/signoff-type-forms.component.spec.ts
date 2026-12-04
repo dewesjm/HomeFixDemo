@@ -36,4 +36,17 @@ describe('Shared inspection Type forms admin', () => {
     expect(ids).toContain('rt');
     expect(ids).not.toContain('excavation-ndt');
   });
+  it('exports one line per field rule line, with its conditions and behaviors', async () => {
+    const component = TestBed.runInInjectionContext(() => new AdminSignoffTypeFormsComponent());
+    let blob: Blob | undefined;
+    spyOn(URL, 'createObjectURL').and.callFake((b: Blob | MediaSource) => { blob = b as Blob; return 'blob:test'; });
+    spyOn(URL, 'revokeObjectURL');
+    spyOn(HTMLAnchorElement.prototype, 'click');
+    TestBed.flushEffects();
+    component.exportCsv();
+    const text = await blob!.text();
+    const lines = text.replace(/^\uFEFF/, '').split('\r\n');
+    expect(lines[0]).toBe('Type,Field,Field Type,Conditions,Behaviors');
+    expect(lines.some(l => l.includes('Actual PH Max') && l.includes('Check: at least Actual PH Min'))).toBeTrue();
+  });
 });

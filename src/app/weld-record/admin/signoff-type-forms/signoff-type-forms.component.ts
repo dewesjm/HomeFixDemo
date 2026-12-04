@@ -554,10 +554,20 @@ export class AdminSignoffTypeFormsComponent {
     setStepFieldConfig(this.jointType, config);
   }
 
+  /* one line per field rule line, as the expanded rows show them (a Type with no fields gets one
+     line); a line's behaviors are joined with "; " */
   exportCsv() {
+    type ExportLine = { type: string; field: string; fieldType: string; condition: string; behaviors: string };
+    const lines: ExportLine[] = this.table.sorted().flatMap(r => r.fieldRules.length
+      ? r.fieldRules.flatMap(f => f.lines.map(l =>
+          ({ type: r.typeLabel, field: f.label, fieldType: f.typeLabel, condition: l.condition, behaviors: l.behaviors.join('; ') })))
+      : [{ type: r.typeLabel, field: '', fieldType: '', condition: '', behaviors: '' }]);
     downloadCsv('signoff-type-forms', [
-      { header: 'Type', value: (r: DefRow) => r.typeLabel },
-      { header: 'Fields', value: (r: DefRow) => r.fieldLabels },
-    ], this.table.sorted());
+      { header: 'Type', value: (l: ExportLine) => l.type },
+      { header: 'Field', value: (l: ExportLine) => l.field },
+      { header: 'Field Type', value: (l: ExportLine) => l.fieldType },
+      { header: 'Conditions', value: (l: ExportLine) => l.condition },
+      { header: 'Behaviors', value: (l: ExportLine) => l.behaviors },
+    ], lines);
   }
 }
