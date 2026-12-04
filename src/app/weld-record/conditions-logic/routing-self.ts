@@ -6,7 +6,8 @@
    - form rules (Signoff Type Forms, Additional Signoffs; signoff-forms-logic/condition-context.ts): the
      routing's id, engineering override, rejected-phase RT/UT flags, Inspection Results, the Type, then
      the routing's field values only
-   Anything not found reads as blank. */
+   Anything not found reads as blank. The two lists differ on purpose (AGENTS.md "Decided: don't flag in
+   reviews"); making them the same would change which saved rules match. */
 import { nqcStepId } from '../../data/welding-step-ids';
 import {
   ENGINEERING_OVERRIDE_KEY, REJECTED_PHASE_NQC_UTRT_KEY, REJECTED_PHASE_UTRT_KEY, ROUTING_ID_KEY,
