@@ -46,6 +46,12 @@ export function activeStageId(stages: WorkflowStage[]): string | null {
   return activeStage(stages)?.id ?? null;
 }
 
+/* the joint has reached Sold (closed) */
+export function isSold(stages: WorkflowStage[]): boolean {
+  const id = activeStageId(stages);
+  return !!id && closesJoint(id);
+}
+
 export function allRequiredSigned(stages: WorkflowStage[]): boolean {
   return activeStage(stages) === undefined;
 }

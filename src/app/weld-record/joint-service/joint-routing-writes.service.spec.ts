@@ -41,6 +41,20 @@ describe('JointRoutingWritesService', () => {
     expect(activeStageId(workflow()().stages)).toBe('fit');
   });
 
+  it('deprogress on a Sold joint needs Deprogress Sold', () => {
+    workflow().update(wf => ({
+      ...wf,
+      stages: wf.stages.map(s => s.id === 'sold' ? { ...s, required: true, signed: false } : { ...s, signed: s.required }),
+    }));
+    expect(activeStageId(workflow()().stages)).toBe('sold');
+    viewer.select('inspector');
+    expect(svc.deprogress(key, 'Reopen')).toEqual(jasmine.objectContaining({
+      ok: false, title: 'Access denied', error: 'You do not have permission to deprogress Sold joints.',
+    }));
+    viewer.select('o63');
+    expect(svc.deprogress(key, 'Reopen')).not.toEqual(jasmine.objectContaining({ title: 'Access denied' }));
+  });
+
   it('setRouting needs permission, a reason and another required routing', () => {
     const target = workflow()().stages.find((s, i, all) => s.required && i > all.findIndex(x => x.id === 'fit'))!;
     viewer.select('view');

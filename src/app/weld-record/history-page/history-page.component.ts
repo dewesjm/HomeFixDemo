@@ -162,7 +162,7 @@ export class HistoryPageComponent {
   /* undo a job's most recent sign-off */
   deprogress(row: HistoryRow, reason: string) {
     const job = findJointByAnyId(row.jobId);
-    if (job && this.viewer.canUseLegacyWorkflowActions()) this.routingWrites.deprogress(job, reason);
+    if (job) this.routingWrites.deprogress(job, reason);
   }
 
   clear() {

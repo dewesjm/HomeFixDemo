@@ -45,4 +45,19 @@ describe('ViewerService', () => {
     expect(viewer.canUseLegacyWorkflowActions()).toBeTrue();
     expect(viewer.canEnterEngineeringValues()).toBeFalse();
   });
+
+  it('splits Deprogress: edit groups on open joints, Engineering and Records on Sold ones too', () => {
+    for (const id of ['fitter', 'welder', 'foreman', 'inspector', 'nqc-inspector']) {
+      viewer.select(id);
+      expect(viewer.canDeprogress(false)).withContext(id).toBeTrue();
+      expect(viewer.canDeprogress(true)).withContext(id).toBeFalse();
+    }
+    for (const id of ['engineering', 'o63', 'o04', 'developer', 'administrator']) {
+      viewer.select(id);
+      expect(viewer.canDeprogress(false)).withContext(id).toBeTrue();
+      expect(viewer.canDeprogress(true)).withContext(id).toBeTrue();
+    }
+    viewer.select('view');
+    expect(viewer.canDeprogressAny()).toBeFalse();
+  });
 });

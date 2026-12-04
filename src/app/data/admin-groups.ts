@@ -35,6 +35,9 @@ const NON_SIGNABLE_TYPE = 'sold';
 const SIGNOFF_CATEGORY = 'Signoff Types';
 export const RELEASE_ENGINEERING_HOLD_PERMISSION = 'release-engineering-hold';
 export const ENGINEERING_OVERRIDE_PERMISSION = 'engineering-override';
+/* Deprogress on a joint that isn't Sold, and on one that is (its routing is Sold) */
+export const DEPROGRESS_PERMISSION = 'deprogress';
+export const DEPROGRESS_SOLD_PERMISSION = 'deprogress-sold';
 
 export const MANAGE_MAKEUP_PERMISSION = 'manage-makeup';
 export const API_ACCESS_PERMISSION = 'api-access';
@@ -49,6 +52,8 @@ const PERMISSIONS: Permission[] = [
   { key: HISTORY_PAGE_PERMISSION, label: 'View History page', category: 'Access' },
   { key: MANAGE_MAKEUP_PERMISSION, label: 'Manage Makeup', category: 'Access' },
   { key: 'force-routing', label: 'Routing Override', category: 'Routing' },
+  { key: DEPROGRESS_PERMISSION, label: 'Deprogress', category: 'Routing' },
+  { key: DEPROGRESS_SOLD_PERMISSION, label: 'Deprogress Sold', category: 'Routing' },
   { key: RELEASE_ENGINEERING_HOLD_PERMISSION, label: 'Release Engineering Hold', category: 'Routing' },
   { key: EDIT_FABRICATION_PERMISSION, label: 'Edit fabrication fields', category: 'Data Entry' },
   { key: ENGINEERING_OVERRIDE_PERMISSION, label: 'Engineering Override', category: 'Data Entry' },
@@ -108,7 +113,7 @@ export const O04_RECORDS_GROUP_ID = 'g8';
 export const ENGINEERING_GROUP_ID = 'g9';
 
 const INSPECTOR_PERMISSIONS = [
-  ...VIEW_PERMISSIONS, EDIT_FABRICATION_PERMISSION, SIGN_EXCAVATION_NDT_PERMISSION,
+  ...VIEW_PERMISSIONS, EDIT_FABRICATION_PERMISSION, DEPROGRESS_PERMISSION, SIGN_EXCAVATION_NDT_PERMISSION,
   ...['fitup-insp', 'vt', '5x', 'mt', 'pt', 'ut', 'rt'].map(signoffPermission),
 ];
 
@@ -118,27 +123,27 @@ const SAMPLE_GROUPS: AdminGroup[] = [
   { id: ADMINISTRATORS_GROUP_ID, name: 'Administrators', description: 'Full Weld Record workflow and administration access.',
     personas: ROUTING_PERSONAS, allowed: [] },
   { id: FITTING_GROUP_ID, name: 'Fitting', description: 'Fitters who handle Fit.',
-    personas: ['Fitting'], allowed: [...JOINT_READ_PERMISSIONS, EDIT_FABRICATION_PERMISSION, signoffPermission('fit')] },
+    personas: ['Fitting'], allowed: [...JOINT_READ_PERMISSIONS, EDIT_FABRICATION_PERMISSION, DEPROGRESS_PERMISSION, signoffPermission('fit')] },
   { id: WELDING_GROUP_ID, name: 'Welding', description: 'Welders who handle welding routings.',
     personas: ['Welding'], allowed: [
-      ...VIEW_PERMISSIONS, EDIT_FABRICATION_PERMISSION,
+      ...VIEW_PERMISSIONS, EDIT_FABRICATION_PERMISSION, DEPROGRESS_PERMISSION,
       ...[WELD_BUILDUP_TYPE, 'tack', 'deferred-tack', 'root', 'interim', 'final-weld'].map(signoffPermission),
     ] },
   { id: FOREMAN_GROUP_ID, name: 'Foreman', description: 'Foremen who handle fit-up and repair routings.',
     personas: ['Foreman'], allowed: [
-      ...VIEW_PERMISSIONS, MANAGE_MAKEUP_PERMISSION, ...['fitup-insp', 'fitup-release', 'repair'].map(signoffPermission),
+      ...VIEW_PERMISSIONS, MANAGE_MAKEUP_PERMISSION, DEPROGRESS_PERMISSION, ...['fitup-insp', 'fitup-release', 'repair'].map(signoffPermission),
     ] },
   { id: INSPECTOR_GROUP_ID, name: 'Inspector', description: 'Inspectors who handle inspection routings.',
     personas: ['Inspector'], allowed: INSPECTOR_PERMISSIONS },
   { id: NQC_INSPECTOR_GROUP_ID, name: 'NQC Inspector', description: 'Inspectors who handle NQC inspection routings.',
     personas: ['NQC Inspector'], allowed: [...INSPECTOR_PERMISSIONS, signoffPermission('pre-fit')] },
   { id: O63_RECORDS_GROUP_ID, name: 'O63 Records', description: 'O63 records reviewers.',
-    personas: ['O63 Records'], allowed: [...VIEW_PERMISSIONS, signoffPermission('review-o63')] },
+    personas: ['O63 Records'], allowed: [...VIEW_PERMISSIONS, DEPROGRESS_PERMISSION, DEPROGRESS_SOLD_PERMISSION, signoffPermission('review-o63')] },
   { id: O04_RECORDS_GROUP_ID, name: 'O04 Records', description: 'O04 records reviewers.',
-    personas: ['O04 Records'], allowed: [...VIEW_PERMISSIONS, signoffPermission('review-o04')] },
+    personas: ['O04 Records'], allowed: [...VIEW_PERMISSIONS, DEPROGRESS_PERMISSION, DEPROGRESS_SOLD_PERMISSION, signoffPermission('review-o04')] },
   { id: ENGINEERING_GROUP_ID, name: 'Engineering', description: 'Engineers who release Engineering Holds and enter engineering values on welding routings.',
     personas: ['Engineering'], allowed: [
-      ...VIEW_PERMISSIONS, 'force-routing', RELEASE_ENGINEERING_HOLD_PERMISSION, ENGINEERING_OVERRIDE_PERMISSION,
+      ...VIEW_PERMISSIONS, 'force-routing', DEPROGRESS_PERMISSION, DEPROGRESS_SOLD_PERMISSION, RELEASE_ENGINEERING_HOLD_PERMISSION, ENGINEERING_OVERRIDE_PERMISSION,
     ] },
   { id: VIEW_GROUP_ID, name: 'View', description: 'Search Weld Record.',
     personas: [], allowed: VIEW_PERMISSIONS },

@@ -1,11 +1,12 @@
 /* Weld Record's routing calls, named by joint key (joint-lookup.ts), each with a required reason:
-     deprogress(key, reason)            = undoes the latest signoff that can be undone;
+     deprogress(key, reason)            = undoes the latest signoff that can be undone (Deprogress
+                                          permission, or Deprogress Sold on a Sold joint);
      setRouting(key, routingId, reason) = Routing Override to a required routing.
    History, Joint Details, Admin > Routing Override and Admin > Services all use them. Each answers
    { ok: true, data } or { ok: false, error, title } (jointFailure), never throws. */
 import { inject, Injectable } from '@angular/core';
 import { ViewerService } from '../access-logic/viewer.service';
-import { activeStageId, currentRoutingLabel } from '../routing-logic/current-routing';
+import { activeStageId, currentRoutingLabel, isSold } from '../routing-logic/current-routing';
 import { RoutingService } from '../services/routing.service';
 import { WorkflowStore } from '../services/workflow-store.service';
 import { findJoint, jointFailure, type JointKey, type JointResult } from '../joint-link-logic/joint-lookup';
@@ -17,11 +18,12 @@ export class JointRoutingWritesService {
   private readonly store = inject(WorkflowStore);
 
   deprogress(key: JointKey, reason: string): JointResult<{ routing: string }> {
-    if (!this.viewer.canUseLegacyWorkflowActions()) {
-      return jointFailure('You do not have permission to deprogress joints.', 'Access denied');
-    }
     const found = findJoint(key);
     if (!found.ok) return found;
+    const sold = isSold(this.store.workflowFor(found.data)().stages);
+    if (!this.viewer.canDeprogress(sold)) {
+      return jointFailure(sold ? 'You do not have permission to deprogress Sold joints.' : 'You do not have permission to deprogress joints.', 'Access denied');
+    }
     if (!reason.trim()) return jointFailure('Enter a reason for Deprogress.', 'Reason required');
     if (!this.routing.deprogress(found.data, reason.trim())) {
       return jointFailure('This joint has no signoff that can be deprogressed.', 'No signoff to undo');

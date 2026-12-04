@@ -426,7 +426,7 @@ export class JointPageComponent implements OnDestroy {
   /* Records Review's Deprogress: undoes the latest sign-off, which the leave guard counts as loaded
      (as after signing), and shows the step the joint is now at */
   private deprogress(reason: string) {
-    if (!this.viewer.canUseLegacyWorkflowActions() || !this.job || !this.wf) return;
+    if (!this.job || !this.wf) return;
     const before = this.wf();
     if (!this.routingWrites.deprogress(this.job, reason).ok) return;
     if (this.loadSnapshot) rebaselineAfterSignoff(this.loadSnapshot, before, this.wf());

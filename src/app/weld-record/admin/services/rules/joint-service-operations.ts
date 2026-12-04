@@ -107,7 +107,7 @@ export function jointRoutingOperations(svc: JointRoutingWritesService, example: 
     {
       name: 'deprogress',
       signature: 'deprogress(key, reason)',
-      description: 'Reverses the latest eligible signoff and returns the resulting routing.',
+      description: 'Reverses the latest eligible signoff and returns the resulting routing. Needs the Deprogress permission, or Deprogress Sold when the joint is Sold.',
       writes: true,
       params: [...keyParams(example), reasonParam],
       call: a => [keyOf(a), str(a['reason'])],

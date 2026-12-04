@@ -17,6 +17,7 @@ import { WorkflowStore } from '../services/workflow-store.service';
 import { CorrectStageDialogComponent, CorrectTarget } from './correct-stage-dialog.component';
 import { HistoryTableState } from './history-table-state';
 import { findJointById, jointRoute } from '../joint-link-logic/joint-route';
+import { isSold } from '../routing-logic/current-routing';
 
 @Component({
   selector: 'app-history-table',
@@ -69,6 +70,7 @@ export class HistoryTableComponent {
   /* rows offering Deprogress / Correct, worked out from each joint's whole History (not the filtered rows) */
   private actionKeys = computed(() => {
     const deprogress = new Set<string>();
+    const sold = new Set<string>();
     const correct = new Set<string>();
     const joints = new Map(this.table().rows().map(r => [`${r.jointType}|${r.jobId}`, r]));
     for (const r of joints.values()) {
@@ -78,13 +80,19 @@ export class HistoryTableComponent {
       const rows = historyRows(wf, job);
       const d = deprogressableKey(wf, rows);
       if (d) deprogress.add(d);
+      if (d && isSold(wf.stages)) sold.add(d);
       for (const k of correctableKeys(wf, rows)) correct.add(k);
     }
-    return { deprogress, correct };
+    return { deprogress, sold, correct };
   });
 
   isDeprogressable(r: HistoryRow): boolean {
-    return (this.viewer.canUseLegacyWorkflowActions() || this.viewer.showRestrictedWorkflowActions()) && this.actionKeys().deprogress.has(r.key);
+    return (this.viewer.canDeprogressAny() || this.viewer.showRestrictedWorkflowActions()) && this.actionKeys().deprogress.has(r.key);
+  }
+
+  /* Deprogress or, on a Sold joint, Deprogress Sold (Admin > Groups) */
+  canDeprogress(r: HistoryRow): boolean {
+    return this.viewer.canDeprogress(this.actionKeys().sold.has(r.key));
   }
 
   isCorrectable(r: HistoryRow): boolean {
@@ -92,7 +100,7 @@ export class HistoryTableComponent {
   }
 
   confirmDeprogress(row: HistoryRow) {
-    if (!this.viewer.canUseLegacyWorkflowActions()) return;
+    if (!this.canDeprogress(row)) return;
     this.confirmSvc.confirm({
       header: 'Deprogress',
       message: 'This reverses the job\'s most recent sign-off. Enter a reason for the record.',
