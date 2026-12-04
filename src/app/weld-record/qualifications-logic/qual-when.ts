@@ -3,7 +3,8 @@
    Weld Color is Light Blue). A clause is Routing Settings's ConditionClause; its field is a
    conditionFields() key (qual-conditions.ts). An empty group matches nothing, so a row with no clauses
    requires nothing. */
-import { ConditionClause } from '../conditions-logic/joint-conditions';
+import { ConditionGroup, groupMatches } from '../conditions-logic/condition-group';
+import { ConditionClause, clauseAsItem } from '../conditions-logic/joint-conditions';
 
 export type WhenClause = ConditionClause;
 
@@ -19,26 +20,19 @@ export interface WhenGroup {
 
 export const isWhenGroup = (t: WhenTerm): t is WhenGroup => 'items' in t;
 
-const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
-
-/* compares like Routing Settings (any case); undefined = the field has no value to test, so no
-   comparison matches, is not included */
-function clauseMatches(c: WhenClause, value: string | undefined): boolean {
-  if (value === undefined || !c.values.length) return false;
-  if (c.op === 'contains') {
-    const text = c.values[0].trim().toLowerCase();
-    return !!text && value.toLowerCase().includes(text);
-  }
-  /* Has attribute code reads every slot, joined by commas */
-  const actual = c.field === 'attributeCodes' ? value.split(',') : [value];
-  const hit = c.values.some(v => actual.some(a => same(a, v)));
-  return c.op === 'isNot' ? !hit : hit;
+/* the When as a condition-group.ts group, checked the same way (any case). Has attribute code reads every
+   slot, joined by commas. undefined = the field has no value to test, so no comparison matches, is not
+   included. A group with no items matches nothing. */
+function asGroup(g: WhenGroup): ConditionGroup {
+  return { op: g.op, items: g.items.map(t => isWhenGroup(t) ? asGroup(t) : clauseAsItem(t)) };
 }
 
 export function whenMatches(g: WhenGroup, valueOf: (field: string) => string | undefined): boolean {
-  if (!g.items.length) return false;
-  const m = (t: WhenTerm): boolean => isWhenGroup(t) ? whenMatches(t, valueOf) : clauseMatches(t, valueOf(t.field));
-  return g.op === 'all' ? g.items.every(m) : g.items.some(m);
+  const read = (field: string) => {
+    const value = valueOf(field);
+    return field === 'attributeCodes' && value !== undefined ? value.split(',') : value;
+  };
+  return groupMatches(asGroup(g), read, false);
 }
 
 /* e.g. "Type is VT AND (Weld Color is Straw OR Weld Color is Light Blue)"; nested groups of 2+ get parentheses */

@@ -2,10 +2,12 @@
    or required) and Additional Signoffs. Used by the field catalog, per-step activations, and the stage
    renderer. Routing Settings and the other admin tables use joint-conditions.ts instead.
    A condition is a group of terms; each term is a clause (one test) or another group. Evaluating it
-   needs a ConditionContext, which the caller builds to say where each source's values come from. */
+   needs a ConditionContext, which the caller builds to say where each source's values come from. The
+   comparing itself is condition-group.ts's. */
+import { ConditionGroup, GroupClause, GroupItem, ValueReader, groupMatches } from './condition-group';
 
 /* A single condition clause. For "one of" several values within one clause, use anyOf.
-   With equals the value must match exactly; with anyOf it must be one of them; with neither, any
+   With equals the value must match (any case); with anyOf it must be one of them; with neither, any
    non-blank value passes. */
 export type FormConditionClause =
   /* A field in this step's inputs, e.g. hasProbationary === 'yes' */
@@ -62,30 +64,42 @@ export interface ConditionContext {
   priorInput: (stepId: string, fieldKey: string) => string;
 }
 
-/* whether one clause passes */
-function clausePasses(clause: FormConditionClause, ctx: ConditionContext): boolean {
-  /* stepId: the step's id against the pattern */
-  if (clause.source === 'stepId') return new RegExp(clause.matches).test(ctx.stageId);
-
-  /* every other source: read its value (a missing value is '') */
-  let val: string;
-  if (clause.source === 'field') val = ctx.inputs[clause.key] ?? '';
-  else if (clause.source === 'jointDetail') val = ctx.jointDetail(clause.key);
-  else if (clause.source === 'stageProperty') val = ctx.stageProperty(clause.key);
-  else val = ctx.priorInput(clause.stepId, clause.fieldKey);
-
-  /* then compare: exact value, one of a list, or (neither set) not blank */
-  if (clause.equals !== undefined) return val === clause.equals;
-  if (clause.anyOf !== undefined) return clause.anyOf.includes(val);
-  return !!val;
+/* a clause as a condition-group.ts item. Its field key says where the value comes from, read by
+   formReader: 'field:<key>', 'jointDetail:<key>', 'stageProperty:<key>', 'priorStep:<step id>:<key>', and
+   'stepId:<pattern>' ('yes' when the step's id matches the pattern). equals = is; anyOf = an OR group of
+   is (nothing listed never matches); neither = is not blank. */
+function clauseAsItem(clause: FormConditionClause): GroupItem {
+  let field: string;
+  if (clause.source === 'stepId') return { field: `stepId:${clause.matches}`, op: 'notBlank' };
+  if (clause.source === 'priorStep') field = `priorStep:${clause.stepId}:${clause.fieldKey}`;
+  else field = `${clause.source}:${clause.key}`;
+  if (clause.equals !== undefined) return { field, op: 'is', value: clause.equals };
+  if (clause.anyOf !== undefined) {
+    const items: GroupClause[] = clause.anyOf.map(value => ({ field, op: 'is', value }));
+    return items.length ? { op: 'any', items } : { field, op: 'is' };
+  }
+  return { field, op: 'notBlank' };
 }
 
-/* an empty group passes (always), whether it is all or any */
+function asGroup(condition: FieldCondition): ConditionGroup {
+  return { op: conditionOp(condition), items: conditionTerms(condition).map(t => isConditionGroup(t) ? asGroup(t) : clauseAsItem(t)) };
+}
+
+/* reads a clauseAsItem field key from the context (a missing value is '') */
+function formReader(ctx: ConditionContext): ValueReader {
+  return field => {
+    const at = field.indexOf(':');
+    const source = field.slice(0, at), key = field.slice(at + 1);
+    if (source === 'stepId') return new RegExp(key).test(ctx.stageId) ? 'yes' : '';
+    if (source === 'field') return ctx.inputs[key] ?? '';
+    if (source === 'jointDetail') return ctx.jointDetail(key);
+    if (source === 'stageProperty') return ctx.stageProperty(key);
+    const split = key.indexOf(':');
+    return ctx.priorInput(key.slice(0, split), key.slice(split + 1));
+  };
+}
+
+/* compared any case, ignoring outer spaces; an empty group passes (always), whether it is all or any */
 export function evaluateCondition(condition: FieldCondition, ctx: ConditionContext): boolean {
-  /* a term passes as a group (checked the same way, nested) or as a clause */
-  const passes = (t: ConditionTerm) => isConditionGroup(t) ? evaluateCondition(t, ctx) : clausePasses(t, ctx);
-  const terms = conditionTerms(condition);
-  if (!terms.length) return true;
-  /* all: every term must pass; any: at least one */
-  return conditionOp(condition) === 'all' ? terms.every(passes) : terms.some(passes);
+  return groupMatches(asGroup(condition), formReader(ctx));
 }

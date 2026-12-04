@@ -11,6 +11,7 @@ import { Job, JointType } from '../../data/jobs';
 import { jointAttributeCodes } from '../attribute-codes-logic/attribute-context';
 import { Fabrication, StageAnswers } from '../catalogs/field-catalog';
 import { catalogField, readsFabrication } from '../catalogs/field-choices';
+import { ConditionGroup, GroupClause, GroupItem, ValueReader, groupMatches } from './condition-group';
 import { originalInspectionType, performedInspectionType } from './inspection-types';
 
 /* one test, e.g. N Ind. is 1 or 2 */
@@ -33,44 +34,40 @@ function selfValue(self: StageAnswers | undefined, key: string, stages: StageAns
   return self.inputs[key] ?? self.signoffInputs[key] ?? '';
 }
 
-/* whether one clause matches this joint. `self` is the routing the rule belongs to (for 'self.' keys);
-   `fab` is the joint's Fabrication values. */
-function clauseMatches(c: ConditionClause, job: Job, stages: StageAnswers[], self?: StageAnswers, fab?: Fabrication): boolean {
-  /* attribute codes: a hit when any picked code is one of the joint's codes (any case); is not = no hit */
-  if (c.field === 'attributeCodes') {
-    const codes = jointAttributeCodes(job);
-    const hit = c.values.some(value => codes.some(code => code.toLowerCase() === value.trim().toLowerCase()));
-    return c.op === 'isNot' ? !hit : hit;
-  }
-  /* read the field's value: from the rule's own routing for 'self.' keys, else from the catalog.
-     A field no longer in the catalog never matches. */
-  let value: string;
-  if (c.field.startsWith('self.')) value = selfValue(self, c.field.slice(5), stages);
-  else {
-    const f = catalogField(c.field, job.jointType);
-    if (!f) return false;
-    value = f.get(job, stages, fab);
-  }
-  /* contains: the typed text appears anywhere in the value, any case; blank text never matches */
-  if (c.op === 'contains') {
-    const text = (c.values[0] ?? '').trim().toLowerCase();
-    return !!text && value.toLowerCase().includes(text);
-  }
-  /* is / is not: the value equals one of the picked values, ignoring case and outer spaces */
-  const norm = (v: string) => v.trim().toLowerCase();
-  const hit = c.values.some(v => norm(v) === norm(value));
-  return c.op === 'isNot' ? !hit : hit;
+/* a saved clause as condition-group.ts items: "is A or B" = an OR group, "is not A or B" = an AND group.
+   An "is" with nothing picked never matches; an "is not" with nothing picked always does, as before. */
+export function clauseAsItem(c: ConditionClause): GroupItem {
+  if (c.op === 'contains') return { field: c.field, op: 'contains', value: c.values[0] ?? '' };
+  const items: GroupClause[] = c.values.map(value => ({ field: c.field, op: c.op, value }));
+  if (c.op === 'is') return items.length === 1 ? items[0] : items.length ? { op: 'any', items } : { field: c.field, op: 'is' };
+  return items.length === 1 ? items[0] : { op: 'all', items };
+}
+
+/* the rules as one condition group: any rule, each rule all of its clauses */
+export function rulesAsGroup(rules: ConditionRule[]): ConditionGroup {
+  return { op: 'any', items: rules.map(rule => ({ op: 'all', items: rule.map(clauseAsItem) })) };
+}
+
+/* reads a clause's field for this joint. `self` is the routing the rule belongs to (for 'self.' keys);
+   `fab` is the joint's Fabrication values. Attribute codes are every code on the joint; a field no longer
+   in the catalog can't be read, so it never matches. */
+function jointReader(job: Job, stages: StageAnswers[], self?: StageAnswers, fab?: Fabrication): ValueReader {
+  return field => {
+    if (field === 'attributeCodes') return jointAttributeCodes(job);
+    if (field.startsWith('self.')) return selfValue(self, field.slice(5), stages);
+    return catalogField(field, job.jointType)?.get(job, stages, fab);
+  };
 }
 
 /* one rule: every clause matches */
 export function ruleMatches(rule: ConditionRule, job: Job, stages: StageAnswers[], self?: StageAnswers, fab?: Fabrication): boolean {
-  return rule.every(c => clauseMatches(c, job, stages, self, fab));
+  return groupMatches({ op: 'all', items: rule.map(clauseAsItem) }, jointReader(job, stages, self, fab));
 }
 
 /* no rules = always matches; otherwise any one rule matching is enough */
 export function conditionsMatch(rules: ConditionRule[] | undefined, job: Job, stages: StageAnswers[] = [], self?: StageAnswers, fab?: Fabrication): boolean {
   if (!rules?.length) return true;
-  return rules.some(rule => ruleMatches(rule, job, stages, self, fab));
+  return groupMatches(rulesAsGroup(rules), jointReader(job, stages, self, fab));
 }
 
 /* whether any clause tests a value that only exists once routings are signed or Fabrication is filled in
