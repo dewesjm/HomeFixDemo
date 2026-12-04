@@ -1,4 +1,4 @@
-/* The fields a condition editor offers (admin/condition-editor), in named sections. Each place builds its
+/* The fields a condition editor offers (condition-editor/), in named sections. Each place builds its
    own list from what it can read when its rule is checked. */
 
 export interface ConditionOption { value: string; label: string; }

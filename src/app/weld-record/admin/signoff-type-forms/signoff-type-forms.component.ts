@@ -6,7 +6,7 @@
    required (Never / Always / When), and its Checks (field-checks-box, check-edits.ts). The dialog's Layout list sets each field's and heading's line
    number (which also places Inspection Results) and the fields' widths, and a definition with
    verify-grid rows says what they're checked against. Conditions are AND/OR groups
-   (field-condition-editor, condition-group-editor; their edits are written back by
+   (field-condition-editor around the shared condition-editor/; their edits are written back by
    definition-edits.ts; which fields a rule can draw on is field-sources.ts); the Layout list is definition-layout-list. Add's list is the Types; picking
    one that already has a definition edits it. Stored by data/signoff-type-forms.ts. */
 import { Component, computed, effect, inject, signal } from '@angular/core';
