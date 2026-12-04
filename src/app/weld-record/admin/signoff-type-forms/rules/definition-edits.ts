@@ -7,6 +7,7 @@ import { conditionToStore, effectiveFills, fillsToStore } from '../../../signoff
 import { ConditionGroup, groupComplete, pruneConditionGroup } from '../../../conditions-logic/condition-group';
 import type { FieldFill } from '../../../catalogs/field-catalog';
 import type { Choice } from '../choice-select.component';
+import { swapped } from '../../../../shared/swap-items';
 
 /* which of a field's conditions the editor is changing */
 export type CondKind = 'show' | 'disabled' | 'fill' | 'required' | 'check';
@@ -122,9 +123,8 @@ export function allConditionsComplete(acts: FieldActivation[]): boolean {
 /* the field's Prepopulated from rule at `index` swapped with the one before it */
 export function moveFillUp(acts: FieldActivation[], key: string, index: number): FieldActivation[] {
   return acts.map(a => {
-    const fills = [...effectiveFills(a)];
+    const fills = effectiveFills(a);
     if (a.key !== key || index < 1 || index >= fills.length) return a;
-    [fills[index - 1], fills[index]] = [fills[index], fills[index - 1]];
-    return withFills(a, fills);
+    return withFills(a, swapped(fills, index - 1, index));
   });
 }

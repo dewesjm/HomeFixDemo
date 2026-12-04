@@ -2,6 +2,7 @@
    reorder), then the rest. Native HTML drag and drop; the arrows cover touch and keyboard. */
 import { Component, computed, input, model, signal } from '@angular/core';
 import { LucideGripVertical } from '@lucide/angular';
+import { swapped } from './swap-items';
 
 interface PickItem {
   key: string;
@@ -136,10 +137,8 @@ export class OrderedPickListComponent {
     const visible = this.shown().map(c => c.key);
     const neighbour = visible[visible.indexOf(key) + dir];
     if (!neighbour) return;
-    const a = [...this.keys()];
-    const i = a.indexOf(key), j = a.indexOf(neighbour);
-    [a[i], a[j]] = [a[j], a[i]];
-    this.keys.set(a);
+    const keys = this.keys();
+    this.keys.set(swapped(keys, keys.indexOf(key), keys.indexOf(neighbour)));
   }
 
   dropSide(key: string): '' | 'above' | 'below' {

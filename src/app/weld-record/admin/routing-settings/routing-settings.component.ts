@@ -49,6 +49,7 @@ import { ConditionCatalogField } from '../../catalogs/field-catalog';
 import { ROUTING_CONDITION_FIELDS, stageConditionFields, stepAnswerFieldsBefore } from '../../catalogs/field-choices';
 import { SETTINGS_JOINT_TYPE } from '../joint-type-settings/joint-type-settings';
 import { JointTypeSelectComponent } from '../joint-type-settings/joint-type-select.component';
+import { swapped } from '../../../shared/swap-items';
 
 interface RoutingRow {
   id: string;
@@ -508,13 +509,7 @@ export class AdminRoutingSettingsComponent {
     this.rejRules.update(r => r.filter((_, i) => i !== ri));
   }
   moveRejectRule(ri: number, delta: number) {
-    this.rejRules.update(r => {
-      const out = [...r];
-      const j = ri + delta;
-      if (j < 0 || j >= out.length) return r;
-      [out[ri], out[j]] = [out[j], out[ri]];
-      return out;
-    });
+    this.rejRules.update(r => swapped(r, ri, ri + delta));
   }
   setRejectTo(ri: number, to: string) {
     this.rejRules.update(r => r.map((x, i) => i === ri ? { ...x, to } : x));

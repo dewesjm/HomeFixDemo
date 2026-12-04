@@ -10,6 +10,7 @@ import { isHeadingItem } from '../../signoff-forms-logic/signoff-type-form-rules
 import { isVerifyRow, lookupCatalogField } from '../../catalogs/field-catalog';
 import { definitionFieldNote } from '../../signoff-forms-logic/stage-rules';
 import { inLineOrder, nextLine } from '../../signoff-forms-logic/definition-layout';
+import { swapped } from '../../../shared/swap-items';
 
 let seq = 0;
 
@@ -60,11 +61,7 @@ export class DefinitionLayoutListComponent {
 
   moveItem(i: number, by: -1 | 1) {
     if (!this.canMove(i, by)) return;
-    this.update(items => {
-      const j = i + by;
-      [items[i], items[j]] = [items[j], items[i]];
-      return items;
-    });
+    this.update(items => swapped(items, i, i + by));
   }
 
   /* a whole number from 1 moves the item to that line, after what's already on it; anything else puts

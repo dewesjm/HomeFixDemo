@@ -27,6 +27,7 @@ import { getSignoffTypes, typeLabel } from '../../../data/signoff-types';
 import { getTemplates } from '../../routing-logic/routing-settings-rules';
 import { SETTINGS_JOINT_TYPE } from '../joint-type-settings/joint-type-settings';
 import { JointTypeSelectComponent } from '../joint-type-settings/joint-type-select.component';
+import { swapped } from '../../../shared/swap-items';
 
 interface TypeRow extends SignoffTypeRoutingRow {
   uid: string;
@@ -182,14 +183,12 @@ export class AdminSignoffTypeRoutingComponent {
 
   moveUp(row: TypeRow, idx: number) {
     if (idx <= 0) return;
-    const opts = row.types;
-    [opts[idx - 1], opts[idx]] = [opts[idx], opts[idx - 1]];
+    row.types = swapped(row.types, idx - 1, idx);
   }
 
   moveDown(row: TypeRow, idx: number) {
-    const opts = row.types;
-    if (idx >= opts.length - 1) return;
-    [opts[idx], opts[idx + 1]] = [opts[idx + 1], opts[idx]];
+    if (idx >= row.types.length - 1) return;
+    row.types = swapped(row.types, idx, idx + 1);
   }
 
   /* idx -1 = No default */

@@ -11,6 +11,7 @@ import { catalogSections } from '../../catalogs/editor-sections';
 import type { JointType } from '../../../data/jobs';
 import { JOINT_DETAIL_FIELDS } from '../../catalogs/field-choices';
 import { SETTINGS_JOINT_TYPE } from '../joint-type-settings/joint-type-settings';
+import { swapped } from '../../../shared/swap-items';
 
 @Component({
   selector: 'app-persona-rules', standalone: true, imports: [FormsModule, ConditionEditorComponent],
@@ -72,8 +73,7 @@ export class PersonaRulesComponent {
     this.rules.push({ when, persona: this.routing().persona ?? 'Inspector' });
   }
   move(index: number, delta: number) {
-    const target = index + delta;
-    if (target >= 0 && target < this.rules.length) [this.rules[index], this.rules[target]] = [this.rules[target], this.rules[index]];
+    this.rules = swapped(this.rules, index, index + delta);
   }
   save() {
     if (!this.valid()) return;
