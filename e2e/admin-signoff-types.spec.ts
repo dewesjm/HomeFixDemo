@@ -1,20 +1,12 @@
-/* Admin > Signoff Types, Signoff Type to Routing and Routing Override, driven through their pages and checked on
-   the joint page that reads them. Each test starts from the seed (fresh browser context). Renaming a Type and its
-   Groups grant are covered in viewer.spec.ts. A joint keeps the Type list its routing was built with (how a settings
-   change reaches joints in progress is undecided, Tasks.md), so the joint checked is opened only after the change. */
-import { test, expect, type Locator, type Page } from '@playwright/test';
+/* Admin > Signoff Types, Signoff Type to Routing (with its Enable when conditions) and Routing Override, driven
+   through their pages and checked on the joint page that reads them. Each test starts from the seed (fresh browser
+   context). Renaming a Type and its Groups grant are covered in viewer.spec.ts. A joint's routing is calculated
+   when the joint page opens, so a settings change shows on the next open. */
+import { test, expect, type Page } from '@playwright/test';
 import {
   FIT_JOINT, ROOT_MTPT_JOINT, openJoint, expectRouting, typeSelect, signoffPanel, openHistory,
 } from './support/joint-page';
-
-const toast = (page: Page) => page.locator('.app-toast-host');
-
-/* an icon-only row button by its Lucide icon (Signoff Type to Routing's buttons have no names) */
-const button = (scope: Locator, name: string) => scope.getByRole('button', { name, exact: true });
-
-/* a table row by the exact text of its first cell */
-const rowNamed = (page: Page, name: string) =>
-  page.locator('tbody tr').filter({ has: page.locator('td:first-child', { hasText: new RegExp(`^\\s*${name}\\s*$`) }) });
+import { toast, button, rowNamed, confirmDelete, typeValue } from './support/admin-page';
 
 /* Admin > Routing Override */
 /* a box by its label */
@@ -35,13 +27,6 @@ const current = (page: Page) => page.locator('section.panel .badge');
 async function pickTarget(page: Page, routing: string) {
   const option = target(page).locator('option').filter({ hasText: new RegExp(`^\\d+\\. ${routing}$`) });
   await target(page).selectOption({ label: (await option.textContent())!.trim() });
-}
-
-async function confirmDelete(page: Page) {
-  const dialog = page.getByRole('dialog');
-  await expect(dialog.getByRole('heading', { name: 'Delete' })).toBeVisible();
-  await dialog.getByRole('button', { name: 'Delete', exact: true }).click();
-  await expect(dialog).toHaveCount(0);
 }
 
 test.describe('Signoff Types', () => {
@@ -162,6 +147,101 @@ test.describe('Signoff Type to Routing', () => {
     await expect(rowNamed(page, 'Tack')).toHaveCount(0);
     await page.reload();
     await expect(rowNamed(page, 'Tack')).toHaveCount(0);
+  });
+  /* the Enable when box under the row's nth option (Fit: 0 = Fit, 1 = Weld Build-Up) */
+  const enableWhen = (page: Page, option: number) =>
+    editing(page).locator('div.rounded-box').filter({ has: page.getByText('Enable when', { exact: true }) }).nth(option);
+  /* Fit's row text for Weld Build-Up */
+  const buildUpText = (page: Page) => rowNamed(page, 'Fit').locator('div.text-sm', { hasText: /^Weld Build-Up/ });
+  /* the joint's Type list; a Type whose Enable when doesn't hold isn't listed */
+  const expectTypes = (page: Page, types: string[]) => expect(typeSelect(page).locator('option:not([disabled])')).toHaveText(types);
+
+  test('Enable when clauses joined by AND or OR decide whether the joint offers the Type', async ({ page }) => {
+    await page.goto('/admin/signoff-type-routing');
+    await expect(buildUpText(page)).toHaveText('Weld Build-Up — Enable when: Always');
+    await button(rowNamed(page, 'Fit'), 'Edit routing').click();
+    const when = enableWhen(page, 1);
+    await expect(when).toContainText('Always enabled');
+
+    /* the Fit joint is on hull S4949: both clauses can't hold */
+    await when.getByRole('button', { name: 'Add clause' }).click();
+    await when.getByRole('combobox', { name: 'Field' }).selectOption({ label: 'Joint Details: Hull' });
+    await typeValue(when.getByRole('textbox', { name: 'Value' }), 'S4949');
+    await when.getByRole('button', { name: 'Add clause' }).click();
+    await when.getByRole('combobox', { name: 'Field' }).nth(1).selectOption({ label: 'Joint Details: Hull' });
+    await typeValue(when.getByRole('textbox', { name: 'Value' }).nth(1), 'S0000');
+    await button(editing(page), 'Save routing').click();
+    await expect(buildUpText(page)).toHaveText('Weld Build-Up — Enable when: Hull is S4949 AND Hull is S0000');
+
+    await openJoint(page, FIT_JOINT);
+    await expectTypes(page, ['Fit']);
+
+    /* Any of (OR): the first clause holds */
+    await page.goto('/admin/signoff-type-routing');
+    await button(rowNamed(page, 'Fit'), 'Edit routing').click();
+    await enableWhen(page, 1).getByRole('combobox', { name: 'Match all or any of these' }).selectOption('Any of (OR)');
+    await button(editing(page), 'Save routing').click();
+    await page.reload();
+    await expect(buildUpText(page)).toHaveText('Weld Build-Up — Enable when: Hull is S4949 OR Hull is S0000');
+
+    await openJoint(page, FIT_JOINT);
+    await expectTypes(page, ['Fit', 'Weld Build-Up']);
+  });
+
+  test('a clause needs a value; a nested group reads in brackets; Cancel undoes edits inside a saved group', async ({ page }) => {
+    await page.goto('/admin/signoff-type-routing');
+    await button(rowNamed(page, 'Fit'), 'Edit routing').click();
+    const when = enableWhen(page, 1);
+    const fields = when.getByRole('combobox', { name: 'Field' });
+    const values = when.getByRole('textbox', { name: 'Value' });
+
+    await when.getByRole('button', { name: 'Add clause' }).click();
+    await fields.first().selectOption({ label: 'Joint Details: Hull' });
+    await expect(when.getByText('Enter or select a value.')).toBeVisible();
+    await button(editing(page), 'Save routing').click();
+    await expect(toast(page)).toContainText('Enter or select a value for every clause');
+
+    /* is not blank takes no value */
+    await when.getByRole('combobox', { name: 'Comparison' }).first().selectOption('is not blank');
+    await expect(values).toHaveCount(0);
+    await expect(when.getByText('Enter or select a value.')).toHaveCount(0);
+
+    /* a group under an AND starts as an OR */
+    await when.getByRole('button', { name: 'Add group' }).first().click();
+    const group = when.locator('app-condition-editor app-condition-editor');
+    await expect(group.getByRole('combobox', { name: 'Match all or any of these' })).toHaveValue('any');
+    await group.getByRole('combobox', { name: 'Field' }).selectOption({ label: 'Joint Details: Hull' });
+    await typeValue(group.getByRole('textbox', { name: 'Value' }), 'S1111');
+    await group.getByRole('button', { name: 'Add clause' }).click();
+    await group.getByRole('combobox', { name: 'Field' }).nth(1).selectOption({ label: 'Joint Details: Hull' });
+    await typeValue(group.getByRole('textbox', { name: 'Value' }).nth(1), 'S4949');
+    await button(editing(page), 'Save routing').click();
+    const saved = 'Weld Build-Up — Enable when: Hull is not blank AND (Hull is S1111 OR Hull is S4949)';
+    await expect(buildUpText(page)).toHaveText(saved);
+
+    await openJoint(page, FIT_JOINT);
+    await expectTypes(page, ['Fit', 'Weld Build-Up']);
+
+    /* edits inside the saved group are undone by Cancel */
+    await page.goto('/admin/signoff-type-routing');
+    await button(rowNamed(page, 'Fit'), 'Edit routing').click();
+    await typeValue(group.getByRole('textbox', { name: 'Value' }).first(), 'S2222');
+    await group.getByRole('button', { name: 'Remove clause' }).nth(1).click();
+    await expect(group.getByRole('textbox', { name: 'Value' })).toHaveValue('S2222');
+    await button(editing(page), 'Cancel edit').click();
+    await expect(buildUpText(page)).toHaveText(saved);
+    await button(rowNamed(page, 'Fit'), 'Edit routing').click();
+    await expect(group.getByRole('textbox', { name: 'Value' }).first()).toHaveValue('S1111');
+    await expect(group.getByRole('textbox', { name: 'Value' }).nth(1)).toHaveValue('S4949');
+
+    /* removing the group leaves the one clause; the joint no longer qualifies once it's "is blank" */
+    await group.getByRole('button', { name: 'Remove group' }).click();
+    await when.getByRole('combobox', { name: 'Comparison' }).selectOption('is blank');
+    await button(editing(page), 'Save routing').click();
+    await page.reload();
+    await expect(buildUpText(page)).toHaveText('Weld Build-Up — Enable when: Hull is blank');
+    await openJoint(page, FIT_JOINT);
+    await expectTypes(page, ['Fit']);
   });
 });
 
