@@ -189,6 +189,7 @@ test.describe('Routing Override', () => {
     const dialog = page.getByRole('dialog');
     await expect(dialog).toContainText('back to');
     await dialog.getByRole('button', { name: 'Cancel' }).click();
+    await expect(dialog).toBeHidden();
     await expect(current(page)).toHaveText('Root NDT MT/PT');
 
     await setRouting(page).click();

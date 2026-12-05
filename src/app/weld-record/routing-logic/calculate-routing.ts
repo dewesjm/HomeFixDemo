@@ -9,7 +9,10 @@
    - A routing the settings no longer put on the joint is dropped while unsigned.
    - A routing the settings now put on the joint is added at its place; one before the current routing
      is passed (not required), since the joint is already past it.
-   Repair, Excavation NDT, Engineering Hold and other inserted routings are left as they are. */
+   - An open (unsigned) Repair, Excavation NDT, Engineering Hold or inserted routing gets its name,
+     persona, Types, Reject routes to and decision label (an inserted one also its rules) from the current
+     settings (inserted-routing/open-added-settings.ts). Its context and required flag stay as saved.
+     A signed one keeps what it was signed with. */
 import { Job } from '../../data/jobs';
 import { JobWorkflow, WorkflowStage } from '../model/workflow-types';
 import { StageTemplate } from '../model/stage-template';
@@ -20,6 +23,7 @@ import { activeStage } from './current-routing';
 import { conditionsMatch, usesStepAnswers } from '../conditions-logic/joint-conditions';
 import { attributeTypeSettings, hasLaterAnswerRows, isJointsTwin, mayBeAddedLater, routingEffect } from '../attribute-codes-logic/exception-effects';
 import { initialInspectionType, typeValues } from '../signoff-forms-logic/stage-rules';
+import { openAddedSettings } from './inserted-routing/open-added-settings';
 import { isEngineeringHoldId, isExcavationNdtStageId, isFitupInspId, isRepairStageId } from '../../data/welding-step-ids';
 
 type Fab = Record<string, string> | undefined;
@@ -67,12 +71,33 @@ function settingsFor(t: StageTemplate, s: Pick<WorkflowStage, 'id' | 'inputs'>, 
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
+/* the Type to keep: the unsigned Type while still offered, otherwise the routing's default */
+function typeAfter(s: WorkflowStage, next: Pick<WorkflowStage, 'typeOptions'>) {
+  if (same(s.typeOptions, next.typeOptions)) return {};
+  const offered = !!s.inspectionType && (next.typeOptions ?? []).some(o => o.value === s.inspectionType);
+  return typeValues(offered ? s.inspectionType : initialInspectionType(next));
+}
+
+/* an open added routing with its settings brought up to date; the same object when nothing changed */
+function recalculatedAdded(s: WorkflowStage, job: Job, stages: WorkflowStage[]): WorkflowStage {
+  const next = openAddedSettings(s, job, stages);
+  if (!next) return s;
+  const unchanged = s.label === next.label && (s.displayName ?? '') === (next.displayName ?? '') && s.role === next.role
+    && (s.rejectToStage ?? '') === next.rejectToStage && (s.decisionLabel ?? '') === (next.decisionLabel ?? '')
+    && same(s.typeOptions, next.typeOptions) && (!next.definition || same(s.insertion?.definition, next.definition));
+  if (unchanged) return s;
+  return {
+    ...s, label: next.label, displayName: next.displayName, role: next.role, rejectToStage: next.rejectToStage,
+    decisionLabel: next.decisionLabel, typeOptions: next.typeOptions,
+    ...(next.definition && s.insertion ? { insertion: { ...s.insertion, definition: next.definition } } : {}),
+    ...typeAfter(s, next),
+  };
+}
+
 /* an unsigned routing with its settings brought up to date; the same object when nothing changed */
 function recalculated(s: WorkflowStage, t: StageTemplate, job: Job, stages: WorkflowStage[], fab: Fab, passed: boolean): WorkflowStage {
   const settings = settingsFor(t, s, job, stages, fab);
   const next = passed ? { ...settings, required: s.required } : settings;
-  const offered = !!s.inspectionType && (next.typeOptions ?? []).some(o => o.value === s.inspectionType);
-  const pick = offered ? s.inspectionType : initialInspectionType(next);
   const unchanged = s.label === next.label && s.role === next.role && s.required === next.required
     && s.rejectToStage === next.rejectToStage && (s.decisionLabel ?? '') === next.decisionLabel
     && same(s.typeOptions, next.typeOptions) && same(s.attributeRules, next.attributeRules);
@@ -82,7 +107,7 @@ function recalculated(s: WorkflowStage, t: StageTemplate, job: Job, stages: Work
     ...rest, label: next.label, role: next.role, required: next.required, rejectToStage: next.rejectToStage,
     decisionLabel: next.decisionLabel, typeOptions: next.typeOptions,
     ...(next.attributeRules ? { attributeRules: next.attributeRules } : {}),
-    ...(same(s.typeOptions, next.typeOptions) ? {} : typeValues(pick)),
+    ...typeAfter(s, next),
   };
 }
 
@@ -135,7 +160,9 @@ export function calculateRouting(job: Job, wf: Pick<JobWorkflow, 'stages' | 'fab
   const reached = Math.max(stages.findIndex(s => s.routingFrom), stages.map(s => s.signed).lastIndexOf(true));
   stages = stages.map((s, i) => {
     const t = templateFor.get(s.id);
-    return s.signed || !isNumberedStage(s) || !t ? s : recalculated(s, t, job, signedView, fab, i < reached);
+    if (s.signed) return s;
+    if (!isNumberedStage(s)) return recalculatedAdded(s, job, signedView);
+    return t ? recalculated(s, t, job, signedView, fab, i < reached) : s;
   });
 
   /* routings added to the settings go in before the next routing that follows them in Routing Settings */

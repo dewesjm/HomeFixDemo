@@ -21,7 +21,8 @@ export interface WorkflowStage {
   attribution?: import('./history').SignoffAttribution;
   /* what Admin > Attribute Code Exceptions left on this routing for the joint (accessible rules, minimum RT) */
   attributeRules?: AttributeStageRules;
-  /* Frozen insertion settings/context; later configuration edits affect future instances. */
+  /* Inserted routing context (what happened: source, sequence, continue at, rejecting inspection), and the
+     definition its rules are read from: the current one while unsigned (calculateRouting), as signed after. */
   insertion?: {
     definition: StageTemplate;
     sequence: number;
