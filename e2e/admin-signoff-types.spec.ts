@@ -238,6 +238,7 @@ test.describe('Signoff Type to Routing', () => {
 
     /* removing the group leaves the one clause; the joint no longer qualifies once it's "is blank" */
     await group.getByRole('button', { name: 'Remove group' }).click();
+    await expect(group).toHaveCount(0);
     await when.getByRole('combobox', { name: 'Comparison' }).selectOption('is blank');
     await button(editing(page), 'Save routing').click();
     await page.reload();
