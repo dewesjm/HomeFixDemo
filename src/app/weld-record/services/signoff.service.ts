@@ -1,5 +1,5 @@
 /* per-stage sign-off: signing a step (where it routes is routing-logic/on-signoff/signoff-routing.ts), saving it with its
-   History entries and undo, Correct, and Fit-Up Release */
+   History entries and in the joint's record, Correct, and Fit-Up Release */
 import { ViewerService } from '../access-logic/viewer.service';
 import { RoutingConfigurationError } from '../routing-logic/routing-configuration-error';
 import { formInputFields, formSignoffFields } from '../signoff-forms-logic/form-fields';
@@ -9,7 +9,6 @@ import { Job } from '../../data/jobs';
 import { SignoffAttribution, SignoffInput } from '../model/history';
 import { WorkflowStage, JobWorkflow } from '../model/workflow-types';
 import { activeStage } from '../routing-logic/current-routing';
-import { signoffUndo } from '../routing-logic/route-changes';
 import { withEvent } from '../routing-logic/routing-record';
 import { openBefore } from '../routing-logic/replay-routing';
 import { signAlso } from '../routing-logic/on-signoff/type-routing';
@@ -97,7 +96,6 @@ export class SignoffService {
 
   /* the sign-off itself, without saving: the new workflow plus what signStage() reports/stamps on the job */
   private applySignoff(wf: JobWorkflow, job: Job, stageId: string, inputs?: SignoffInput[], engineeringHold = false, attribution?: SignoffAttribution) {
-    const undo = signoffUndo(wf, job, stageId);
     const now = new Date().toISOString();
     const { stages, fabricationData, recordedId, signed: st, routedBack, refitNumber, repairNumber, reasons, route } =
       routeSignoff(wf, job, stageId, engineeringHold, undefined, now);
@@ -118,7 +116,6 @@ export class SignoffService {
       stageId: recordedId
     });
     const historyWhen = signed.history.at(-1)!.when;
-    signed = { ...signed, undo: [...(wf.undo ?? []), { ...undo, historyWhen }] };
     if (routedBack) {
       /* when it went back to Fit or earlier, fit-up data was blanked; this entry keeps what it was */
       signed = this.store.withHistory(signed, signed, {
@@ -220,7 +217,6 @@ export class SignoffService {
     const attribution = this.viewer.signoffAttribution();
     if (!attribution || !this.viewer.canSignType('pipe', FITUP_RELEASE) || !this.viewer.roles().includes('Foreman')) return false;
     this.store.update(job, wf => {
-      const undo = signoffUndo(wf, job, FITUP_RELEASE);
       const open = openBefore(wf.stages, FITUP_RELEASE);
       const when = new Date().toISOString();
       const stages = wf.stages.map(s =>
@@ -233,7 +229,7 @@ export class SignoffService {
         action: 'Fit-Up Release - Released to Welding'
       });
       const historyWhen = next.history.at(-1)!.when;
-      return withEvent({ ...next, undo: [...(wf.undo ?? []), { ...undo, historyWhen }] },
+      return withEvent(next,
         { kind: 'release', stageId: FITUP_RELEASE, ...(open.length ? { open } : {}), when, attribution, historyWhen });
     });
     this.messages.add({ severity: 'success', summary: 'Released to Welding', life: 3000 });

@@ -1,6 +1,6 @@
-/* Development check while the joint's record is saved beside its routing (ROUTING-CALCULATION-PLAN
-   phase 3a): after each change to the record, the routing calculated from the record must match the
-   routing the change produced. WorkflowStore runs it in development builds (tests included). */
+/* Development check that a reload gives the routing the work produced: after each change to a joint's
+   record, the routing calculated from the record must match the routing the change produced.
+   WorkflowStore runs it in development builds (tests included). */
 import { Job } from '../../data/jobs';
 import { JobWorkflow, WorkflowStage } from '../model/workflow-types';
 import { replayRouting } from './replay-routing';

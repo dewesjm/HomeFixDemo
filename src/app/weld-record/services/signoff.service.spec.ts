@@ -60,7 +60,7 @@ describe('SignoffService', () => {
       const job = weldingJob({ ndtRoot: method, nInd });
       store.update(job, wf => ({ ...wf, stages: wf.stages.map(s => s.id === 'root-weld'
         ? { ...s, inputs: { ...s.inputs, performed5x: 'yes' } } : s) }));
-      const before = store.workflowFor(job)().undo?.length ?? 0;
+      const before = store.workflowFor(job)().record?.length ?? 0;
       service.signStage(job, 'root-weld');
       const wf = store.workflowFor(job)();
       const target = wf.stages.find(s => s.id === (nInd === '1' ? 'nqc-' : '') + 'root-ndt-vt5x')!;
@@ -68,7 +68,7 @@ describe('SignoffService', () => {
       expect(target.signoffType).toBe(method.toLowerCase());
       expect(target.result).toBe('sat');
       expect(signoffEntries(wf, target.id).length).toBe(1);
-      expect(wf.undo!.length).toBe(before + 1);
+      expect(wf.record!.length).toBe(before + 1);
       TestBed.inject(RoutingService).deprogress(job, 'Undo Root and its inspection');
       expect(store.workflowFor(job)().stages.find(s => s.id === target.id)!.signed).toBeFalse();
     });
@@ -433,7 +433,7 @@ describe('SignoffService', () => {
       expect(ids(job)).toContain('repair');
       TestBed.inject(RoutingService).deprogress(job, 'wrong result');
       expect(ids(job)).not.toContain('repair');
-      expect(job.repairNumber || '').toBe('');
+      expect(job.repairNumber).toBe('00');
       const ndt = stage(job, 'root-ndt-utrt');
       expect(ndt.signed).toBeFalse();
       expect(ndt.result).toBeNull();
@@ -454,7 +454,7 @@ describe('SignoffService', () => {
       expect(stage(job, 'repair').signed).toBeFalse();
       expect(stage(job, 'repair').inputs['repairType']).toBeUndefined();
       expect(store.workflowFor(job)().fabricationData['specificLocation']).toBe('Bay 3');
-      expect(job.refitNumber || '').toBe('');
+      expect(job.refitNumber).toBe('00');
     });
   });
 

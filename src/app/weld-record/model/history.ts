@@ -1,5 +1,4 @@
-/* a joint's History entries and the undo snapshot Deprogress restores */
-import type { WorkflowStage } from './workflow-types';
+/* a joint's History entries */
 
 /* one editable field as it stood at sign-off; an empty value means it was left blank. `key` is the
    Signoff Form field's key (Type and the decision have none), so History can hide an Inactive field. */
@@ -37,15 +36,4 @@ export interface HistoryEntry {
   stageId?: string;      /* sign-off and correction entries: which live stage this recorded, so Correct can find it again */
   changes?: { key: string; label: string; from: string; to: string }[];  /* Correction entries only: just the fields that actually changed */
   reason?: string;       /* Correction entries only */
-}
-
-/* the joint as it stood just before one sign-off, so Deprogress can undo everything that sign-off
-   triggered. Field definitions aren't kept here. */
-export interface SignoffUndo {
-  stageId: string;
-  historyWhen: string;       /* the sign-off's History entry, so History knows which row it is */
-  stages: WorkflowStage[];
-  fabricationData: Record<string, string>;
-  refitNumber: string;
-  repairNumber: string;
 }

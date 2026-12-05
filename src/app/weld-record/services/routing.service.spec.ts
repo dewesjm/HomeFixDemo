@@ -5,6 +5,7 @@ import { JOBS, Job } from '../../data/jobs';
 import { activeStageId } from '../routing-logic/current-routing';
 import { RoutingService } from './routing.service';
 import { WorkflowStore } from './workflow-store.service';
+import { SignoffService } from './signoff.service';
 
 describe('RoutingService', () => {
   let service: RoutingService;
@@ -91,12 +92,8 @@ describe('RoutingService', () => {
 
   describe('deprogress', () => {
     it('reverses the most recently signed stage, clearing its result and inputs', () => {
-      store.update(job, wf => ({
-        ...wf,
-        stages: wf.stages.map(s => s.id === 'pre-fit'
-          ? { ...s, signed: true, signedAt: new Date().toISOString(), result: 'sat', inputs: { ppe: 'gloves' } }
-          : s),
-      }));
+      store.update(job, wf => ({ ...wf, stages: wf.stages.map(s => s.id === 'pre-fit' ? { ...s, result: 'sat', inputs: { ppe: 'gloves' } } : s) }));
+      expect(TestBed.inject(SignoffService).signStage(job, 'pre-fit')).toBeTrue();
 
       service.deprogress(job, 'wrong joint');
 

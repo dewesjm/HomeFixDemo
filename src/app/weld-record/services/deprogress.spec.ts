@@ -86,7 +86,7 @@ describe('Deprogress', () => {
       expect(stage(job, id).signed).withContext(id).toBeFalse();
       expect(current(job)).withContext(`current after undoing ${id}`).toBe(id);
     }
-    expect(wf(job).undo).toEqual([]);
+    expect(wf(job).record).toEqual([]);
     expect(offeredOn(job)).toBeUndefined();
 
     const historyBefore = wf(job).history.length;
@@ -126,7 +126,7 @@ describe('Deprogress', () => {
     expect(offeredOn(job)).toBe('pre-fit');
   });
 
-  it('a Correction is its own History type: Deprogress and Correct stay on the signoff row, with or without undo entries', () => {
+  it('a Correction is its own History type: Deprogress and Correct stay on the signoff row', () => {
     const job = weldingJob();
     signCurrent(job);
     later();
@@ -137,12 +137,9 @@ describe('Deprogress', () => {
     expect(correction.routing).toBe(stage(job, 'pre-fit').label);
     expect(current(job)).not.toBe('pre-fit');
     expect(correction.fabInputs).toBeUndefined();
-    /* with undo entries (signed here) and without (seeded signoffs) */
-    for (const w of [wf(job), { ...wf(job), undo: [] }]) {
-      const rows = historyRows(w, job);
-      expect(rows.find(r => r.key === deprogressableKey(w, rows))?.section).toBe('Sign-off');
-      expect(correctableKeys(w, rows).map(k => rows.find(r => r.key === k)?.section)).toEqual(['Sign-off']);
-    }
+    const rows = historyRows(wf(job), job);
+    expect(rows.find(r => r.key === deprogressableKey(wf(job), rows))?.section).toBe('Sign-off');
+    expect(correctableKeys(wf(job), rows).map(k => rows.find(r => r.key === k)?.section)).toEqual(['Sign-off']);
   });
 
   it('Defer Tack: deprogressing Fit puts regular Tack back and drops Deferred Tack', () => {
@@ -198,7 +195,7 @@ describe('Deprogress', () => {
     deprogress(job, 'NDT was SAT');
     expect(wf(job).stages.some(s => s.id === 'repair')).toBeFalse();
     expect(current(job)).toBe('root-ndt-utrt');
-    expect(job.repairNumber || '').toBe('');
+    expect(job.repairNumber).toBe('00');
   });
 
   it('a second Repair round: deprogress removes only that round', () => {
@@ -234,7 +231,7 @@ describe('Deprogress', () => {
     expect(current(job)).toBe('sold');
   });
 
-  it('is saved: a new store reading localStorage sees the deprogressed joint and its remaining undo', () => {
+  it('is saved: a new store reading localStorage sees the deprogressed joint and its remaining signoff', () => {
     const job = weldingJob();
     signCurrent(job);
     signCurrent(job);
@@ -246,14 +243,14 @@ describe('Deprogress', () => {
     const reloaded = TestBed.inject(WorkflowStore).workflowFor(job)();
     expect(reloaded.stages.find(s => s.id === 'fit')!.signed).toBeFalse();
     expect(reloaded.stages.find(s => s.id === 'pre-fit')!.signed).toBeTrue();
-    expect(reloaded.undo?.length).toBe(1);
+    expect(reloaded.record?.filter(e => e.kind === 'signoff').length).toBe(1);
     expect(reloaded.history.some(h => h.action === 'Fit - Deprogressed: wrong Fit')).toBeTrue();
   });
 
   describe('a routing set by hand (Admin > Routing Override, Engineering release) is as far back as it goes', () => {
     /* nothing offered and nothing undone; a signoff made after it can be deprogressed, back to the routing set by hand */
     const expectFloorAt = (job: Job, routingId: string) => {
-      expect(wf(job).undo).toEqual([]);
+      expect(wf(job).record?.at(-1)?.kind).toBe('move');
       expect(current(job)).toBe(routingId);
       expect(offeredOn(job)).toBeUndefined();
       const before = JSON.stringify(wf(job));

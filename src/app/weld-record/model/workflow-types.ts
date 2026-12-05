@@ -1,6 +1,6 @@
 /* a joint's workflow: its steps and what's recorded on them. History is history.ts, deviations
    deviation.ts, Routing Settings rows stage-template.ts; the persona list is data/roles.ts */
-import type { HistoryEntry, SignoffUndo } from './history';
+import type { HistoryEntry } from './history';
 import type { Deviation } from './deviation';
 import type { RoutingEvent } from './routing-record';
 import type { JointType } from '../../data/jobs';
@@ -82,14 +82,16 @@ export interface JobWorkflow {
   jointType: JointType;   /* which joint set jobId belongs to */
   jobId: string;
   technician: string;
-  stages: WorkflowStage[];
+  stages: WorkflowStage[];   /* calculated from the record and the current settings (replay-routing.ts) */
   references: Reference[];
   history: HistoryEntry[];
   fabricationData: Record<string, string>; /* cross-stage fields (Welding fabrication section) */
-  refitNumber?: string;      /* set by each Cut; job records aren't saved, so WorkflowStore copies it onto the job on load */
-  repairNumber?: string;     /* set by each new Repair round; copied onto the job on load the same way */
+  /* Refit # (Cuts) and Repair # (Repair rounds added), counted from the record when the joint loads and
+     after Deprogress, set by a signoff that adds one; not saved. WorkflowStore copies them onto the job. */
+  refitNumber?: string;
+  repairNumber?: string;
   deviations?: Deviation[];  /* accepted at sign-off */
-  undo?: SignoffUndo[];      /* one per sign-off, newest last: what Deprogress restores */
-  record?: RoutingEvent[];   /* what happened, in order (routing-record.ts): the signoffs and hand moves the routing is calculated from */
-  routingSetByHand?: boolean; /* Admin > Routing Override or Engineering's release moved the routing: Deprogress reaches back only through undo entries made since */
+  /* what happened, in order (routing-record.ts): the signoffs and hand moves `stages` is calculated from.
+     Saved; `stages` is not (WorkflowStore). */
+  record?: RoutingEvent[];
 }

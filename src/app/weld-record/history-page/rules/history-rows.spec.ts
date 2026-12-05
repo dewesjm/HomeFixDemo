@@ -5,6 +5,7 @@ import { JOBS } from '../../../data/jobs';
 import { testJob } from '../../../testing/test-job';
 import { getSignoffFormFields, setSignoffFormFields } from '../../../data/signoff-form-fields';
 import { STORAGE } from '../../../data/storage-keys';
+import { RoutingEvent } from '../../model/routing-record';
 
 const job = JOBS[1];
 
@@ -12,12 +13,13 @@ function entry(when: string, section: HistoryEntry['section'], action: string, s
   return { when, who: 'A. Person', section, action, routing: 'Fit', stageId };
 }
 
-function workflow(history: HistoryEntry[], signed: string[], undoWhen?: string): JobWorkflow {
+/* `record`: the joint's record, each signoff given by its History entry */
+function workflow(history: HistoryEntry[], signed: string[], record: (HistoryEntry | RoutingEvent)[] = []): JobWorkflow {
   const stages = ['pre-fit', 'fit', 'tack'].map(id => ({ id, label: id, signed: signed.includes(id) }) as WorkflowStage);
   return {
     jointType: 'pipe', jobId: job.id, technician: '', stages, references: [],
     history, fabricationData: {},
-    undo: undoWhen ? [{ stageId: 'fit', historyWhen: undoWhen, stages: [], fabricationData: {}, refitNumber: '', repairNumber: '' }] : [],
+    record: record.map(e => 'kind' in e ? e : { kind: 'signoff', stage: { id: e.stageId }, historyWhen: e.when } as unknown as RoutingEvent),
   };
 }
 
@@ -69,21 +71,16 @@ describe('Deprogress and Correct', () => {
   const fitBack = entry('2026-01-01T11:00:00Z', 'Sign-off', 'fit - Deprogressed: wrong', 'fit');
   const key = (e: HistoryEntry) => `pipe|${job.id}|${e.when}|${e.action}`;
 
-  it('without undo entries, Deprogress is on the last sign-off still in effect', () => {
-    const wf = workflow([preFit, fit], ['pre-fit', 'fit']);
+  it('Deprogress is on the last signoff in the joint record', () => {
+    const wf = workflow([preFit, fit], ['pre-fit', 'fit'], [preFit, fit]);
     expect(deprogressableKey(wf, historyRows(wf, job))).toBe(key(fit));
-    const after = workflow([preFit, fit, fitBack], ['pre-fit']);
+    const after = workflow([preFit, fit, fitBack], ['pre-fit'], [preFit]);
     expect(deprogressableKey(after, historyRows(after, job))).toBe(key(preFit));
   });
 
-  it('is not offered when the last sign-off is not the last signed stage', () => {
-    const wf = workflow([preFit, fit], ['pre-fit']);
+  it('is not offered when the routing was set by hand after the last signoff', () => {
+    const wf = workflow([preFit, fit], ['pre-fit', 'fit'], [preFit, fit, { kind: 'move', targetId: 'tack' }]);
     expect(deprogressableKey(wf, historyRows(wf, job))).toBeUndefined();
-  });
-
-  it('with undo entries, Deprogress is on the sign-off the newest undo entry belongs to', () => {
-    const wf = workflow([preFit, fit], ['pre-fit', 'fit'], preFit.when);
-    expect(deprogressableKey(wf, historyRows(wf, job))).toBe(key(preFit));
   });
 
   it('Correct is on each signed stage\'s latest sign-off, never on a deprogress', () => {

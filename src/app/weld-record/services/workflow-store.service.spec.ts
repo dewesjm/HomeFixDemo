@@ -21,13 +21,13 @@ describe('WorkflowStore', () => {
   describe('on a fixed clock', () => {
     useFixedClock('2026-01-15T12:00:00.000Z');
 
-    it('a reload keeps values that are not fields, such as Release to welding', () => {
+    it('a reload calculates the routing again: values it sets, such as Release to welding, are back; unsigned values typed are not saved', () => {
       store.update(job, wf => ({ ...wf, stages: wf.stages.map(s => isFitupInspId(s.id) ? { ...s, inputs: { ...s.inputs, verifyMic1: 'yes' } } : s) }));
       jasmine.clock().tick(300);
       TestBed.resetTestingModule();
       const reloaded = TestBed.inject(WorkflowStore).workflowFor(job)().stages.find(s => isFitupInspId(s.id))!;
       expect(reloaded.inputs['releaseToWelding']).toBe('yes');
-      expect(reloaded.inputs['verifyMic1']).toBe('yes');
+      expect(reloaded.inputs['verifyMic1']).toBeUndefined();
     });
 
     it('keeps a pipe and a structural joint with the same id apart', () => {

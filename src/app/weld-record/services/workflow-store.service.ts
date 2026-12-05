@@ -1,4 +1,5 @@
-/* per-job workflow state: signals, localStorage persistence, and history stamping.
+/* per-job workflow state: signals, localStorage persistence (each joint's record, History, Fabrication,
+   References and deviations; its routing is calculated from the record when it loads), and history stamping.
    Domain services (RoutingService, SignoffService, ReferenceService, FabricationDataService) build
    their mutations on top of this — it owns no domain logic of its own. */
 import { STORAGE } from '../../data/storage-keys';
@@ -13,6 +14,7 @@ import { HistoryEntry } from '../model/history';
 import { seededWorkflow } from '../../data/seeded-workflow';
 import { newWorkflow } from '../routing-logic/build-stages';
 import { calculateRouting } from '../routing-logic/calculate-routing';
+import { loadedRouting } from '../routing-logic/replay-routing';
 import { fabricationSnapshot } from '../fabrication-logic/fabrication-fields';
 import { currentRoutingLabel } from '../routing-logic/current-routing';
 import { checkRecord } from '../routing-logic/replay-check';
@@ -21,6 +23,24 @@ const LS_KEY = STORAGE.workflows;
 
 /* a joint's workflow key: type + id (the type says which joint set the saved workflow belongs to) */
 const workflowKey = (job: Pick<Job, 'jointType' | 'id'>) => `${job.jointType}|${job.id}`;
+
+/* what is saved for a joint: what happened (the record, History, Fabrication, References, deviations), not the
+   routing calculated from it */
+type SavedWorkflow = Omit<JobWorkflow, 'stages' | 'refitNumber' | 'repairNumber'>;
+function saved(wf: JobWorkflow | SavedWorkflow): SavedWorkflow {
+  const { stages: _s, refitNumber: _f, repairNumber: _r, ...rest } = wf as JobWorkflow;
+  return rest;
+}
+
+/* a saved joint with its routing, Repair # and Refit # calculated from its record and the current settings;
+   the job carries Repair # and Refit # too (job records aren't saved) */
+function fromSaved(job: Job, wf: SavedWorkflow): JobWorkflow {
+  const r = loadedRouting(job, wf);
+  if (r.refitNumber !== '00') job.refitNumber = r.refitNumber;
+  if (r.repairNumber !== '00') job.repairNumber = r.repairNumber;
+  return { ...wf, stages: r.stages, refitNumber: r.refitNumber, repairNumber: r.repairNumber };
+}
+const isCalculated = (wf: JobWorkflow | SavedWorkflow): wf is JobWorkflow => 'stages' in wf;
 
 /* the workflow with its routing recalculated from the current settings; the same object when nothing changed */
 function withCalculatedRouting(job: Job, wf: JobWorkflow): JobWorkflow {
@@ -33,7 +53,8 @@ export class WorkflowStore {
   private sync = inject(SyncService);
   private store = new Map<string, WritableSignal<JobWorkflow>>();
 
-  private persisted: Record<string, JobWorkflow> = this.load();
+  /* saved joints; those whose joint isn't in the joint lists (tests' own) are calculated when first asked for */
+  private persisted: Record<string, JobWorkflow | SavedWorkflow> = this.load();
   /* the workflow object each signal started with; a signal whose value differs has been edited */
   private baseline = new Map<string, JobWorkflow>();
   private persistTimer: ReturnType<typeof setTimeout> | null = null;
@@ -47,12 +68,14 @@ export class WorkflowStore {
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') this.flushPersist(); });
   }
 
-  /* reactive workflow for a job, built from the Routing Settings rows; a saved one was recalculated on load */
+  /* reactive workflow for a job: a saved one (its routing calculated on load), else a seeded or new one */
   workflowFor(job: Job): WritableSignal<JobWorkflow> {
     const key = workflowKey(job);
     let sig = this.store.get(key);
     if (!sig) {
-      sig = signal(this.persisted[key] ?? withCalculatedRouting(job, job._fresh ? newWorkflow(job) : seededWorkflow(job)));
+      const kept = this.persisted[key];
+      sig = signal(kept ? (isCalculated(kept) ? kept : fromSaved(job, kept))
+        : withCalculatedRouting(job, job._fresh ? newWorkflow(job) : seededWorkflow(job)));
       /* a seeded Repair's Repair #, copied onto the job like a saved workflow's is on load */
       if (!this.persisted[key] && sig().repairNumber) job.repairNumber = sig().repairNumber!;
       this.store.set(key, sig);
@@ -74,7 +97,7 @@ export class WorkflowStore {
   /* all known workflows, persisted + live */
   allWorkflows(): JobWorkflow[] {
     const merged = new Map<string, JobWorkflow>();
-    for (const [id, wf] of Object.entries(this.persisted)) merged.set(id, wf);
+    for (const [id, wf] of Object.entries(this.persisted)) if (isCalculated(wf)) merged.set(id, wf);
     for (const [id, sig] of this.store) merged.set(id, sig());   // live overrides persisted
     return [...merged.values()];
   }
@@ -125,27 +148,23 @@ export class WorkflowStore {
 
   private flushPersist() {
     if (this.persistTimer !== null) { clearTimeout(this.persistTimer); this.persistTimer = null; }
-    const out: Record<string, JobWorkflow> = { ...this.persisted };
+    const out: Record<string, SavedWorkflow> = Object.fromEntries(Object.entries(this.persisted).map(([id, wf]) => [id, saved(wf)]));
     for (const [id, sig] of this.store) {
       if (sig() === this.baseline.get(id)) continue;
       const filter = this.saveFilters.get(id);
-      out[id] = filter ? filter(sig()) : sig();
+      out[id] = saved(filter ? filter(sig()) : sig());
     }
     try { localStorage.setItem(LS_KEY, JSON.stringify(out)); } catch { /* ignore */ }
   }
 
-  private load(): Record<string, JobWorkflow> {
+  private load(): Record<string, JobWorkflow | SavedWorkflow> {
     try {
       const raw = localStorage.getItem(LS_KEY);
-      const parsed = raw ? (JSON.parse(raw) as Record<string, JobWorkflow>) : {};
-      for (const wf of Object.values(parsed)) {
+      const parsed = raw ? (JSON.parse(raw) as Record<string, SavedWorkflow>) : {};
+      return Object.fromEntries(Object.entries(parsed).map(([id, wf]) => {
         const job = findJointById(wf.jointType, wf.jobId);
-        if (job && wf.refitNumber) job.refitNumber = wf.refitNumber;
-        if (job && wf.repairNumber) job.repairNumber = wf.repairNumber;
-        /* the routing is recalculated from the current settings (kept in memory; saved with the next change) */
-        if (job) wf.stages = calculateRouting(job, wf);
-      }
-      return parsed;
+        return [id, job ? fromSaved(job, wf) : wf];
+      }));
     } catch {
       return {};
     }

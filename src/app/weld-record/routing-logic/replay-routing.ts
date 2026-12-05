@@ -15,6 +15,11 @@ import { signAlso } from './on-signoff/type-routing';
 import { isEngineeringHoldId } from '../../data/welding-step-ids';
 
 type Routing = { stages: WorkflowStage[]; fabricationData: Record<string, string> };
+/* the routing plus the joint's Repair # and Refit #, each a count of the signoffs that started one
+   (an NDT UNSAT adding a Repair, a Cut), two digits */
+export type ReplayedRouting = Routing & { repairNumber: string; refitNumber: string };
+type Replay = Routing & { repairs: number; refits: number };
+const twoDigits = (n: number) => String(n).padStart(2, '0');
 
 /* required steps before `stageId`, from where the routing is counted, still unsigned */
 export function openBefore(stages: WorkflowStage[], stageId: string): string[] {
@@ -43,7 +48,7 @@ function workflow(job: Job, r: Routing): JobWorkflow {
   return { jointType: job.jointType, jobId: job.id, technician: job.technician, references: [], history: [], ...r };
 }
 
-function applySignoff(job: Job, r: Routing, e: SignoffEvent): Routing {
+function applySignoff(job: Job, r: Replay, e: SignoffEvent): Replay {
   /* Fabrication as it was at the signoff; a Fabrication change recalculates the routing first */
   let stages = e.fabricationData === r.fabricationData ? r.stages
     : calculateRouting(job, { stages: r.stages, fabricationData: e.fabricationData });
@@ -51,10 +56,10 @@ function applySignoff(job: Job, r: Routing, e: SignoffEvent): Routing {
   const done = routeSignoff(workflow(job, { stages, fabricationData: e.fabricationData }), job, e.stage.id, !!e.engineeringHold, e.route, e.when);
   stages = e.attribution ? done.stages.map(s => s.id === done.recordedId && s.signed ? { ...s, attribution: e.attribution } : s) : done.stages;
   for (const extra of e.also ?? []) stages = signAlso(stages, extra.stageId, extra.type, done.signed.signedAt, e.attribution);
-  return { stages, fabricationData: done.fabricationData };
+  return { stages, fabricationData: done.fabricationData, repairs: r.repairs + (done.repairNumber ? 1 : 0), refits: r.refits + (done.refitNumber ? 1 : 0) };
 }
 
-function applyEvent(job: Job, r: Routing, e: RoutingEvent): Routing {
+function applyEvent(job: Job, r: Replay, e: RoutingEvent): Replay {
   switch (e.kind) {
     case 'signoff':
       return applySignoff(job, r, e);
@@ -65,20 +70,28 @@ function applyEvent(job: Job, r: Routing, e: RoutingEvent): Routing {
       const stages = !hold ? r.stages : r.stages.map((s): WorkflowStage => !isEngineeringHoldId(s.id) || s.signed ? s : {
         ...s, signed: true, signedAt: hold.when, result: 'sat', inputs: { ...s.inputs, comments: hold.comments, routeTo: e.targetId },
       });
-      const moved = moveRouting(workflow(job, { ...r, stages }), job, e.targetId);
-      return { stages: moved.wf.stages, fabricationData: moved.wf.fabricationData };
+      const moved = moveRouting(workflow(job, { stages, fabricationData: r.fabricationData }), job, e.targetId);
+      return { ...r, stages: moved.wf.stages, fabricationData: moved.wf.fabricationData };
     }
     case 'correct':
       return { ...r, stages: r.stages.map(s => s.id === e.stageId && s.signed
         ? { ...s, inputs: { ...s.inputs, ...e.inputs }, signoffInputs: { ...s.signoffInputs, ...e.signoffInputs } } : s) };
     case 'engineering-entry':
-      return { ...r, stages: r.stages.map(s => s.id === e.stageId && !s.signed ? { ...s, inputs: { ...s.inputs, ...e.values } } : s) };
+      /* values typed by hand under an Engineering Override: the step is one EWACC sent nothing for */
+      return { ...r, stages: r.stages.map(s => s.id === e.stageId && !s.signed ? { ...s, engineeringEntry: true, inputs: { ...s.inputs, ...e.values } } : s) };
   }
 }
 
 /* the joint's routing from its record; `fabricationData` is the joint's Fabrication before its first signoff */
-export function replayRouting(job: Job, record: RoutingEvent[], fabricationData: Record<string, string>): Routing {
+export function replayRouting(job: Job, record: RoutingEvent[], fabricationData: Record<string, string>): ReplayedRouting {
   const first = record.find((e): e is SignoffEvent => e.kind === 'signoff')?.fabricationData ?? fabricationData;
-  const start: Routing = { stages: calculateRouting(job, { stages: buildStages(job, first), fabricationData: first }), fabricationData: first };
-  return record.reduce((r, e) => applyEvent(job, r, e), start);
+  const start: Replay = { stages: calculateRouting(job, { stages: buildStages(job, first), fabricationData: first }), fabricationData: first, repairs: 0, refits: 0 };
+  const { repairs, refits, ...r } = record.reduce((acc, e) => applyEvent(job, acc, e), start);
+  return { ...r, repairNumber: twoDigits(repairs), refitNumber: twoDigits(refits) };
+}
+
+/* the joint's routing as it loads: replayed from the record, then calculated with its Fabrication as it is now */
+export function loadedRouting(job: Job, wf: Pick<JobWorkflow, 'record' | 'fabricationData'>): ReplayedRouting {
+  const r = replayRouting(job, wf.record ?? [], wf.fabricationData);
+  return { ...r, stages: calculateRouting(job, { stages: r.stages, fabricationData: wf.fabricationData }), fabricationData: wf.fabricationData };
 }

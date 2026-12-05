@@ -6,6 +6,7 @@ import { JobWorkflow } from '../../model/workflow-types';
 import { fabricationChanges } from '../../fabrication-logic/fabrication-fields';
 import { personById } from '../../../data/people';
 import { isInactiveFormField } from '../../catalogs/field-catalog';
+import { lastSignoff } from '../../routing-logic/routing-record';
 
 /* one History entry with its joint's identifiers; sign-offs carry inputs (every editable field and its value at that moment) */
 export interface HistoryRow extends HistoryEntry {
@@ -89,29 +90,12 @@ export function historyRowHasDetail(r: HistoryRow): boolean {
   return !!(r.inputs?.length || r.fabInputs?.length);
 }
 
-/* Deprogress is only offered on a joint's last sign-off that is still in effect. A joint with undo
-   entries (signed in this app) offers it on the sign-off its newest undo entry belongs to. Otherwise
-   (seeded demo signoffs) it's worked out from the joint's whole history: a deprogress cancels the
-   sign-off before it, and the entry must also be the workflow's last signed stage, since that is
-   what deprogress reverses. After the routing was set by hand (Routing Override, Engineering's release)
-   only sign-offs with undo entries count. `rows` is historyRows() for this joint, unfiltered. */
+/* Deprogress is only offered on the sign-off it would undo: the joint's last recorded signoff (or Fit-Up
+   Release), unless the routing was set by hand since (routing-logic/routing-record.ts lastSignoff). */
 export function deprogressableKey(wf: JobWorkflow, rows: HistoryRow[]): string | undefined {
-  const top = wf.undo?.at(-1);
-  if (top) return rows.find(r => r.when === top.historyWhen && (r.section === 'Sign-off' || r.section === 'Release'))?.key;
-  /* the routing was set by hand (Routing Override, Engineering's release) and nothing signed since */
-  if (wf.routingSetByHand) return undefined;
-  const inEffect: HistoryRow[] = [];
-  for (const r of rows.filter(r => r.section === 'Sign-off').sort((a, b) => a.when.localeCompare(b.when))) {
-    if (/deprogressed/i.test(r.action)) inEffect.pop();
-    else inEffect.push(r);
-  }
-  const last = inEffect.at(-1);
+  const last = lastSignoff(wf.record);
   if (!last) return undefined;
-  /* by stage id where the row has one: the action text can name the Type instead of
-     the stage (Weld Build-Up, Interim/Final Layer). Older saved entries use an em-dash separator. */
-  const expected = wf.stages.filter(s => s.signed).pop();
-  if (expected && (last.stageId ? last.stageId !== expected.id : last.action.split(/ [-—] /)[0] !== expected.label)) return undefined;
-  return last.key;
+  return rows.find(r => r.when === last.historyWhen && (r.section === 'Sign-off' || r.section === 'Release'))?.key;
 }
 
 /* Correct is offered on a stage's current sign-off: the latest Sign-off entry for that stage, as

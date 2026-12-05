@@ -169,8 +169,9 @@ export function seededWorkflow(job: Job): JobWorkflow {
     return names[Math.floor(rand() * names.length)];
   }));
   wf.record = record;
-  wf.stages = replayRouting(job, record, wf.fabricationData).stages;
-  if (record.some(e => e.route.to === 'repair')) wf.repairNumber = '01';
+  const routing = replayRouting(job, record, wf.fabricationData);
+  wf.stages = routing.stages;
+  if (routing.repairNumber !== '00') wf.repairNumber = routing.repairNumber;
   if (holdAt >= 0) seededDeviation(wf, record.at(-1)!.stage.id, t + (5 + Math.floor(rand() * 30)) * MIN);
   return wf;
 }

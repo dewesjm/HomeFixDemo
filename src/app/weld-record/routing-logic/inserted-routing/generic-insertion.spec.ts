@@ -300,7 +300,10 @@ describe('Ordinary insertion execution and preview', () => {
     window.dispatchEvent(new Event('pagehide'));
     const saved = JSON.parse(localStorage.getItem(STORAGE.workflows)!)[`${job.jointType}|${job.id}`];
     const reloaded = TestBed.runInInjectionContext(() => new WorkflowStore()).workflowFor(job)();
-    expect(reloaded.stages).toEqual(saved.stages);
+    /* the routing isn't saved: it is calculated again from the saved record */
+    expect(saved.stages).toBeUndefined();
+    const asSaved = (v: unknown) => JSON.parse(JSON.stringify(v));
+    expect(asSaved(reloaded.stages)).toEqual(asSaved(wf().stages));
     expect(reloaded.history).toEqual(saved.history);
     expect(reloaded.stages.find((s: WorkflowStage) => s.insertion)?.signed).toBeTrue();
     expect(activeStage(reloaded.stages)!.id).toBe('fit');

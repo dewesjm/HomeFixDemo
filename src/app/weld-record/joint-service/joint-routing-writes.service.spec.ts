@@ -4,7 +4,8 @@ import { JointRoutingWritesService } from './joint-routing-writes.service';
 import { ViewerService } from '../access-logic/viewer.service';
 import { SignoffService } from '../services/signoff.service';
 import { WorkflowStore } from '../services/workflow-store.service';
-import { activeStageId, currentRoutingLabel, setRoutingFrom } from '../routing-logic/current-routing';
+import { RoutingService } from '../services/routing.service';
+import { activeStageId, currentRoutingLabel } from '../routing-logic/current-routing';
 
 describe('JointRoutingWritesService', () => {
   let svc: JointRoutingWritesService;
@@ -20,10 +21,7 @@ describe('JointRoutingWritesService', () => {
     viewer = TestBed.inject(ViewerService);
     viewer.select('developer');
     /* the joint waits at Fit */
-    workflow().update(wf => ({
-      ...wf,
-      stages: setRoutingFrom(wf.stages.map(s => s.id === 'fit' ? { ...s, required: true, signed: false } : s), 'fit'),
-    }));
+    TestBed.inject(RoutingService).setRouting(job, 'fit', 'test setup');
   });
 
   afterEach(() => localStorage.clear());
