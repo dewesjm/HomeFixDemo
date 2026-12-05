@@ -6,6 +6,15 @@
     <h2 class="section-title m-0">Makeup</h2>
   </div>
 
+  <div role="tablist" class="tabs tabs-border mb-3">
+    <button type="button" role="tab" class="tab" [class.tab-active]="tab() === 'current'"
+            [attr.aria-selected]="tab() === 'current'" (click)="tab.set('current')">Current</button>
+    <button type="button" role="tab" class="tab" [class.tab-active]="tab() === 'changes'"
+            [attr.aria-selected]="tab() === 'changes'" (click)="tab.set('changes')">Changes</button>
+  </div>
+
+  @if (tab() === 'current') {
+
   <app-table-toolbar [table]="table" searchPlaceholder="Search by ID or name…" [addLabel]="viewer.canManageMakeup() ? 'Add makeup' : ''"
                      (exportCsv)="exportCsv()" (add)="addRow()">
     <label class="label cursor-pointer gap-2">
@@ -107,4 +116,38 @@
     </tbody>
   </table>
   </div>
+  } @else {
+  <app-table-toolbar [table]="changes" searchPlaceholder="Search by ID or name…" (exportCsv)="exportChanges()" />
+
+  <div class="overflow-x-auto">
+  <table class="table table-sm">
+    <thead>
+      <tr>
+        <th appSortHeader [table]="changes" field="when" label="When" class="min-w-40"></th>
+        <th appSortHeader [table]="changes" field="who" label="Changed by"></th>
+        <th appSortHeader [table]="changes" field="action" label="Change"></th>
+        <th appSortHeader [table]="changes" field="person" label="Person" class="min-w-56"></th>
+        <th appSortHeader [table]="changes" field="foreman" label="Foreman"></th>
+        <th appSortHeader [table]="changes" field="oldDates" label="Old dates"></th>
+        <th appSortHeader [table]="changes" field="newDates" label="New dates"></th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (row of changes.sorted(); track row.id) {
+        <tr>
+          <td>{{ row.when | appDateTime }}</td>
+          <td>{{ row.who }}</td>
+          <td>{{ row.action }}</td>
+          <td class="font-medium">{{ row.person }}</td>
+          <td>{{ row.foreman }}</td>
+          <td>{{ row.oldDates || '-' }}</td>
+          <td>{{ row.newDates || '-' }}</td>
+        </tr>
+      } @empty {
+        <tr><td colspan="7" class="empty">{{ changes.hasRows() ? 'No changes match your search.' : 'No changes yet.' }}</td></tr>
+      }
+    </tbody>
+  </table>
+  </div>
+  }
 </div>

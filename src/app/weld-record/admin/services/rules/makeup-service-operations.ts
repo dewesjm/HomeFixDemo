@@ -17,6 +17,11 @@ export function makeupServiceOperations(service: MakeupService): ServiceOperatio
       writes: false, params: [], call: () => [], fn: () => service.getMakeupStatuses(),
     },
     {
+      name: 'getMakeupHistory', signature: 'getMakeupHistory()',
+      description: 'Lists the Makeup changes visible to the signed-in viewer: each added makeup status, date change and removal, with who made it, when, and the dates before and after.',
+      writes: false, params: [], call: () => [], fn: () => service.getMakeupHistory(),
+    },
+    {
       name: 'addMakeupStatus', signature: 'addMakeupStatus(personId, startDate, endDate)',
       description: 'Sets Makeup status for a fitter or welder to sign for the signed-in foreman.',
       writes: true, params: [personId, ...dates],

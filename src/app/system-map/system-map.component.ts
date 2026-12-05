@@ -79,7 +79,7 @@ const NOTES: SystemNote[] = [
     purpose: 'OQE and signoff: the execution record.',
     items: [
       'Pipe Welding finds a joint, and the joint page takes it through its routings (Fit, Tack, Root, NDT and on to Sold), one signoff at a time.',
-      'History keeps every signoff. Makeup lists who has makeup status (acting foreman).',
+      'History keeps every signoff. Makeup lists who has makeup status (acting foreman) and, under Changes, every change to it.',
       'Admin pages set the routings, the signoff forms and the rules for both.',
     ],
   },

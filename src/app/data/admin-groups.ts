@@ -45,6 +45,8 @@ export const DEPROGRESS_PERMISSION = 'deprogress';
 export const DEPROGRESS_SOLD_PERMISSION = 'deprogress-sold';
 
 export const MANAGE_MAKEUP_PERMISSION = 'manage-makeup';
+/* read-only: every makeup status and its Changes, for audit (user 2026-12-05) */
+export const VIEW_MAKEUP_PERMISSION = 'view-makeup';
 export const API_ACCESS_PERMISSION = 'api-access';
 export const MANAGE_GROUPS_PERMISSION = 'admin-groups';
 export const MAINTAIN_ADMIN_TABLES_PERMISSION = 'admin-tables';
@@ -58,6 +60,7 @@ const PERMISSIONS: Permission[] = [
   { key: VIEW_PERMISSION, label: 'Search records', category: 'Access' },
   { key: HISTORY_PAGE_PERMISSION, label: 'View History page', category: 'Access' },
   { key: MANAGE_MAKEUP_PERMISSION, label: 'Manage Makeup', category: 'Access' },
+  { key: VIEW_MAKEUP_PERMISSION, label: 'View Makeup', category: 'Access' },
   { key: MY_ASSIGNMENTS_PERMISSION, label: 'My Assignments', category: 'Access' },
   { key: CLASSIC_PIPE_WELDING_PERMISSION, label: 'Classic Pipe Welding', category: 'Access' },
   { key: JOINT_DETAILS_PERMISSION, label: 'View Joint Details', category: JOINT_CATEGORY },
@@ -192,8 +195,8 @@ function sampleGroups(): AdminGroup[] {
         ...JOINT_READ_PERMISSIONS, ROUTING_OVERRIDE_PERMISSION, DEPROGRESS_PERMISSION, DEPROGRESS_SOLD_PERMISSION,
         RELEASE_ENGINEERING_HOLD_PERMISSION, ENGINEERING_OVERRIDE_PERMISSION,
       ]) },
-    { id: VIEW_GROUP_ID, name: 'View', description: 'Search Weld Record.',
-      personas: [], allowed: sampleAllowed(VIEW_PERMISSIONS, JOINT_READ_PERMISSIONS) },
+    { id: VIEW_GROUP_ID, name: 'View', description: 'Search Weld Record and review Makeup.',
+      personas: [], allowed: sampleAllowed([...VIEW_PERMISSIONS, VIEW_MAKEUP_PERMISSION], JOINT_READ_PERMISSIONS) },
   ];
 }
 

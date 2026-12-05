@@ -10,10 +10,11 @@ import { TableState } from '../../shared/table-state';
 import { TableToolbarComponent } from '../../shared/table-toolbar.component';
 import { SortHeaderComponent } from '../../shared/sort-header.component';
 import { downloadCsv } from '../../shared/export-csv';
-import { AppDatePipe, formatDate } from '../../shared/date-format';
+import { AppDatePipe, AppDateTimePipe, formatDate, formatDateTime } from '../../shared/date-format';
 import { DEMO_PEOPLE } from '../../data/demo-people';
 import { PEOPLE, Person, fullName } from '../../data/people';
 import { loadMakeupExamples, saveMakeupExamples, type MakeupExample } from '../../data/makeup-statuses';
+import type { MakeupChangeAction } from '../../data/makeup-history';
 import { ViewerService } from '../access-logic/viewer.service';
 import { MakeupService } from '../services/makeup.service';
 import { makeupState, MAKEUP_TITLES, makeupDate, makeupLatestDate, validateMakeupDates, type MakeupState } from '../makeup-logic/makeup-rules';
@@ -28,12 +29,26 @@ interface StatusRow {
   sample: boolean;
 }
 
+/* one line of the Changes tab */
+interface ChangeRow {
+  id: string;
+  when: string;
+  who: string;
+  action: MakeupChangeAction;
+  person: string;
+  foreman: string;
+  oldDates: string;
+  newDates: string;
+}
+
+const dateRange = (start?: string, end?: string) => start && end ? `${formatDate(start)} to ${formatDate(end)}` : '';
+
 const STATUS_ORDER: Record<MakeupState, number> = { Active: 0, Upcoming: 1, Inactive: 2 };
 
 @Component({
   selector: 'app-makeup-page',
   standalone: true,
-  imports: [AppDatePipe, CommonModule, FormsModule, RouterLink, PersonSearchInputComponent, TableToolbarComponent, SortHeaderComponent,
+  imports: [AppDatePipe, AppDateTimePipe, CommonModule, FormsModule, RouterLink, PersonSearchInputComponent, TableToolbarComponent, SortHeaderComponent,
     LucideTrash2, LucidePencil, LucideCheck, LucideX, LucideArrowLeft],
   templateUrl: './makeup-page.component.html'
 })
@@ -98,8 +113,27 @@ export class MakeupPageComponent {
   table = new TableState<StatusRow>(['person', 'id', 'changedBy']);
   inactiveCount = computed(() => this.allRows().filter(row => row.status === 'Inactive').length);
 
+  /* Current (the makeup statuses) or Changes (the change log) */
+  readonly tab = signal<'current' | 'changes'>('current');
+
+  /* every added makeup status, date change and removal the viewer can see, newest first */
+  changes = new TableState<ChangeRow>(['who', 'action', 'person', 'foreman', 'oldDates', 'newDates']);
+  private changeRows = computed<ChangeRow[]>(() => this.makeup.history()
+    .map(change => ({
+      id: change.id,
+      when: change.when,
+      who: change.who,
+      action: change.action,
+      person: `${this.employeeId(change.personId) ?? change.personId} · ${change.person}`,
+      foreman: this.changedByLabel(change.foremanId, change.foreman),
+      oldDates: dateRange(change.oldStart, change.oldEnd),
+      newDates: dateRange(change.newStart, change.newEnd),
+    }))
+    .sort((a, b) => b.when.localeCompare(a.when)));
+
   constructor() {
     effect(() => this.table.setRows(this.rows()));
+    effect(() => this.changes.setRows(this.changeRows()));
   }
 
   /* Add: a blank row at the top of the table with the person picker and dates */
@@ -136,7 +170,9 @@ export class MakeupPageComponent {
     this.confirm.confirmDelete(`makeup for ${row.person}`, () => {
       if (!this.canChange(row)) return;
       if (row.sample) {
-        if (!this.saveExamples(this.examples().filter(example => example.id !== row.id))) return;
+        const example = this.examples().find(entry => entry.id === row.id);
+        if (!example || !this.saveExamples(this.examples().filter(entry => entry.id !== row.id))) return;
+        this.makeup.recordChange(example, 'Removed', { oldStart: example.startDate, oldEnd: example.endDate }, example.personName);
       } else {
         const result = this.makeup.removeMakeupStatus(row.id);
         if (!result.ok) return this.warn(result.error);
@@ -171,8 +207,14 @@ export class MakeupPageComponent {
     if (row.sample) {
       const problem = validateMakeupDates(dates, row);
       if (problem) return this.warn(problem);
-      const updated = this.examples().map(example => example.id === row.id ? { ...example, ...dates } : example);
-      if (!this.saveExamples(updated)) return;
+      const example = this.examples().find(entry => entry.id === row.id);
+      if (!example) return;
+      if (example.startDate !== dates.startDate || example.endDate !== dates.endDate) {
+        const updated = this.examples().map(entry => entry.id === row.id ? { ...entry, ...dates } : entry);
+        if (!this.saveExamples(updated)) return;
+        this.makeup.recordChange(example, 'Dates changed', { oldStart: example.startDate, oldEnd: example.endDate,
+          newStart: dates.startDate, newEnd: dates.endDate }, example.personName);
+      }
     } else {
       const result = this.makeup.updateMakeupStatus(row.id, dates.startDate, dates.endDate);
       if (!result.ok) return this.warn(result.error);
@@ -203,5 +245,17 @@ export class MakeupPageComponent {
       { header: 'End', value: (r: StatusRow) => formatDate(r.endDate) },
       { header: 'Changed by', value: (r: StatusRow) => r.changedBy },
     ], this.table.sorted());
+  }
+
+  exportChanges() {
+    downloadCsv('makeup-changes', [
+      { header: 'When', value: (r: ChangeRow) => formatDateTime(r.when) },
+      { header: 'Changed by', value: (r: ChangeRow) => r.who },
+      { header: 'Change', value: (r: ChangeRow) => r.action },
+      { header: 'Person', value: (r: ChangeRow) => r.person },
+      { header: 'Foreman', value: (r: ChangeRow) => r.foreman },
+      { header: 'Old dates', value: (r: ChangeRow) => r.oldDates },
+      { header: 'New dates', value: (r: ChangeRow) => r.newDates },
+    ], this.changes.sorted());
   }
 }

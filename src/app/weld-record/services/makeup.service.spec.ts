@@ -3,6 +3,7 @@ import { MakeupService } from './makeup.service';
 import { ViewerService } from '../access-logic/viewer.service';
 import { makeupStatuses, saveMakeupStatuses } from '../../data/makeup-statuses';
 import { makeupDate } from '../makeup-logic/makeup-rules';
+import { makeupHistory } from '../../data/makeup-history';
 
 /* a date `days` from today, as Makeup stores it */
 const inDays = (days: number) => {
@@ -42,6 +43,34 @@ describe('MakeupService', () => {
     expect(svc.updateMakeupStatus('no-such-status', today, today)).toEqual(refused('Not found'));
   });
 
+  it('logs each add, date change and removal, and keeps the log after the removal', () => {
+    viewer.select('foreman');
+    const added = svc.addMakeupStatus('E10238', today, today);
+    if (!added.ok) throw new Error(added.error);
+    const id = added.data.id;
+    svc.updateMakeupStatus(id, today, today);
+    svc.updateMakeupStatus(id, today, inDays(2));
+    svc.updateMakeupStatus(id, today, inDays(70));
+    svc.removeMakeupStatus(id);
+    const log = makeupHistory().filter(change => change.makeupId === id);
+    expect(log.map(change => change.action)).toEqual(['Added', 'Dates changed', 'Removed']);
+    expect(log[0]).toEqual(jasmine.objectContaining({ who: 'Morgan', person: 'Riley Chen', foreman: 'Morgan', newStart: today, newEnd: today }));
+    expect(log[1]).toEqual(jasmine.objectContaining({ oldEnd: today, newEnd: inDays(2) }));
+    expect(log[2]).toEqual(jasmine.objectContaining({ oldStart: today, oldEnd: inDays(2) }));
+    expect(log[2].newStart).toBeUndefined();
+    const listed = svc.getMakeupHistory();
+    expect(listed.ok && listed.data.filter(change => change.makeupId === id).length).toBe(3);
+  });
+
+  it('lets View Makeup review every makeup status and change, but not change them', () => {
+    viewer.select('view');
+    expect(viewer.canViewMakeup()).toBeTrue();
+    expect(viewer.canManageMakeup()).toBeFalse();
+    const history = svc.getMakeupHistory();
+    expect(history.ok && history.data.length).toBe(makeupHistory().length);
+    expect(svc.addMakeupStatus('E10238', today, today)).toEqual(refused('Access denied'));
+  });
+
   it('refuses people who are not fitters or welders, bad dates and end dates more than 60 days out', () => {
     viewer.select('foreman');
     expect(svc.addMakeupStatus('foreman', today, today)).toEqual(refused('Wrong value'));
@@ -57,8 +86,7 @@ describe('MakeupService', () => {
   it('needs Manage Makeup to change makeup statuses and Makeup access to list them', () => {
     viewer.select('fitter');
     expect(svc.addMakeupStatus('E10238', today, today)).toEqual(refused('Access denied'));
-    viewer.select('view');
-    expect(svc.getMakeupStatuses()).toEqual(refused('Access denied'));
+    expect(svc.getMakeupHistory()).toEqual(refused('Access denied'));
   });
 
   it('shows a foreman their own makeup statuses and Developer every one', () => {

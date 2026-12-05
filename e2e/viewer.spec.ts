@@ -162,6 +162,33 @@ test('Welding can sign Weld Build-Up and Tack, then Deprogress and Correct Tack 
   await expect(page).toHaveURL(/\/pipe-welding$/);
 });
 
+test('Makeup Changes keeps date changes and removals, and View reviews them read-only', async ({ page }) => {
+  await page.goto('/pipe-welding');
+  const avatar = page.getByRole('button', { name: 'User menu' });
+  await avatar.click();
+  await page.getByLabel('View as').selectOption('foreman');
+  await page.goto('/makeup');
+  const upcoming = page.getByRole('row', { name: /142637 · Drew Palmer/ });
+  await upcoming.getByRole('button', { name: 'Remove' }).click();
+  await page.getByRole('button', { name: 'Delete', exact: true }).click();
+  await expect(upcoming).toHaveCount(0);
+
+  await avatar.click();
+  await page.getByLabel('View as').selectOption('view');
+  const nav = page.locator('nav.topnav');
+  await nav.getByRole('link', { name: 'Makeup', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Makeup' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Add makeup' })).toHaveCount(0);
+  await expect(page.getByRole('row', { name: /58142 · Casey Merritt/ }).getByRole('button')).toHaveCount(0);
+  await page.getByRole('tab', { name: 'Changes' }).click();
+  await expect(page.getByRole('tab', { name: 'Changes' })).toHaveAttribute('aria-selected', 'true');
+  const removed = page.getByRole('row').filter({ hasText: 'Drew Palmer' }).filter({ hasText: 'Removed' });
+  await expect(removed).toHaveCount(1);
+  await expect(removed).toContainText('Morgan');
+  await expect(page.getByRole('row').filter({ hasText: 'Avery Lin' }).filter({ hasText: 'Removed' })).toHaveCount(1);
+  await expect(page.getByRole('row').filter({ hasText: 'Taylor Bell' }).filter({ hasText: 'Dates changed' })).toHaveCount(1);
+});
+
 test('a new Signoff Type generates a grant that can be saved and renamed', async ({ page }) => {
   await page.goto('/admin/signoff-types');
   await page.getByRole('button', { name: 'Add type' }).click();
@@ -231,7 +258,7 @@ test('Foreman can manage Makeup through Services and Riley can switch capacity',
   await page.goto('/admin/services');
   const operations = page.getByLabel('Operation');
   await expect(operations.locator('option')).toHaveText([
-    'getMakeupStatuses (Read)', 'addMakeupStatus (Write)', 'updateMakeupStatus (Write)', 'removeMakeupStatus (Write)',
+    'getMakeupStatuses (Read)', 'getMakeupHistory (Read)', 'addMakeupStatus (Write)', 'updateMakeupStatus (Write)', 'removeMakeupStatus (Write)',
   ]);
   await operations.selectOption('removeMakeupStatus');
   await page.getByRole('button', { name: 'Run', exact: true }).click();
