@@ -19,6 +19,8 @@ export interface AttributeStageRules {
   codes: string[];
   accessible: { type: string; answer: AccessibleAnswer }[];
   askAccessible?: boolean;
+  /* a Type change keeps the "ID is accessible" answer */
+  keepAccessible?: boolean;
   minRt?: number;
 }
 
@@ -35,6 +37,7 @@ export interface RoutingEffect {
   added: string[];
   accessible: AttributeStageRules['accessible'];
   askAccessible: boolean;
+  keepAccessible: boolean;
   minRt?: number;
 }
 
@@ -85,6 +88,7 @@ export function routingEffect(routingId: string, job: Job, stages: WorkflowStage
     added: [...new Set(rows.filter(r => r.typesMode === 'add').flatMap(r => r.types ?? []))],
     accessible,
     askAccessible: rows.some(r => r.askAccessible),
+    keepAccessible: rows.some(r => r.keepAccessible),
     ...(minRt ? { minRt } : {}),
   };
 }
@@ -114,7 +118,8 @@ function withExceptionTypes(jointType: JointType, options: StageOption[] | undef
 function stageRules(effect: RoutingEffect | null): AttributeStageRules | undefined {
   return effect ? {
     codes: effect.codes, accessible: effect.accessible,
-    ...(effect.askAccessible ? { askAccessible: true } : {}), ...(effect.minRt ? { minRt: effect.minRt } : {}),
+    ...(effect.askAccessible ? { askAccessible: true } : {}), ...(effect.keepAccessible ? { keepAccessible: true } : {}),
+    ...(effect.minRt ? { minRt: effect.minRt } : {}),
   } : undefined;
 }
 

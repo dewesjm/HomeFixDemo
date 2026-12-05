@@ -25,6 +25,8 @@ export interface AttributeCodeException {
   accessible?: { type: string; answer: AccessibleAnswer }[];
   /* "ID is accessible" must be answered on the signoff, whatever the Type */
   askAccessible?: boolean;
+  /* the "ID is accessible" answer stays when the signer changes the Type (the rest of the form clears) */
+  keepAccessible?: boolean;
   /* an RT signoff needs at least this Degree of RT Performed */
   minRt?: number;
 }
@@ -51,7 +53,7 @@ function withNqcCopy(row: AttributeCodeException): AttributeCodeException[] {
 /* the demo's reading of each code (docs/ATTRIBUTE-CODES-PLAN.md); every row is an assumption to confirm */
 const REGULAR_SEEDS: AttributeCodeException[] = [
   /* PR, confirmed 2026-10-27: Final PT of the weld root from the inside replaces Final RT */
-  { code: 'PR', routing: 'final-ndt-mtpt', askAccessible: true },
+  { code: 'PR', routing: 'final-ndt-mtpt', askAccessible: true, keepAccessible: true },
   { code: 'PR', routing: 'final-ndt-utrt', when: signedAccessible('final-ndt-mtpt'), routingChange: 'drop' },
   { code: 'PM', routing: 'final-ndt-mtpt', typesMode: 'add', types: ['pt'] },
   ...['FC', 'BJ'].flatMap((code): AttributeCodeException[] => [
@@ -63,17 +65,17 @@ const REGULAR_SEEDS: AttributeCodeException[] = [
   { code: 'PU', routing: 'final-ndt-utrt', routingChange: 'add', typesMode: 'only', types: ['ut'] },
   ...(['root', 'final'] as const).map((phase): AttributeCodeException => ({
     code: 'SI', routing: `${phase}-ndt-utrt`, when: shop(phase === 'root' ? 'rtRoot' : 'rtFinal'),
-    typesMode: 'add', types: ['vt'], accessible: [{ type: 'vt', answer: 'yes' }],
+    typesMode: 'add', types: ['vt'], accessible: [{ type: 'vt', answer: 'yes' }], keepAccessible: true,
   })),
   { code: 'RX', routing: 'root-ndt-mtpt', routingChange: 'add', typesMode: 'only', types: ['pt'] },
   { code: 'RX', routing: 'final-ndt-utrt', routingChange: 'add', typesMode: 'only', types: ['rt'] },
   ...([['root', 'ndtRoot'], ['layer', 'ndtEach'], ['final', 'ndtFinal']] as const).map(([phase, field]): AttributeCodeException => ({
     code: 'IA', routing: `${phase}-ndt-mtpt`, when: notMtPt(field), routingChange: 'add',
-    typesMode: 'only', types: ['pt', 'mt'], askAccessible: true,
+    typesMode: 'only', types: ['pt', 'mt'], askAccessible: true, keepAccessible: true,
   })),
   ...(['root', 'final'] as const).map((phase): AttributeCodeException => ({
     code: 'IR', routing: `${phase}-ndt-utrt`, when: rtTaken(phase === 'root' ? 'rtRoot' : 'rtFinal'),
-    typesMode: 'add', types: ['pt', 'mt'], accessible: [{ type: 'pt', answer: 'yes' }, { type: 'mt', answer: 'yes' }],
+    typesMode: 'add', types: ['pt', 'mt'], accessible: [{ type: 'pt', answer: 'yes' }, { type: 'mt', answer: 'yes' }], keepAccessible: true,
   })),
   { code: 'LR', routing: 'layer-ndt-mtpt', when: all(is('ndtEach', 'PT', 'MT/PT')),
     typesMode: 'add', types: ['rt'], minRt: 60 },
@@ -84,7 +86,7 @@ const REGULAR_SEEDS: AttributeCodeException[] = [
   { code: 'GV', routing: 'final-ndt-mtpt', when: gtaw(FINAL_WELD_PROCESS), routingChange: 'drop' },
   { code: 'GV', routing: 'final-ndt-utrt', when: gtaw(FINAL_WELD_PROCESS), routingChange: 'drop' },
   { code: 'RI', routing: 'final-ndt-utrt', routingChange: 'add', typesMode: 'only', types: ['rt', 'pt'],
-    accessible: [{ type: 'pt', answer: 'yes' }], minRt: 60 },
+    accessible: [{ type: 'pt', answer: 'yes' }], minRt: 60, keepAccessible: true },
   { code: 'BP', routing: 'root-ndt-vt5x', routingChange: 'add', typesMode: 'only', types: ['5x'] },
   { code: 'BP', routing: 'root-ndt-mtpt', routingChange: 'add', typesMode: 'add', types: ['pt', 'mt'] },
 ];

@@ -31,7 +31,7 @@ export function typesText(row: AttributeCodeException): string {
 
 export function accessibleText(row: AttributeCodeException): string {
   const rules = (row.accessible ?? []).map(a => `${typeLabel('pipe', a.type)}: ${a.answer === 'yes' ? 'Yes' : 'No'}`);
-  return [...(row.askAccessible ? ['Always asked'] : []), ...rules].join('; ') || '-';
+  return [...(row.askAccessible ? ['Always asked'] : []), ...rules, ...(row.keepAccessible ? ['Kept when the Type changes'] : [])].join('; ') || '-';
 }
 
 export const minRtText = (row: AttributeCodeException) => row.minRt ? `${row.minRt}` : '-';

@@ -70,3 +70,17 @@ describe('Repair round Type changes', () => {
     expect(formInputFields({ ...excavation, ...change }).map(f => f.key)).not.toContain('originInspectionType');
   });
 });
+
+describe('ID accessible on a Type change', () => {
+  const ndt = (keepAccessible: boolean) => ({
+    ...stageFromTemplate('pipe', excavationNdtStage('5x', 'repair-2', testJob()), {}),
+    id: 'root-ndt-mtpt', inputs: { idAccessible: 'yes', procedureUsed: 'old' },
+    attributeRules: { codes: ['IA'], accessible: [], askAccessible: true, ...(keepAccessible ? { keepAccessible } : {}) },
+  });
+  it('keeps the answer when an Attribute Code Exceptions row says to', () => {
+    expect(typeChange(ndt(true), 'mt').inputs).toEqual({ idAccessible: 'yes' });
+  });
+  it('clears it with the rest of the form when no row says to', () => {
+    expect(typeChange(ndt(false), 'mt').inputs).toEqual({});
+  });
+});

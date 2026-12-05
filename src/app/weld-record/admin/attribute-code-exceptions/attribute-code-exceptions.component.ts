@@ -184,6 +184,7 @@ export class AdminAttributeCodeExceptionsComponent {
         ...(row.typesMode && row.types?.length ? { typesMode: row.typesMode, types: row.types } : {}),
         ...(row.accessible?.length ? { accessible: row.accessible } : {}),
         ...(row.askAccessible ? { askAccessible: true } : {}),
+        ...(row.keepAccessible ? { keepAccessible: true } : {}),
         ...(row.minRt ? { minRt: Number(row.minRt) } : {}),
       }];
     }));

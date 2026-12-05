@@ -67,10 +67,9 @@ test('reloading with unsigned edits shows the browser leave warning and loses th
   await expect(fabricationInput(page, 'Actual Thickness')).not.toHaveValue('0.5');
 });
 
-/* FIXME (finding 2026-12-04, awaiting decision in Tasks.md): on this joint code IA asks ID accessible (askAccessible), so
-   the form shows it above Type, but typeChange() keeps the answer only when accessible rules are set, so a Type change
-   blanks it and the box shows nothing selected. Switch to test() once the intended behavior is decided. */
-test.fixme('changing an NDT Type keeps the ID accessible answer and blanks the rest of the form', async ({ page }) => {
+/* On this joint code IA asks ID accessible above the Type; its Attribute Code Exceptions row has "Keep the answer when
+   the Type changes" ticked, so a Type change keeps the answer and blanks the rest of the form. */
+test('changing an NDT Type keeps the ID accessible answer and blanks the rest of the form', async ({ page }) => {
   await openJoint(page, ROOT_MTPT_JOINT);
   const panel = signoffPanel(page);
   const idAccessible = panel.getByRole('combobox', { name: /^Inner surface of the weld \/ ID is accessible\*?$/ });
@@ -82,13 +81,33 @@ test.fixme('changing an NDT Type keeps the ID accessible answer and blanks the r
 
   await typeSelect(page).selectOption({ label: 'MT' });
   await expect(idAccessible.locator('option:checked')).toHaveText('Yes');
-  await expect(procedure.locator('option:checked')).not.toHaveText('ASTM E165');
+  await expect(procedure).toHaveValue('');
   await expect(procedure.getByRole('option', { name: 'ASTM E709' })).toHaveCount(1);
   await expect(panel.getByRole('combobox', { name: 'Penetrant Manufacturer' })).toHaveCount(0);
 
   await typeSelect(page).selectOption({ label: 'PT' });
   await expect(idAccessible.locator('option:checked')).toHaveText('Yes');
-  await expect(panel.getByRole('combobox', { name: 'Penetrant Manufacturer' }).locator('option:checked')).not.toHaveText('Magnaflux');
+  await expect(panel.getByRole('combobox', { name: 'Penetrant Manufacturer' })).toHaveValue('');
+});
+
+test('with Keep the answer when the Type changes unticked on the code row, a Type change clears ID accessible', async ({ page }) => {
+  await page.goto('/admin/attribute-code-exceptions');
+  /* this joint is on the NQC Root NDT MT/PT routing, which has its own row */
+  const row = page.getByRole('row').filter({ has: page.getByRole('cell', { name: 'IA PT/MT ID IF ACCESS', exact: true }) })
+    .filter({ has: page.getByRole('cell', { name: 'NQC Root NDT MT/PT', exact: true }) });
+  await expect(row).toContainText('Kept when the Type changes');
+  await row.getByRole('button', { name: 'Edit', exact: true }).click();
+  /* while edited, the row's cells are boxes */
+  const editing = page.locator('tbody tr').filter({ has: page.getByRole('button', { name: 'Save', exact: true }) });
+  await editing.getByRole('checkbox', { name: 'Keep the answer when the Type changes' }).uncheck();
+  await editing.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(row).not.toContainText('Kept when the Type changes');
+
+  await openJoint(page, ROOT_MTPT_JOINT);
+  const idAccessible = signoffPanel(page).getByRole('combobox', { name: /^Inner surface of the weld \/ ID is accessible\*?$/ });
+  await idAccessible.selectOption('Yes');
+  await typeSelect(page).selectOption({ label: 'PT' });
+  await expect(idAccessible).toHaveValue('');
 });
 
 test('References show on RT and not on MT, PT or VT/5X forms', async ({ page }) => {
