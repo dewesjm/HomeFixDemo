@@ -2,6 +2,7 @@
    deviation.ts, Routing Settings rows stage-template.ts; the persona list is data/roles.ts */
 import type { HistoryEntry, SignoffUndo } from './history';
 import type { Deviation } from './deviation';
+import type { RoutingEvent } from './routing-record';
 import type { JointType } from '../../data/jobs';
 import type { StageTemplate, StageOption } from './stage-template';
 import type { AttributeStageRules } from '../attribute-codes-logic/exception-effects';
@@ -89,5 +90,6 @@ export interface JobWorkflow {
   repairNumber?: string;     /* set by each new Repair round; copied onto the job on load the same way */
   deviations?: Deviation[];  /* accepted at sign-off */
   undo?: SignoffUndo[];      /* one per sign-off, newest last: what Deprogress restores */
+  record?: RoutingEvent[];   /* what happened, in order (routing-record.ts): the signoffs and hand moves the routing is calculated from */
   routingSetByHand?: boolean; /* Admin > Routing Override or Engineering's release moved the routing: Deprogress reaches back only through undo entries made since */
 }

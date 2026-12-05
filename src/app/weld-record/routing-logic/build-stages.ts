@@ -70,5 +70,6 @@ export function newWorkflow(job: Job): JobWorkflow {
     references: [],
     history: [],
     fabricationData,
+    record: [],
   };
 }

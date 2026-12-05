@@ -10,6 +10,9 @@ import { SignoffAttribution, SignoffInput } from '../model/history';
 import { WorkflowStage, JobWorkflow } from '../model/workflow-types';
 import { activeStage } from '../routing-logic/current-routing';
 import { signoffUndo } from '../routing-logic/route-changes';
+import { withEvent } from '../routing-logic/routing-record';
+import { openBefore } from '../routing-logic/replay-routing';
+import { signAlso } from '../routing-logic/on-signoff/type-routing';
 import { routeSignoff } from '../routing-logic/on-signoff/signoff-routing';
 import { fabricationSnapshot } from '../fabrication-logic/fabrication-fields';
 import { hasDecision, isRoutingLockedField } from '../signoff-forms-logic/stage-rules';
@@ -23,7 +26,6 @@ import { namedAfterType } from '../signoff-forms-logic/stage-display';
 const FITUP_RELEASE = 'fitup-release';
 import { WorkflowStore } from './workflow-store.service';
 import { additionalSignoffs } from '../signoff-forms-logic/additional-signoffs';
-import { typeValues } from '../signoff-forms-logic/stage-rules';
 import { typeLabel } from '../../data/signoff-types';
 
 /* History names a signoff with a Type other than the step's own (Weld Build-Up) and Layer's Interim
@@ -96,8 +98,9 @@ export class SignoffService {
   /* the sign-off itself, without saving: the new workflow plus what signStage() reports/stamps on the job */
   private applySignoff(wf: JobWorkflow, job: Job, stageId: string, inputs?: SignoffInput[], engineeringHold = false, attribution?: SignoffAttribution) {
     const undo = signoffUndo(wf, job, stageId);
-    const { stages, fabricationData, recordedId, signed: st, routedBack, refitNumber, repairNumber, reasons } =
-      routeSignoff(wf, job, stageId, engineeringHold);
+    const now = new Date().toISOString();
+    const { stages, fabricationData, recordedId, signed: st, routedBack, refitNumber, repairNumber, reasons, route } =
+      routeSignoff(wf, job, stageId, engineeringHold, undefined, now);
     const signedLabel = st.label;
     const decision = (st.result ?? '').toUpperCase();
 
@@ -114,7 +117,8 @@ export class SignoffService {
       inputs,
       stageId: recordedId
     });
-    signed = { ...signed, undo: [...(wf.undo ?? []), { ...undo, historyWhen: signed.history.at(-1)!.when }] };
+    const historyWhen = signed.history.at(-1)!.when;
+    signed = { ...signed, undo: [...(wf.undo ?? []), { ...undo, historyWhen }] };
     if (routedBack) {
       /* when it went back to Fit or earlier, fit-up data was blanked; this entry keeps what it was */
       signed = this.store.withHistory(signed, signed, {
@@ -133,20 +137,29 @@ export class SignoffService {
       });
     }
     const source = wf.stages.find(s => s.id === stageId)!;
+    const also: { stageId: string; type: string }[] = [];
     if (!engineeringHold && !routedBack && signed.stages.find(s => s.id === recordedId)?.signed) {
       for (const extra of additionalSignoffs(source, signed.stages, job, signed.fabricationData)) {
         /* an additional signoff needs the same permission and persona as signing that routing directly */
         if (!this.viewer.canSignRouting(extra.stage, extra.type)) throw new RoutingConfigurationError(
           `Signing ${signedLabel} also signs ${extra.stage.label} as ${typeLabel(extra.stage.jointType, extra.type)}, which you do not have permission to sign.`);
-        const target = { ...extra.stage, ...typeValues(extra.type), result: 'sat' as const, signed: true, signedAt: st.signedAt, attribution };
-        signed = this.store.withHistory(signed, { ...signed, stages: signed.stages.map(s => s.id === target.id ? target : s) }, {
+        const stages = signAlso(signed.stages, extra.stage.id, extra.type, st.signedAt, attribution);
+        const target = stages.find(s => s.id === extra.stage.id)!;
+        signed = this.store.withHistory(signed, { ...signed, stages }, {
           section: 'Sign-off', who, ...signer, stageId: target.id, action: `${target.label} - Signed off`, to: 'SAT',
           reason: `Also signed with ${signedLabel}`,
           inputs: snapshotInputs(target, fieldsShown(target, job, signed.stages, signed.fabricationData), visibleSignoffFields(target, job, signed.fabricationData, signed.stages)),
         });
+        also.push({ stageId: target.id, type: extra.type });
         reasons.push(`${target.label} is also signed`);
       }
     }
+    const open = openBefore(wf.stages, stageId);
+    signed = withEvent(signed, {
+      kind: 'signoff', stage: source, at: wf.stages.indexOf(source), ...(open.length ? { open } : {}), fabricationData: wf.fabricationData, route,
+      ...(engineeringHold ? { engineeringHold } : {}), ...(also.length ? { also } : {}), when: now,
+      ...(attribution ? { attribution } : {}), historyWhen,
+    });
     return { wf: signed, signedLabel, refitNumber, repairNumber, reasons };
   }
 
@@ -178,6 +191,7 @@ export class SignoffService {
       };
       const who = updated.signoffInputs['inspectorName'] || wf.technician;
       const stages = wf.stages.map(s => (s.id === stageId ? updated : s));
+      const corrected = withEvent({ ...wf, stages }, { kind: 'correct', stageId, inputs: inputPatch, signoffInputs: signoffPatch });
       const inputsSnapshot = snapshotInputs(updated, fieldsShown(updated, job, stages, wf.fabricationData).filter(f => isUserEditable(updated, f)), visibleSignoffFields(updated, job, wf.fabricationData, stages));
       /* display-formatted (option labels, not raw values) so it matches inputsSnapshot's own
          convention -- History reads this to show exactly what changed, not just the reason */
@@ -188,7 +202,7 @@ export class SignoffService {
       });
       /* its own History type, so Deprogress and Correct stay on the sign-off row; the routing
          recorded is the stage corrected, not where the joint is now */
-      return this.store.withHistory(wf, { ...wf, stages }, {
+      return this.store.withHistory(wf, corrected, {
         section: 'Correction',
         who,
         action: `${updated.label} - Corrected ${changes.map(c => c.label).join(', ')}`,
@@ -207,8 +221,10 @@ export class SignoffService {
     if (!attribution || !this.viewer.canSignType('pipe', FITUP_RELEASE) || !this.viewer.roles().includes('Foreman')) return false;
     this.store.update(job, wf => {
       const undo = signoffUndo(wf, job, FITUP_RELEASE);
+      const open = openBefore(wf.stages, FITUP_RELEASE);
+      const when = new Date().toISOString();
       const stages = wf.stages.map(s =>
-        s.id === FITUP_RELEASE ? { ...s, signed: true, signedAt: new Date().toISOString(), attribution } : s);
+        s.id === FITUP_RELEASE ? { ...s, signed: true, signedAt: when, attribution } : s);
       const next = this.store.withHistory(wf, { ...wf, stages }, {
         section: 'Release',
         who: attribution.signerName,
@@ -216,7 +232,9 @@ export class SignoffService {
         attribution,
         action: 'Fit-Up Release - Released to Welding'
       });
-      return { ...next, undo: [...(wf.undo ?? []), { ...undo, historyWhen: next.history.at(-1)!.when }] };
+      const historyWhen = next.history.at(-1)!.when;
+      return withEvent({ ...next, undo: [...(wf.undo ?? []), { ...undo, historyWhen }] },
+        { kind: 'release', stageId: FITUP_RELEASE, ...(open.length ? { open } : {}), when, attribution, historyWhen });
     });
     this.messages.add({ severity: 'success', summary: 'Released to Welding', life: 3000 });
     return true;

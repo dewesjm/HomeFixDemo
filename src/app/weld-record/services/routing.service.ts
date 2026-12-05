@@ -9,6 +9,8 @@ import { show } from '../signoff-forms-logic/stage-display';
 import { deprogressWorkflow, moveRouting } from '../routing-logic/route-changes';
 import { fabricationSnapshot } from '../fabrication-logic/fabrication-fields';
 import { WorkflowStore } from './workflow-store.service';
+import { MoveEvent } from '../model/routing-record';
+import { withEvent, withoutLastSignoff } from '../routing-logic/routing-record';
 
 @Injectable({ providedIn: 'root' })
 export class RoutingService {
@@ -62,11 +64,14 @@ export class RoutingService {
      reason when given). Admin > Routing Override and Engineering's release both use it. Deprogress can't reach
      past a routing set by hand: the undo entries are dropped and the joint is marked routingSetByHand, so only
      signoffs made after it can be deprogressed. */
-  moveWithHistory(wf: JobWorkflow, job: Job, targetId: string, who: string, by: string, routingAt?: string, reason?: string): JobWorkflow {
+  /* `holdRelease`: Engineering's release, which signed the holds first (recorded with the move) */
+  moveWithHistory(wf: JobWorkflow, job: Job, targetId: string, who: string, by: string, routingAt?: string, reason?: string,
+                  holdRelease?: MoveEvent['holdRelease']): JobWorkflow {
     const target = wf.stages.find(s => s.id === targetId);
     if (!target) return wf;
     const r = moveRouting(wf, job, targetId);
-    return this.store.withHistory(wf, { ...r.wf, undo: [], routingSetByHand: true }, {
+    const moved = withEvent({ ...r.wf, undo: [], routingSetByHand: true }, { kind: 'move', targetId, ...(holdRelease ? { holdRelease } : {}) });
+    return this.store.withHistory(wf, moved, {
       section: 'Routing', who,
       action: `${r.back ? 'Routed back to' : 'Routing set to'} ${target.label} (${by})`,
       to: target.label,
@@ -83,6 +88,8 @@ export class RoutingService {
       if (!d) return wf;
       reversed = true;
       const s = d.stage;
+      const record = wf.record && withoutLastSignoff(wf.record);
+      if (record) d.wf = { ...d.wf, record };
       if (d.wf.refitNumber !== undefined) job.refitNumber = d.wf.refitNumber;
       if (d.wf.repairNumber !== undefined) job.repairNumber = d.wf.repairNumber;
       return this.store.withHistory(wf, d.wf, {

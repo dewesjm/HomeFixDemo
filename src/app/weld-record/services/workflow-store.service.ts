@@ -2,7 +2,7 @@
    Domain services (RoutingService, SignoffService, ReferenceService, FabricationDataService) build
    their mutations on top of this — it owns no domain logic of its own. */
 import { STORAGE } from '../../data/storage-keys';
-import { Injectable, WritableSignal, inject, signal } from '@angular/core';
+import { Injectable, WritableSignal, inject, isDevMode, signal } from '@angular/core';
 import { SyncService } from '../../shared/sync-status/sync.service';
 import { JOBS, Job } from '../../data/jobs';
 import { STRUCTURAL_JOINTS } from '../../data/structural-joints';
@@ -15,6 +15,7 @@ import { newWorkflow } from '../routing-logic/build-stages';
 import { calculateRouting } from '../routing-logic/calculate-routing';
 import { fabricationSnapshot } from '../fabrication-logic/fabrication-fields';
 import { currentRoutingLabel } from '../routing-logic/current-routing';
+import { checkRecord } from '../routing-logic/replay-check';
 
 const LS_KEY = STORAGE.workflows;
 
@@ -92,7 +93,10 @@ export class WorkflowStore {
 
   /* apply a mutation to a job's workflow signal and schedule a save */
   update(job: Job, mutator: (wf: JobWorkflow) => JobWorkflow) {
-    this.workflowFor(job).update(mutator);
+    const sig = this.workflowFor(job);
+    const prev = sig();
+    sig.update(mutator);
+    if (isDevMode()) checkRecord(job, prev, sig());
     this.persist();
   }
 

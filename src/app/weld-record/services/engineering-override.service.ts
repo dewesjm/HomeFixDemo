@@ -5,6 +5,7 @@ import { Injectable, inject } from '@angular/core';
 import { Job } from '../../data/jobs';
 import { SignoffInput } from '../model/history';
 import { WorkflowStore } from './workflow-store.service';
+import { withEvent } from '../routing-logic/routing-record';
 
 @Injectable({ providedIn: 'root' })
 export class EngineeringOverrideService {
@@ -16,8 +17,8 @@ export class EngineeringOverrideService {
     this.store.update(job, wf => {
       const stage = wf.stages.find(s => s.id === stageId);
       if (!stage) return wf;
-      const next = stage.signed ? wf
-        : { ...wf, stages: wf.stages.map(s => s.id === stageId ? { ...s, inputs: { ...s.inputs, ...values } } : s) };
+      const next = stage.signed ? wf : withEvent({ ...wf, stages: wf.stages.map(s => s.id === stageId ? { ...s, inputs: { ...s.inputs, ...values } } : s) },
+        { kind: 'engineering-entry', stageId, values });
       return this.store.withHistory(wf, next, {
         section: 'Engineering Override',
         who: wf.technician,

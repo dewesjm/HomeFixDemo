@@ -79,7 +79,7 @@ export class DeviationService {
         stageId: holds[0].id,
       });
       /* both entries record the routing as it was: Engineering Hold */
-      return this.routing.moveWithHistory(released, job, targetId, 'Engineering', 'Engineering', currentRoutingLabel(wf.stages));
+      return this.routing.moveWithHistory(released, job, targetId, 'Engineering', 'Engineering', currentRoutingLabel(wf.stages), undefined, { comments, when });
     });
   }
 }

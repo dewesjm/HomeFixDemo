@@ -3,7 +3,7 @@ import { WorkflowStage } from '../model/workflow-types';
 import { getTemplates } from './routing-settings-rules';
 
 /* index the current routing is counted from: the routingFrom stage, else the first stage */
-function routingStart(stages: WorkflowStage[]): number {
+export function routingStart(stages: WorkflowStage[]): number {
   return Math.max(0, stages.findIndex(s => s.routingFrom));
 }
 

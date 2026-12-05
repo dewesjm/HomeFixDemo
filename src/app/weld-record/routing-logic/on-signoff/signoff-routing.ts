@@ -9,6 +9,7 @@ import { insertionDefinitionId } from '../inserted-routing/instance-identity';
 import { Job } from '../../../data/jobs';
 import { SignoffInput } from '../../model/history';
 import { WorkflowStage, JobWorkflow } from '../../model/workflow-types';
+import { SignoffRoute } from '../../model/routing-record';
 import { setRoutingFrom } from '../current-routing';
 import { routeBack, moveRouting } from '../route-changes';
 import { calculateRouting } from '../calculate-routing';
@@ -56,31 +57,37 @@ interface SignoffRouting {
   repairNumber: string;
   /* the special routing rules this signoff hit, for the routing preview's "Why" */
   reasons: string[];
+  /* the decisions it made, for the joint's record (model/routing-record.ts) */
+  route: SignoffRoute;
 }
 
-/* engineeringHold: the signoff accepted deviations, so the joint goes to Engineering Hold */
-export function routeSignoff(wf: JobWorkflow, job: Job, stageId: string, engineeringHold = false): SignoffRouting {
+/* engineeringHold: the signoff accepted deviations, so the joint goes to Engineering Hold.
+   recorded: replaying a recorded signoff (replay-routing.ts): its decisions are taken as recorded, not
+   decided again, and nothing is checked; `now` is when it was signed. */
+export function routeSignoff(wf: JobWorkflow, job: Job, stageId: string, engineeringHold = false,
+  recorded?: SignoffRoute, now = new Date().toISOString()): SignoffRouting {
   let refitNumber = '';
   let repairNumber = '';
   const reasons: string[] = [];
   /* a field hidden on the form can't steer the route */
   wf = { ...wf, stages: wf.stages.map(s => s.id === stageId ? withoutHiddenAnswers(s, job, wf.stages, wf.fabricationData) : s) };
   const signing = wf.stages.find(s => s.id === stageId)!;
-  const accessError = attributeAccessError(signing);
+  const accessError = recorded ? '' : attributeAccessError(signing);
   if (accessError) throw new RoutingConfigurationError(accessError);
   /* a Type that loads a later step's definition (Layer's Final Weld) is that step's signoff */
-  const asStepId = signedAsStep(wf.stages, signing);
-  if (isRepairStageId(stageId) && signing.result !== 'unsat') {
+  const asStepId = recorded ? recorded.asStep?.id ?? '' : signedAsStep(wf.stages, signing);
+  if (!recorded && isRepairStageId(stageId) && signing.result !== 'unsat') {
     const error = repairCodeRoutingError(signing, job, wf.stages, getTemplates(job.jointType).find(t => t.id === 'repair'), wf.fabricationData);
     if (error) throw new RoutingConfigurationError(error);
   }
-  const now = new Date().toISOString();
   /* an UNSAT whose reject target is this step (Records Review's default): the signoff is recorded, but
      the step isn't signed, so the joint stays there */
-  const rejectsToItself = !asStepId && signing.result === 'unsat'
+  const rejectsToItself = recorded ? !!recorded.staysOn : !asStepId && signing.result === 'unsat'
     && resolveRuleTarget(wf.stages, signing, rejectTarget(wf.stages, job, signing, stageId, wf.fabricationData).to) === stageId;
+  const hadSignoff = recorded ? !!recorded.asStep?.hadSignoff : wf.history.some(h => h.stageId === stageId && h.section === 'Sign-off');
+  const route: SignoffRoute = { to: '', ...(asStepId ? { asStep: { id: asStepId, hadSignoff } } : {}), ...(rejectsToItself ? { staysOn: true } : {}) };
   /* stages with no SAT/UNSAT choice are accepted by signing */
-  let stages: WorkflowStage[] = asStepId ? signAsStep(wf.stages, stageId, asStepId, now, wf.history.some(h => h.stageId === stageId && h.section === 'Sign-off')) : wf.stages.map(s => {
+  let stages: WorkflowStage[] = asStepId ? signAsStep(wf.stages, stageId, asStepId, now, hadSignoff) : wf.stages.map(s => {
     if (s.id !== stageId) return s;
     return {
       ...s,
@@ -119,21 +126,28 @@ export function routeSignoff(wf: JobWorkflow, job: Job, stageId: string, enginee
   /* Table targets share one executor for accepted and rejected signoffs. Counters and
      insertion bookkeeping belong here; the choice of destination belongs to the tables. */
   const executeTarget = (destination: string, reason = '') => {
+    route.to = destination;
+    if (destination === ENGINEERING_HOLD_TARGET && reason) route.holdReason = reason;
     const currentIdx = stages.findIndex(s => s.id === stageId);
     if (insertionDefinitionId(destination)) {
-      const templates = getTemplates(job.jointType).map(t => t.id === st.insertion?.definition.id ? st.insertion.definition : t);
-      const errors = insertionConfigurationErrors(templates);
-      if (errors.length) throw new RoutingConfigurationError(errors.join(' '));
-      const inserted = resolveInsertion(templates, stages, job, st, destination, wf.history.flatMap(h => h.stageId ? [h.stageId] : []), fabricationData);
+      let inserted = recorded?.added;
+      if (!inserted) {
+        const templates = getTemplates(job.jointType).map(t => t.id === st.insertion?.definition.id ? st.insertion.definition : t);
+        const errors = insertionConfigurationErrors(templates);
+        if (errors.length) throw new RoutingConfigurationError(errors.join(' '));
+        inserted = resolveInsertion(templates, stages, job, st, destination, wf.history.flatMap(h => h.stageId ? [h.stageId] : []), fabricationData);
+      }
+      route.added = inserted;
       stages = setRoutingFrom([...stages.slice(0, currentIdx + 1), inserted, ...stages.slice(currentIdx + 1)], inserted.id);
       reasons.push(`Insert ${inserted.label} (${inserted.role}; Types: ${inserted.typeOptions!.map(t => t.label).join(', ')})`);
       return;
     }
     if (destination === 'continue') {
       const id = st.insertion?.continueAt;
-      if (!st.insertion) throw new RoutingConfigurationError('Continue requires an inserted routing.');
-      if (id && !stages.some(s => s.id === id)) throw new RoutingConfigurationError('Continuation routing is missing.');
-      if (id) stages = setRoutingFrom(stages, id);
+      if (!st.insertion && !recorded) throw new RoutingConfigurationError('Continue requires an inserted routing.');
+      if (id && !stages.some(s => s.id === id)) {
+        if (!recorded) throw new RoutingConfigurationError('Continuation routing is missing.');
+      } else if (id) stages = setRoutingFrom(stages, id);
       reasons.push('continue after the inserted work');
       return;
     }
@@ -159,7 +173,7 @@ export function routeSignoff(wf: JobWorkflow, job: Job, stageId: string, enginee
       if (!isRepairStageId(stageId)) return;
       const excavation = excavationNdtStageFor(job, st.inputs['originInspectionType'] ?? '', stageId);
       const id = excavation.id;
-      if (!excavation.role || !excavation.typeOptions?.length) throw new RoutingConfigurationError('Cannot insert Excavation NDT: configure a persona and available inspection Types.');
+      if (!recorded && (!excavation.role || !excavation.typeOptions?.length)) throw new RoutingConfigurationError('Cannot insert Excavation NDT: configure a persona and available inspection Types.');
       if (stages.some(s => s.id === id)) stages = stages.map(s => s.id === id ? excavation : s);
       else stages = [...stages.slice(0, currentIdx + 1), excavation, ...stages.slice(currentIdx + 1)];
       stages = setRoutingFrom(stages, id);
@@ -168,7 +182,7 @@ export function routeSignoff(wf: JobWorkflow, job: Job, stageId: string, enginee
     }
     const target = stages.find(s => s.id === resolveRuleTarget(stages, st, destination));
     if (!target) {
-      if (st.insertion || (isRepairStageId(stageId) && isCustomRepairCode(st.inputs['repairType']))) throw new RoutingConfigurationError(`Destination ${destination} has no routing context.`);
+      if (!recorded && (st.insertion || (isRepairStageId(stageId) && isCustomRepairCode(st.inputs['repairType'])))) throw new RoutingConfigurationError(`Destination ${destination} has no routing context.`);
       return;
     }
     const to = stages.findIndex(s => s.id === target.id);
@@ -196,14 +210,16 @@ export function routeSignoff(wf: JobWorkflow, job: Job, stageId: string, enginee
     });
   };
 
-  if (st.result === 'unsat' && !rejectsToItself) {
+  if (recorded) {
+    if (recorded.to) executeTarget(recorded.to, recorded.holdReason ?? '');
+  } else if (st.result === 'unsat' && !rejectsToItself) {
     const { to, rule } = rejectTarget(stages, job, st, stageId, fabricationData);
     if (to) {
       reasons.push(rule ? `Reject rule ${describeConditions(rule.when, job.jointType, stageConditionFields(job.jointType, st))} -> ${to}` : `Rejected (UNSAT) -> ${to}`);
       executeTarget(to, rule ? rejectHoldReason(st, rule) : `${st.label} was UNSAT`);
     }
   }
-  if (st.result !== 'unsat') {
+  if (!recorded && st.result !== 'unsat') {
     const rule = firstMatchingRule((st.insertion?.definition ?? getTemplates(job.jointType).find(t => t.id === routingTemplateId(stageId)))?.thenRules, job, stages, signing, fabricationData);
     if (rule && (st.insertion || (isRepairStageId(stageId) && isCustomRepairCode(st.inputs['repairType'])) || isAddTarget(rule.to) || stages.some(s => s.id === resolveRuleTarget(stages, st, rule.to)))) {
       executeTarget(rule.to);
@@ -211,7 +227,7 @@ export function routeSignoff(wf: JobWorkflow, job: Job, stageId: string, enginee
     }
   }
 
-  if (st.insertion) {
+  if (!recorded && st.insertion) {
     const definition = st.insertion.definition;
     const matched = st.result === 'unsat'
       ? firstMatchingRule(definition.rejectRules, job, stages, signing, fabricationData)
@@ -228,5 +244,5 @@ export function routeSignoff(wf: JobWorkflow, job: Job, stageId: string, enginee
   }
 
   stages = calculateRouting(job, { stages, fabricationData });
-  return { stages, fabricationData, recordedId, signed: st, routedBack, refitNumber, repairNumber, reasons };
+  return { stages, fabricationData, recordedId, signed: st, routedBack, refitNumber, repairNumber, reasons, route };
 }

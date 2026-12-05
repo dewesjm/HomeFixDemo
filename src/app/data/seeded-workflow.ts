@@ -12,8 +12,9 @@ import { JobWorkflow, StageResult, WorkflowStage } from '../weld-record/model/wo
 import { hasDecision, typeValues } from '../weld-record/signoff-forms-logic/stage-rules';
 import { labelFor, snapshotInputs } from '../weld-record/signoff-forms-logic/stage-display';
 import { fieldsShown, visibleSignoffFields } from '../weld-record/signoff-forms-logic/shown-fields';
-import { excavationNdtStageFor, insertEngineeringHold, nextRepairStage, rejectHoldReason, stageFromTemplate } from '../weld-record/routing-logic/inserted-routing/added-routings';
-import { setRoutingFrom } from '../weld-record/routing-logic/current-routing';
+import { nextRepairStage, rejectHoldReason, stageFromTemplate } from '../weld-record/routing-logic/inserted-routing/added-routings';
+import { replayRouting } from '../weld-record/routing-logic/replay-routing';
+import { SignoffEvent, SignoffRoute } from '../weld-record/model/routing-record';
 import { baseStepId, isFitupInspId } from './welding-step-ids';
 import { newWorkflow } from '../weld-record/routing-logic/build-stages';
 import { fabricationSnapshot } from '../weld-record/fabrication-logic/fabrication-fields';
@@ -28,8 +29,8 @@ const SEEDED_HOLD_STEPS = ['tack', 'root-weld', 'root-layer', 'final-weld'];
 const SEEDED_HOLD_EVERY = 23;
 const PHASE_WELD_STEP: Record<string, string> = { root: 'root-weld', layer: 'root-layer', final: 'final-weld' };
 
-type SignFn = (s: WorkflowStage, inputs: Record<string, string>, signoffInputs: Record<string, string>,
-  inspectionType: string, result: StageResult, who: string) => WorkflowStage;
+type SignFn = (s: WorkflowStage, at: number, inputs: Record<string, string>, signoffInputs: Record<string, string>,
+  inspectionType: string, result: StageResult, who: string) => SignoffEvent;
 
 /* how many leading stages are already signed off — varies the "current routing" per job.
    Deterministic per job: ensures coverage of every stage including all NDT types. Only a joint still
@@ -67,7 +68,8 @@ function seededFieldValue(f: FormField, rand: () => number): string {
 }
 
 /* a fresh workflow with a deterministic run of leading stages pre-signed (accepted, apart from the
-   few seeded Engineering Hold and Repair joints), so the current stage differs job-to-job */
+   few seeded Engineering Hold and Repair joints), so the current stage differs job-to-job. The seed writes
+   the joint's record (its signoffs); the routing is calculated from it like any joint's. */
 export function seededWorkflow(job: Job): JobWorkflow {
   const wf = newWorkflow(job);
   const total = wf.stages.length;
@@ -102,11 +104,12 @@ export function seededWorkflow(job: Job): JobWorkflow {
     && idHash % SEEDED_REPAIR_EVERY === SEEDED_REPAIR_AT ? lastSigned : -1;
   const repairSigned = repairAt >= 0 && job.id.charCodeAt(4) % 2 === 0;
 
-  /* one seeded sign-off: History entry plus the signed stage */
-  const sign: SignFn = (s, inputs, signoffInputs, inspectionType, result, who) => {
+  /* one seeded sign-off: History entry plus the signoff in the record */
+  const sign: SignFn = (s, at, inputs, signoffInputs, inspectionType, result, who) => {
     const signedView = { ...s, ...typeValues(inspectionType), inputs, signoffInputs, result };
+    const when = new Date(t).toISOString();
     wf.history.push({
-      when: new Date(t).toISOString(),
+      when,
       who,
       ...stampWho(who),
       section: 'Sign-off',
@@ -118,21 +121,13 @@ export function seededWorkflow(job: Job): JobWorkflow {
       fabInputs: fabricationSnapshot(wf.fabricationData, job.hull),
       stageId: s.id,
     });
-    return {
-      ...s,
-      ...typeValues(inspectionType),
-      inputs,
-      signoffInputs,
-      result,
-      signed: true,
-      signedAt: new Date(t).toISOString(),
-    };
+    return { kind: 'signoff', stage: signedView, at, fabricationData: wf.fabricationData, route: { to: '' }, when, historyWhen: when };
   };
 
-  wf.stages = wf.stages.map((s, i) => {
-    if (i >= k) return awaitingRelease && i === releaseIdx ? { ...s, required: true } : s;
+  const record: SignoffEvent[] = [];
+  wf.stages.forEach((s, i) => {
     /* steps the joint skipped (Fit-Up Release, Deferred Tack) aren't signed */
-    if (!s.required) return s;
+    if (i >= k || !s.required) return;
     t += (20 + Math.floor(rand() * 180)) * MIN;
     const opts = s.typeOptions ?? [];
     const inspectionType = i === ptHoldAt ? 'pt' : s.inspectionType || (opts.length ? opts[job.id.charCodeAt(2) % opts.length].value : '');
@@ -161,39 +156,41 @@ export function seededWorkflow(job: Job): JobWorkflow {
       inputs['procedureUsed'] = procs.length ? procs[job.id.charCodeAt(3) % procs.length].value : '';
     }
     const result: StageResult = i === ptHoldAt || i === repairAt ? 'unsat' : 'sat';
-    return sign(s, inputs, signoffInputs, inspectionType, result, who);
+    const e = sign(s, i, inputs, signoffInputs, inspectionType, result, who);
+    /* the deviation accepted at this signoff holds the joint; the PT reject rule sends it to Engineering Hold;
+       the NDT UNSAT adds a Repair */
+    if (i === holdAt) e.engineeringHold = true;
+    if (i === ptHoldAt) e.route = { to: 'engineering-hold', holdReason: rejectHoldReason(e.stage, DEFAULT_REJECT_RULES[s.id][0]) };
+    if (i === repairAt) e.route = { to: 'repair' };
+    record.push(e);
   });
-  if (holdAt >= 0) seededDeviation(wf, job, holdAt, t + (5 + Math.floor(rand() * 30)) * MIN);
-  if (ptHoldAt >= 0) {
-    const st = wf.stages[ptHoldAt];
-    const rule = DEFAULT_REJECT_RULES[st.id][0];
-    wf.stages = insertEngineeringHold(wf.stages, st.id, rejectHoldReason(st, rule), job);
-  }
-  if (repairAt >= 0) seededRepair(wf, job, repairAt, repairSigned, sign, () => {
+  if (repairAt >= 0 && repairSigned) record.push(seededRepair(job, record.at(-1)!, sign, () => {
     t += (30 + Math.floor(rand() * 240)) * MIN;
     return names[Math.floor(rand() * names.length)];
-  });
+  }));
+  wf.record = record;
+  wf.stages = replayRouting(job, record, wf.fabricationData).stages;
+  if (record.some(e => e.route.to === 'repair')) wf.repairNumber = '01';
+  if (holdAt >= 0) seededDeviation(wf, record.at(-1)!.stage.id, t + (5 + Math.floor(rand() * 30)) * MIN);
   return wf;
 }
 
-/* the Repair a seeded NDT UNSAT adds right after it (as SignoffService does); when `signed`, a Foreman
-   signed it as a Weld Repair, which adds Excavation NDT with the method that failed */
-function seededRepair(wf: JobWorkflow, job: Job, idx: number, signed: boolean, sign: SignFn, nextSigner: () => string) {
-  const ndt = wf.stages[idx];
-  let repair = stageFromTemplate(job.jointType, nextRepairStage(wf.stages, job), {
+/* the signoff of the Repair a seeded NDT UNSAT added right after it: a Foreman signed it as a Weld Repair,
+   which adds Excavation NDT with the method that failed */
+function seededRepair(job: Job, ndtSignoff: SignoffEvent, sign: SignFn, nextSigner: () => string): SignoffEvent {
+  const ndt = ndtSignoff.stage;
+  const repair = stageFromTemplate(job.jointType, nextRepairStage([], job), {
     originPhase: baseStepId(ndt.id).split('-ndt-')[0], originStageId: ndt.id, originInspectionType: ndt.inspectionType,
   });
-  wf.repairNumber = '01';
-  if (signed) {
-    const who = nextSigner();
-    repair = sign(repair, { ...repair.inputs, repairType: 'weld-repair', allowableThicknessExceededN1: '', allowableThicknessExceededN23: '' }, {}, repair.inspectionType, 'sat', who);
-  }
-  const added = signed ? [repair, excavationNdtStageFor(job, ndt.inspectionType, repair.id)] : [repair];
-  wf.stages = setRoutingFrom([...wf.stages.slice(0, idx + 1), ...added, ...wf.stages.slice(idx + 1)], repair.id);
+  const who = nextSigner();
+  const e = sign(repair, ndtSignoff.at + 1, { ...repair.inputs, repairType: 'weld-repair', allowableThicknessExceededN1: '', allowableThicknessExceededN23: '' }, {}, repair.inspectionType, 'sat', who);
+  const route: SignoffRoute = { to: 'add-excavation-ndt' };
+  return { ...e, route };
 }
 
-/* a seeded joint's accepted deviation on stage `idx` and the Engineering Hold it put the joint on */
-function seededDeviation(wf: JobWorkflow, job: Job, idx: number, t: number) {
+/* a seeded joint's accepted deviation on the step signed with it, held on the Engineering Hold its signoff added */
+function seededDeviation(wf: JobWorkflow, stageId: string, t: number) {
+  const idx = wf.stages.findIndex(st => st.id === stageId);
   const s = wf.stages[idx];
   const item: DeviationItem = {
     kind: 'out-of-range', label: labelFor(s, 'actualPhMax'), entered: s.inputs['actualPhMax'],
@@ -201,7 +198,6 @@ function seededDeviation(wf: JobWorkflow, job: Job, idx: number, t: number) {
   };
   const reason = 'Reading taken after a delay; value recorded as measured.';
   const when = new Date(t).toISOString();
-  wf.stages = insertEngineeringHold(wf.stages, s.id, '', job);
   const holdStageId = wf.stages[idx + 1].id;
   wf.deviations = [{ id: `seed-${wf.jobId}`, stageId: s.id, stageLabel: s.label, items: [item], reason, who: wf.technician, when, status: 'open', holdStageId }];
   wf.history.push({
