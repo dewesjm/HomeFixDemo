@@ -1,7 +1,7 @@
 /* per-job workflow state: signals, localStorage persistence, and history stamping.
    Domain services (RoutingService, SignoffService, ReferenceService, FabricationDataService) build
    their mutations on top of this — it owns no domain logic of its own. */
-import { STORAGE, clearStaleCaches } from '../../data/storage-keys';
+import { STORAGE } from '../../data/storage-keys';
 import { Injectable, WritableSignal, inject, signal } from '@angular/core';
 import { SyncService } from '../../shared/sync-status/sync.service';
 import { JOBS, Job } from '../../data/jobs';
@@ -18,11 +18,6 @@ import { currentRoutingLabel } from '../routing-logic/current-routing';
 import { isRepairStageId, isExcavationNdtStageId, isEngineeringHoldId } from '../../data/welding-step-ids';
 
 const LS_KEY = STORAGE.workflows;
-const APP_VERSION_KEY = STORAGE.appVersion;
-// IMPORTANT: Bump this version whenever you change stage definitions, field names,
-// or any data model that is persisted in localStorage. The app auto-clears stale
-// caches when this version changes.
-const CURRENT_VERSION = '2.10.85';
 
 /* a joint's workflow key: type + id (the type says which joint set the saved workflow belongs to) */
 const workflowKey = (job: Pick<Job, 'jointType' | 'id'>) => `${job.jointType}|${job.id}`;
@@ -31,15 +26,6 @@ const workflowKey = (job: Pick<Job, 'jointType' | 'id'>) => `${job.jointType}|${
 export class WorkflowStore {
   private sync = inject(SyncService);
   private store = new Map<string, WritableSignal<JobWorkflow>>();
-
-  /* Clear stale caches when the app version changes */
-  private static clearStaleCachesIfNeeded() {
-    const stored = localStorage.getItem(APP_VERSION_KEY);
-    if (stored !== CURRENT_VERSION) {
-      clearStaleCaches();
-      localStorage.setItem(APP_VERSION_KEY, CURRENT_VERSION);
-    }
-  }
 
   private persisted: Record<string, JobWorkflow> = this.load();
   /* the workflow object each signal started with; a signal whose value differs has been edited */
@@ -130,7 +116,6 @@ export class WorkflowStore {
   }
 
   private load(): Record<string, JobWorkflow> {
-    WorkflowStore.clearStaleCachesIfNeeded();
     try {
       const raw = localStorage.getItem(LS_KEY);
       const parsed = raw ? (JSON.parse(raw) as Record<string, JobWorkflow>) : {};
