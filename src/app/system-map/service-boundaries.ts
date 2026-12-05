@@ -32,7 +32,7 @@ export const BOUNDARY_RULES: string[] = [
   'Weld Planning owns every joint and gives each one an ID that all the systems use, in place of hull + drawing + joint.',
   'Weld Planning is to replace the external joint services. Until then, Weld Record reads joints only through Weld Planning.',
   'Weld Planning asks Weld Record before removing a joint that has weld record data.',
-  'Weld Record stays one service: a signoff changes the routing, its undo and History together.',
+  'Weld Record stays one service: a signoff changes the joint’s record, its routing and History together.',
   'A signoff keeps the GWP, WTN and procedure revision in force when it was signed.',
   'Weld Positions come from Weld Engineering. Qualifications belong to Weld Engineering too; the demo keeps them in Weld Record.',
   'People and groups come from the company directory. Who signs which routing stays in Weld Record.',
