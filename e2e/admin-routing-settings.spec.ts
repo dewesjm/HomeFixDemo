@@ -159,9 +159,7 @@ test('the arrows swap a routing with its neighbor; the order survives a reload',
   await expect(order(routingRow(page, 'Tack'))).toHaveText('3');
   await expect(order(routingRow(page, 'Fit-Up Insp'))).toHaveText('4');
 
-  /* the Order cell's buttons: drag, up, down */
-  const arrows = cells(routingRow(page, 'Tack')).nth(0).getByRole('button');
-  await arrows.nth(2).click();
+  await routingRow(page, 'Tack').getByRole('button', { name: 'Move Tack down' }).click();
   await expect(order(routingRow(page, 'Tack'))).toHaveText('4');
   await expect(order(routingRow(page, 'Fit-Up Insp'))).toHaveText('3');
 
@@ -170,8 +168,8 @@ test('the arrows swap a routing with its neighbor; the order survives a reload',
   await expect(order(routingRow(page, 'Fit-Up Insp'))).toHaveText('3');
 
   /* the first routing can't go up, the last numbered one can't go down */
-  await expect(cells(routingRow(page, 'Pre-Fit')).nth(0).getByRole('button').nth(1)).toBeDisabled();
-  await expect(cells(routingRow(page, 'Sold')).nth(0).getByRole('button').nth(2)).toBeDisabled();
+  await expect(routingRow(page, 'Pre-Fit').getByRole('button', { name: 'Move Pre-Fit up' })).toBeDisabled();
+  await expect(routingRow(page, 'Sold').getByRole('button', { name: 'Move Sold down' })).toBeDisabled();
 });
 
 test('a deleted numbered routing stays gone after a reload and leaves the joint; inserted ones can\'t be deleted', async ({ page }) => {

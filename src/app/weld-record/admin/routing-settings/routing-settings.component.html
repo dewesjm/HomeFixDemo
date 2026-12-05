@@ -49,11 +49,11 @@
             </button>
             <span class="text-sm tabular-nums w-6 text-center">{{ row.sequence }}</span>
             <button type="button" class="btn btn-ghost btn-xs" [disabled]="isFirst(row)"
-                    (click)="moveUp(row)">
+                    [attr.aria-label]="'Move ' + row.routing + ' up'" title="Move up" (click)="moveUp(row)">
               <svg lucideArrowUp class="size-3"></svg>
             </button>
             <button type="button" class="btn btn-ghost btn-xs" [disabled]="isLast(row)"
-                    (click)="moveDown(row)">
+                    [attr.aria-label]="'Move ' + row.routing + ' down'" title="Move down" (click)="moveDown(row)">
               <svg lucideArrowDown class="size-3"></svg>
             </button>
           </div>
