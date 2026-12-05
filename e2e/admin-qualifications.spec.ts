@@ -8,8 +8,8 @@ import { toast, confirmDelete, typeValue } from './support/admin-page';
 
 const QUALS = '/admin/qualifications';
 
-/* the row being edited (it has the Signoff type select, or the User row's Holds list) */
-const editingRow = (page: Page) => page.locator('tbody tr').filter({ has: page.getByRole('button', { name: 'Save', exact: true }) });
+/* the Add / Edit dialog */
+const editingRow = (page: Page) => page.getByRole('dialog');
 /* a saved row by its When text */
 const rowWhen = (page: Page, when: string) =>
   page.locator('tbody tr').filter({ has: page.locator('td:first-child', { hasText: new RegExp(`^\\s*${when}\\s*$`) }) });
@@ -22,7 +22,7 @@ const procedure = (page: Page) => signoffPanel(page).getByRole('combobox', { nam
 
 /* adds a row When Hull is S8371 for this Type; the require list is left to the caller */
 async function addHullRow(page: Page, type: string) {
-  await page.getByRole('button', { name: 'Add condition' }).click();
+  await page.getByRole('button', { name: 'Add requirement' }).click();
   const row = editingRow(page);
   await row.getByRole('combobox', { name: 'Field' }).selectOption({ label: 'Joint Details: Hull' });
   await typeValue(row.getByRole('textbox', { name: 'Value' }), ROOT_MTPT_JOINT.hull);
@@ -61,14 +61,16 @@ test('a requirement SELF lacks fails the check and locks the form on that Type o
   await expect(qualCheck(page)).toHaveText(/^Passed/);
   await expect(procedure(page)).toBeEnabled();
 
-  /* SELF's User row gets CNTRLMTL2 */
+  /* SELF's row on Held qualifications gets CNTRLMTL2 */
   await page.goto(QUALS);
-  const user = rowWhen(page, 'User is SELF');
+  await page.getByRole('tab', { name: 'Held qualifications' }).click();
+  const user = rowWhen(page, 'SELF');
   await user.getByRole('button', { name: 'Edit' }).click();
   await expect(editingRow(page).getByText('Holds', { exact: true })).toBeVisible();
   await addQual(editingRow(page), 'CNTRLMTL2');
   await editingRow(page).getByRole('button', { name: 'Save' }).click();
-  await expect(cells(rowWhen(page, 'User is SELF')).nth(2)).toContainText('CNTRLMTL2');
+  await expect(cells(rowWhen(page, 'SELF')).nth(1)).toContainText('CNTRLMTL2');
+  await page.getByRole('tab', { name: 'Requirements' }).click();
   await expect(page.getByText('fails 0 of')).toBeVisible();
 
   await openJoint(page, ROOT_MTPT_JOINT);
@@ -82,7 +84,7 @@ test('a row needs a value in every clause and a Signoff Type; Cancel drops a new
   await page.goto(QUALS);
   const before = await page.locator('tbody tr').count();
 
-  await page.getByRole('button', { name: 'Add condition' }).click();
+  await page.getByRole('button', { name: 'Add requirement' }).click();
   const row = editingRow(page);
   await row.getByRole('combobox', { name: 'Field' }).selectOption({ label: 'Joint Details: Hull' });
   await row.getByRole('button', { name: 'Save' }).click();
@@ -168,4 +170,29 @@ test('deleting a requirement survives a reload and the joint passes again', asyn
   await typeSelect(page).selectOption({ label: 'PT' });
   await expect(qualCheck(page)).toHaveText(/^Passed/);
   await expect(procedure(page)).toBeEnabled();
+});
+
+test('Held qualifications: add a user with quals, survives a reload; User is not offered on a requirement', async ({ page }) => {
+  await page.goto(QUALS);
+  await page.getByRole('button', { name: 'Add requirement' }).click();
+  await expect(editingRow(page).getByRole('combobox', { name: 'Field' }).locator('option', { hasText: /^User$/ })).toHaveCount(0);
+  await editingRow(page).getByRole('button', { name: 'Cancel' }).click();
+
+  await page.getByRole('tab', { name: 'Held qualifications' }).click();
+  await expect(page.locator('tbody tr')).toHaveCount(1);
+  await page.getByRole('button', { name: 'Add user' }).click();
+  const user = editingRow(page).getByRole('combobox', { name: 'User' });
+  const person = (await user.locator('option').nth(1).textContent())!.trim();
+  await user.selectOption({ label: person });
+  await addQual(editingRow(page), 'SSWELD2');
+  await editingRow(page).getByRole('button', { name: 'Save' }).click();
+  await expect(toast(page)).toContainText('Saved');
+  await expect(cells(rowWhen(page, person)).nth(1)).toHaveText('SSWELD2');
+
+  await page.reload();
+  await page.getByRole('tab', { name: 'Held qualifications' }).click();
+  await expect(cells(rowWhen(page, person)).nth(1)).toHaveText('SSWELD2');
+  await rowWhen(page, person).getByRole('button', { name: 'Delete' }).click();
+  await confirmDelete(page);
+  await expect(page.locator('tbody tr')).toHaveCount(1);
 });

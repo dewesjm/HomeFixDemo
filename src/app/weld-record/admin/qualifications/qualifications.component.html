@@ -2,80 +2,142 @@
   <h2 class="section-title">Qualifications</h2>
   <p class="text-sm mb-sm">The qualifications each Signoff Type requires and the ones each user holds. NDT forms check them at signoff.</p>
 
-  <app-table-toolbar [table]="table" searchPlaceholder="Search conditions…" (exportCsv)="exportCsv()">
-    <span class="font-semibold">DEMO USER holds {{ selfHeld().length }} quals</span>
-    <span>· fails {{ failingCount() }} of {{ requirementCount() }} requirements</span>
-    <div toolbarEnd class="flex flex-wrap gap-2 min-w-0 max-w-full">
-      <button type="button" class="btn btn-sm btn-primary" (click)="addCondition()">
-        <svg lucidePlus class="size-4"></svg> Add condition
-      </button>
-    </div>
-  </app-table-toolbar>
+  <div role="tablist" class="tabs tabs-border mb-3">
+    <button type="button" role="tab" class="tab" [class.tab-active]="tab() === 'requirements'"
+            [attr.aria-selected]="tab() === 'requirements'" (click)="tab.set('requirements')">Requirements</button>
+    <button type="button" role="tab" class="tab" [class.tab-active]="tab() === 'held'"
+            [attr.aria-selected]="tab() === 'held'" (click)="tab.set('held')">Held qualifications</button>
+  </div>
 
-  <div class="overflow-x-auto">
-    <table class="table table-sm">
-      <thead>
-        <tr>
-          <th appSortHeader [table]="table" field="when" label="When"></th>
-          <th appSortHeader [table]="table" field="typeText" label="Signoff Type"></th>
-          <th appSortHeader [table]="table" field="require" label="Require"></th>
-          <th class="min-w-11"></th>
-        </tr>
-      </thead>
-      <tbody>
-        @for (r of table.sorted(); track r.uid) {
+  @if (tab() === 'requirements') {
+    <app-table-toolbar [table]="table" searchPlaceholder="Search requirements…" (exportCsv)="exportCsv()">
+      <span class="font-semibold">DEMO USER holds {{ selfHeld().length }} quals</span>
+      <span>· fails {{ failingCount() }} of {{ requirementCount() }} requirements</span>
+      <div toolbarEnd class="flex flex-wrap gap-2 min-w-0 max-w-full">
+        <button type="button" class="btn btn-sm btn-primary" (click)="addRequirement()">
+          <svg lucidePlus class="size-4"></svg> Add requirement
+        </button>
+      </div>
+    </app-table-toolbar>
+
+    <div class="overflow-x-auto">
+      <table class="table table-sm">
+        <thead>
           <tr>
-            @if (editingId() === r.uid) {
+            <th appSortHeader [table]="table" field="when" label="When"></th>
+            <th appSortHeader [table]="table" field="typeText" label="Signoff Type"></th>
+            <th appSortHeader [table]="table" field="require" label="Require"></th>
+            <th class="min-w-11"></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (r of table.sorted(); track r.uid) {
+            <tr>
               <td class="align-top">
-                <app-condition-editor [group]="r.c.when" [sections]="whenSections" [emptyText]="r.userRow ? '' : 'Always'" (changed)="setWhen(r.uid, $event)" />
-              </td>
-              <td class="align-top">
-                @if (r.userRow) {
-                  -
-                } @else {
-                  <select class="select select-bordered select-sm w-auto" aria-label="Signoff type"
-                          [ngModel]="r.c.type ?? ''" (ngModelChange)="setType(r.uid, $event)">
-                    <option value="">Select a type…</option>
-                    @for (o of typeOptions(r); track o.value) { <option [value]="o.value">{{ o.label }}</option> }
-                  </select>
-                }
-              </td>
-              <td>
-                <app-qual-group-editor [group]="r.c.require" [allQuals]="allQuals" [holds]="r.userRow"
-                                       (changed)="setRequire(r.uid, $event)" />
-              </td>
-            } @else {
-              <td class="align-top">
-                {{ r.when || '-' }}
+                {{ r.when }}
                 @if (r.notOnForm) { <div class="text-sm text-warning">Not on any form with a Qualification Check: {{ r.notOnForm }}</div> }
               </td>
-              <td class="align-top">{{ r.userRow ? '-' : r.typeText }}</td>
+              <td class="align-top">{{ r.typeText }}</td>
               <td class="align-top">{{ r.require || '-' }}</td>
-            }
-            <td class="align-top">
-              <div class="row-tight">
-                @if (editingId() === r.uid) {
-                  <button type="button" class="btn btn-ghost btn-xs" (click)="saveEdit(r)" aria-label="Save">
-                    <svg lucideCheck class="size-4"></svg>
-                  </button>
-                  <button type="button" class="btn btn-ghost btn-xs" (click)="cancelEdit(r)" aria-label="Cancel">
-                    <svg lucideX class="size-4"></svg>
-                  </button>
-                } @else {
+              <td class="align-top">
+                <div class="row-tight">
                   <button type="button" class="btn btn-ghost btn-xs" (click)="startEdit(r)" aria-label="Edit">
                     <svg lucidePencil class="size-4"></svg>
                   </button>
                   <button type="button" class="btn btn-ghost btn-xs text-error" (click)="deleteRow(r)" aria-label="Delete">
                     <svg lucideTrash2 class="size-4"></svg>
                   </button>
-                }
-              </div>
-            </td>
+                </div>
+              </td>
+            </tr>
+          } @empty {
+            <tr><td colspan="4" class="empty">{{ table.hasRows() ? 'No requirements match your search.' : 'No requirements yet. No quals are checked.' }}</td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  } @else {
+    <app-table-toolbar [table]="heldTable" searchPlaceholder="Search users or quals…" (exportCsv)="exportHeldCsv()">
+      <div toolbarEnd class="flex flex-wrap gap-2 min-w-0 max-w-full">
+        <button type="button" class="btn btn-sm btn-primary" (click)="addHeld()">
+          <svg lucidePlus class="size-4"></svg> Add user
+        </button>
+      </div>
+    </app-table-toolbar>
+
+    <div class="overflow-x-auto">
+      <table class="table table-sm">
+        <thead>
+          <tr>
+            <th appSortHeader [table]="heldTable" field="user" label="User"></th>
+            <th appSortHeader [table]="heldTable" field="holds" label="Holds"></th>
+            <th class="min-w-11"></th>
           </tr>
-        } @empty {
-          <tr><td colspan="4" class="empty">{{ table.hasRows() ? 'No conditions match your search.' : 'No conditions yet. No quals are checked.' }}</td></tr>
-        }
-      </tbody>
-    </table>
-  </div>
+        </thead>
+        <tbody>
+          @for (r of heldTable.sorted(); track r.uid) {
+            <tr>
+              <td class="align-top">{{ r.user }}</td>
+              <td class="align-top">{{ r.holds || '-' }}</td>
+              <td class="align-top">
+                <div class="row-tight">
+                  <button type="button" class="btn btn-ghost btn-xs" (click)="startEdit(r)" aria-label="Edit">
+                    <svg lucidePencil class="size-4"></svg>
+                  </button>
+                  <button type="button" class="btn btn-ghost btn-xs text-error" (click)="deleteRow(r)" aria-label="Delete">
+                    <svg lucideTrash2 class="size-4"></svg>
+                  </button>
+                </div>
+              </td>
+            </tr>
+          } @empty {
+            <tr><td colspan="3" class="empty">{{ heldTable.hasRows() ? 'No users match your search.' : 'No one holds any quals yet.' }}</td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
 </div>
+
+<!-- Add / Edit dialog: a requirement (When, Signoff Type, Require) or a user's held quals (User, Holds) -->
+@if (editing(); as e) {
+  <dialog class="modal modal-open" (close)="cancelEdit()">
+    <div class="modal-box max-w-3xl max-h-[85vh]">
+      @if (e.held) {
+        <h3 class="text-lg font-semibold mb-4">{{ e.isNew ? 'Add user' : 'Held qualifications' }}</h3>
+        <label class="form-control mb-4">
+          <span class="label-text">User</span>
+          <select class="select select-bordered select-sm w-auto" aria-label="User"
+                  [ngModel]="heldUser(e.c)" (ngModelChange)="setUser($event)">
+            @for (o of userOptions; track o.value) { <option [value]="o.value">{{ o.label }}</option> }
+          </select>
+        </label>
+        <app-qual-group-editor [group]="e.c.require" [allQuals]="allQuals" [holds]="true" (changed)="setRequire($event)" />
+      } @else {
+        <h3 class="text-lg font-semibold mb-4">{{ e.isNew ? 'Add requirement' : 'Edit requirement' }}</h3>
+        <h4 class="font-semibold mb-2">When</h4>
+        <app-condition-editor [group]="e.c.when" [sections]="requirementSections" emptyText="Always" (changed)="setWhen($event)" />
+        <label class="form-control mt-4 mb-4">
+          <span class="label-text">Signoff Type</span>
+          <select class="select select-bordered select-sm w-auto" aria-label="Signoff type"
+                  [ngModel]="e.c.type ?? ''" (ngModelChange)="setType($event)">
+            <option value="">Select a type…</option>
+            @for (o of typeOptions(e.c); track o.value) { <option [value]="o.value">{{ o.label }}</option> }
+          </select>
+        </label>
+        <h4 class="font-semibold mb-2">Require</h4>
+        <app-qual-group-editor [group]="e.c.require" [allQuals]="allQuals" (changed)="setRequire($event)" />
+      }
+
+      <div class="modal-action">
+        <button type="button" class="btn btn-ghost" (click)="cancelEdit()">Cancel</button>
+        <button type="button" class="btn btn-primary" (click)="saveEdit()">
+          <svg lucideCheck class="size-4"></svg> Save
+        </button>
+      </div>
+    </div>
+    <form method="dialog" class="modal-backdrop">
+      <button type="button" (click)="cancelEdit()">close</button>
+    </form>
+  </dialog>
+}
