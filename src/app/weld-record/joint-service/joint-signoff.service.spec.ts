@@ -4,6 +4,7 @@ import { JointSignoffService } from './joint-signoff.service';
 import { ViewerService } from '../access-logic/viewer.service';
 import { WorkflowStore } from '../services/workflow-store.service';
 import { activeStageId, setRoutingFrom } from '../routing-logic/current-routing';
+import { updateStageTemplate } from '../routing-logic/routing-settings-rules';
 
 describe('JointSignoffService', () => {
   let svc: JointSignoffService;
@@ -33,6 +34,26 @@ describe('JointSignoffService', () => {
     expect(svc.releaseToWelding(key).ok).toBeTrue();
     expect(svc.releaseToWelding(key)).toEqual(jasmine.objectContaining({ ok: false, title: 'Wrong routing' }));
     expect(workflow().history.slice(before).map(entry => entry.section)).toEqual(['Release']);
+  });
+
+  it('releaseToWelding refuses a viewer whose persona is not the Fit-Up Release Persona', () => {
+    const key = { xrefid: withXref.xrefid };
+    updateStageTemplate('pipe', 'fitup-release', { persona: 'Inspector' });
+    const workflow = TestBed.inject(WorkflowStore).workflowFor(withXref);
+    workflow.update(wf => ({
+      ...wf,
+      stages: setRoutingFrom(wf.stages.map(s => s.id === 'fitup-release'
+        ? { ...s, role: 'Inspector', required: true, signed: false } : s), 'fitup-release'),
+    }));
+    try {
+      TestBed.inject(ViewerService).select('foreman');
+      expect(svc.releaseToWelding(key)).toEqual(jasmine.objectContaining({
+        ok: false, title: 'Access denied',
+        error: 'Release to Welding requires Fit-Up Release permission and the Fit-Up Release persona.',
+      }));
+    } finally {
+      updateStageTemplate('pipe', 'fitup-release', { persona: 'Foreman' });
+    }
   });
 
   it('signs only the current routing, and sends Fit-Up Release to releaseToWelding', () => {

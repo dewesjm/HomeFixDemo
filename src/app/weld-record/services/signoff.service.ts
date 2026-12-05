@@ -213,9 +213,11 @@ export class SignoffService {
   }
 
   /* Release a job past the Fit-Up Release stage */
+  /* who may: the same as any routing, Fit-Up Release permission and its Persona (Admin > Routing Settings) */
   releaseFitUp(job: Job) {
     const attribution = this.viewer.signoffAttribution();
-    if (!attribution || !this.viewer.canSignType('pipe', FITUP_RELEASE) || !this.viewer.roles().includes('Foreman')) return false;
+    const stage = this.store.workflowFor(job)().stages.find(s => s.id === FITUP_RELEASE);
+    if (!attribution || !stage || !this.viewer.canSignRouting(stage, FITUP_RELEASE)) return false;
     this.store.update(job, wf => {
       const open = openBefore(wf.stages, FITUP_RELEASE);
       const when = new Date().toISOString();

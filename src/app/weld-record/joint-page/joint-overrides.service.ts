@@ -10,7 +10,7 @@ import { DeviationItem } from '../model/deviation';
 import { ACTUAL_REQUIREMENT, ENGINEERING_ENTRY_KEYS } from '../signoff-forms-logic/weld-fields';
 import { displayValue } from '../signoff-forms-logic/stage-display';
 import { detectDeviations, isActualOutOfRange, BaseMetals } from '../deviation-logic/deviations';
-import { DEVIATIONS_ON } from '../deviation-logic/deviations-switch';
+import { deviationsOn } from '../deviation-logic/deviations-switch';
 import { conditionRequirements, heldQuals } from '../qualifications-logic/qual-conditions';
 import { ConfirmService } from '../../shared/confirm.service';
 import { ForemanOverrideService } from '../services/foreman-override.service';
@@ -78,7 +78,7 @@ export class JointOverridesService {
 
   fieldWarning(stage: WorkflowStage, key: string): string {
     /* with deviations off, out of range is the field's Check error instead */
-    if (DEVIATIONS_ON && isActualOutOfRange(stage, key)) return 'Out of Range';
+    if (deviationsOn() && isActualOutOfRange(stage, key)) return 'Out of Range';
     if ((key === 'weldProcedure' || key === 'fillerMetalType' || key === 'fillerMetalSize')
         && stage.inputs[key] && this.isOffList(stage, key)) {
       return 'Foreman override';
@@ -107,10 +107,10 @@ export class JointOverridesService {
   }
 
   /* detected deviations, for the acceptance screen; none while deviations are switched off
-     (DEVIATIONS_ON). Off-list GWP/filler picked under a Foreman Override belong to the override
+     (Admin > Feature Toggles). Off-list GWP/filler picked under a Foreman Override belong to the override
      instead (no hold), see stageOverrideOffList. */
   stageDeviations(stage: WorkflowStage): DeviationItem[] {
-    if (!DEVIATIONS_ON) return [];
+    if (!deviationsOn()) return [];
     const items = this.detect(stage, this.visibleKeys(stage));
     return this.offListUnlocked(stage) ? items.filter(d => d.kind !== 'off-list') : items;
   }

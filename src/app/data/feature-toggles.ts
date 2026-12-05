@@ -7,9 +7,10 @@ export interface FeatureToggles {
   classicPipeWelding: boolean;   /* the old Pipe Welding table at /pipe-welding-classic, with its own menu entry */
   myAssignments: boolean;        /* the My Assignments page at /assignments and its Weld Record menu entry */
   nonNumberedJoints: boolean;    /* the Non-Numbered Joints page at /non-numbered-joints and its Weld Record menu entry */
+  deviations: boolean;           /* accepted deviations at Signoff (deviation-logic/deviations-switch.ts) */
 }
 
-const DEFAULT_TOGGLES: FeatureToggles = { routingPreview: true, classicPipeWelding: false, myAssignments: false, nonNumberedJoints: false };
+const DEFAULT_TOGGLES: FeatureToggles = { routingPreview: true, classicPipeWelding: false, myAssignments: false, nonNumberedJoints: false, deviations: false };
 
 function load(): FeatureToggles {
   try {

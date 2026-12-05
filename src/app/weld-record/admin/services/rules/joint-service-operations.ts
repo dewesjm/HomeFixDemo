@@ -93,7 +93,7 @@ export function jointSignoffOperations(svc: JointSignoffService, example: JointK
     {
       name: 'releaseToWelding',
       signature: 'releaseToWelding(key)',
-      description: 'Releases a joint at Fit-Up Release and returns its next routing. Requires the Foreman persona and Fit-Up Release permission.',
+      description: 'Releases a joint at Fit-Up Release and returns its next routing. Requires Fit-Up Release permission and the persona set for Fit-Up Release on Admin > Routing Settings.',
       writes: true,
       params: keyParams(example),
       call: a => [keyOf(a)],

@@ -207,12 +207,16 @@ export class PipeWeldingPageComponent {
     this.selectedIds.set(next);
   }
 
+  /* every selected joint is at Fit-Up Release, the role picked is its Persona and the viewer may sign it */
   canReleaseSelected = computed(() => {
-    if (!this.viewer.canSignType('pipe', 'fitup-release') || this.selectedRole() !== 'Foreman') return false;
+    const role = this.selectedRole();
     const ids = this.selectedIds();
-    if (ids.size === 0) return false;
-    return this.table.paged().filter(r => ids.has(r.id))
-      .every(r => activeStage(this.store.workflowFor(r)().stages)?.id === 'fitup-release');
+    if (!role || ids.size === 0) return false;
+    return this.table.paged().filter(r => ids.has(r.id)).every(r => {
+      const stage = activeStage(this.store.workflowFor(r)().stages);
+      return stage?.id === 'fitup-release' && (stage.role ?? '').split('|').includes(role)
+        && this.viewer.canSignRouting(stage, 'fitup-release');
+    });
   });
 
   releaseSelected() {

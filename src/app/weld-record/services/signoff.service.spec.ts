@@ -808,6 +808,24 @@ describe('SignoffService', () => {
     }
   });
 
+  it('releaseFitUp follows the Fit-Up Release Persona on Admin > Routing Settings, not the Foreman name', () => {
+    const viewer = TestBed.inject(ViewerService);
+    const groups = TestBed.inject(GroupsStore);
+    const fitting = groups.groups().find(group => group.id === FITTING_GROUP_ID)!;
+    groups.save({ ...fitting, allowed: [...fitting.allowed, signoffPermission('fitup-release')] });
+    updateStageTemplate('pipe', 'fitup-release', { persona: 'Fitting' });
+    try {
+      const job = weldingJob();
+      viewer.select('foreman');
+      expect(service.releaseFitUp(job)).toBeFalse();
+      viewer.select('fitter');
+      expect(service.releaseFitUp(job)).toBeTrue();
+      expect(store.workflowFor(job)().stages.find(s => s.id === 'fitup-release')?.signed).toBeTrue();
+    } finally {
+      updateStageTemplate('pipe', 'fitup-release', { persona: 'Foreman' });
+    }
+  });
+
   it('releaseFitUp signs the Fit-Up Release stage and logs a Release entry', () => {
     const job = weldingJob();
     service.releaseFitUp(job);

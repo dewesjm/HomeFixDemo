@@ -1,0 +1,34 @@
+import { test, expect } from '@playwright/test';
+
+/* Release to Welding follows Fit-Up Release's Persona on Admin > Routing Settings, not the Foreman name */
+test('Release to Welding goes to whoever Fit-Up Release Persona and permission name', async ({ page }) => {
+  await page.goto('/admin/groups');
+  const inspector = page.getByRole('row').filter({ has: page.getByRole('cell', { name: 'Inspectors who handle inspection routings.', exact: true }) });
+  await inspector.getByRole('button', { name: 'Edit' }).click();
+  await page.getByRole('checkbox', { name: 'Sign Fit-Up Release', exact: true }).check();
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+
+  await page.goto('/admin/routing-settings');
+  await page.getByRole('button', { name: 'Edit persona for Fit-Up Release' }).click();
+  await page.getByRole('combobox', { name: 'Otherwise persona' }).selectOption('Inspector');
+  await page.getByRole('button', { name: 'Save persona' }).click();
+
+  await page.goto('/pipe-welding');
+  await page.getByRole('button', { name: 'User menu' }).click();
+  await page.getByLabel('View as').selectOption({ label: 'Taylor (Inspector)' });
+  await page.getByRole('button', { name: 'User menu' }).click();
+  const role = page.getByRole('combobox', { name: 'Role', exact: true });
+  await expect(role.locator('option:checked')).toHaveText('Inspector');
+
+  const atRelease = page.getByRole('row').filter({ hasText: 'Fit-Up Release' }).first();
+  await atRelease.getByRole('checkbox').check();
+  await page.getByRole('button', { name: /Release to Welding/ }).click();
+  await expect(page.getByText('Released to Welding')).toBeVisible();
+
+  /* the Foreman no longer sees Fit-Up Release joints in their queue */
+  await page.getByRole('button', { name: 'User menu' }).click();
+  await page.getByLabel('View as').selectOption({ label: 'Morgan (Foreman)' });
+  await page.getByRole('button', { name: 'User menu' }).click();
+  await expect(role.locator('option:checked')).toHaveText('Foreman');
+  await expect(page.getByRole('row').filter({ hasText: 'Fit-Up Release' })).toHaveCount(0);
+});

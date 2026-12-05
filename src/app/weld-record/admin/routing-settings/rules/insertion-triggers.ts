@@ -4,7 +4,7 @@ import { describeConditions } from '../../../conditions-logic/condition-text';
 import { stageConditionFields } from '../../../catalogs/field-choices';
 import { insertionDefinitionId } from '../../../routing-logic/inserted-routing/instance-identity';
 import type { JointType } from '../../../../data/jobs';
-import { DEVIATIONS_ON } from '../../../deviation-logic/deviations-switch';
+import { deviationsOn } from '../../../deviation-logic/deviations-switch';
 import { hasClauses } from '../../../conditions-logic/condition-group';
 
 export interface InsertionTrigger {
@@ -31,6 +31,6 @@ export function insertionTriggers(jointType: JointType, templates: StageTemplate
       triggers.push({ sourceId: source.id, mode: 'reject', label: `${source.label}: UNSAT${source.rejectRules?.length ? ' — otherwise' : ''}` });
     }
   }
-  if (DEVIATIONS_ON && definitionId === 'engineering-hold') triggers.push({ label: 'Accepted deviation at signoff (automatic)' });
+  if (deviationsOn() && definitionId === 'engineering-hold') triggers.push({ label: 'Accepted deviation at signoff (automatic)' });
   return triggers;
 }

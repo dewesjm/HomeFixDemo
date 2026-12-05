@@ -35,4 +35,12 @@
       <span class="block">Shows Non-Numbered in the Weld Record menu.</span>
     </span>
   </label>
+  <label class="flex items-start gap-3 cursor-pointer">
+    <input type="checkbox" class="toggle toggle-primary mt-0.5"
+           [checked]="toggles().deviations" (change)="set('deviations', $any($event.target).checked)" />
+    <span>
+      <span class="font-semibold">Deviations</span>
+      <span class="block">Lets a failed Qualification Check, or a value outside its procedure that no field Check blocks, be signed as an accepted deviation, which puts the joint on Engineering Hold. Off, a failed Qualification Check locks the form.</span>
+    </span>
+  </label>
 </div>
