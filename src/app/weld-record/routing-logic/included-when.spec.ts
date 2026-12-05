@@ -1,6 +1,8 @@
 import { all, is, isNot, contains } from '../conditions-logic/condition-builders';
 import { buildStages } from './build-stages';
-import { applySignedFlags } from './route-changes';
+import { calculateRouting } from './calculate-routing';
+import { WorkflowStage } from '../model/workflow-types';
+
 import { updateStageTemplate, reorderStageTemplates, getTemplates } from './routing-settings-rules';
 import { fabricationEditable, activeStageId } from './current-routing';
 import { JOBS, Job } from '../../data/jobs';
@@ -11,6 +13,9 @@ import { conditionsMatch } from '../conditions-logic/joint-conditions';
 import { describeConditions } from '../conditions-logic/condition-text';
 import { DEFAULT_STEP_CONDITIONS } from '../../data/welding-steps';
 import { stepAnswerFieldsBefore } from '../catalogs/field-choices';
+
+/* the stages recalculated with these signed answers and Fabrication values */
+const recalculate = (stages: WorkflowStage[], job: Job, fab: Record<string, string> = {}) => calculateRouting(job, { stages, fabricationData: fab });
 
 /* the step list buildStages() produced before the rules moved to Admin > Routing Settings */
 function oldStepIds(job: Job, ids: string[]): string[] {
@@ -69,9 +74,9 @@ describe('step conditions', () => {
     let stages = buildStages(job);
     const req = (id: string) => stages.find(s => s.id === id)!.required;
     expect([req('tack'), req('deferred-tack'), req('fitup-release')]).toEqual([true, false, false]);
-    stages = applySignedFlags(stages.map(s => s.id === 'fit' ? { ...s, signed: true, signoffInputs: { deferTack: 'yes' } } : s), job);
+    stages = recalculate(stages.map(s => s.id === 'fit' ? { ...s, signed: true, signoffInputs: { deferTack: 'yes' } } : s), job);
     expect([req('tack'), req('deferred-tack')]).toEqual([false, true]);
-    stages = applySignedFlags(stages.map(s => s.id === 'fitup-insp' ? { ...s, signed: true, inputs: { releaseToWelding: '' } } : s), job);
+    stages = recalculate(stages.map(s => s.id === 'fitup-insp' ? { ...s, signed: true, inputs: { releaseToWelding: '' } } : s), job);
     expect(req('fitup-release')).toBeTrue();
   });
 
@@ -156,7 +161,7 @@ describe('every field as a condition (Admin > Routing Settings)', () => {
     let stages = buildStages(job);
     const req = () => stages.find(s => s.id === 'root-layer')!.required;
     expect(req()).toBeFalse();
-    stages = applySignedFlags(stages.map(s => s.id === 'root-ndt-vt5x' ? { ...s, signed: true, inputs: { ...s.inputs, weldColor: 'straw' } } : s), job);
+    stages = recalculate(stages.map(s => s.id === 'root-ndt-vt5x' ? { ...s, signed: true, inputs: { ...s.inputs, weldColor: 'straw' } } : s), job);
     expect(req()).toBeTrue();
     expect(describeConditions(getTemplates('pipe').find(t => t.id === 'root-layer')!.includeWhen, 'pipe'))
       .toBe('Root NDT 5X/VT: Weld Color is Straw');

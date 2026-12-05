@@ -10,7 +10,8 @@ import { Job } from '../../../data/jobs';
 import { SignoffInput } from '../../model/history';
 import { WorkflowStage, JobWorkflow } from '../../model/workflow-types';
 import { setRoutingFrom } from '../current-routing';
-import { applySignedFlags, routeBack, moveRouting } from '../route-changes';
+import { routeBack, moveRouting } from '../route-changes';
+import { calculateRouting } from '../calculate-routing';
 import { fabricationSnapshot } from '../../fabrication-logic/fabrication-fields';
 import { nextRepairStage, excavationNdtStageFor, stageFromTemplate, insertEngineeringHold, rejectHoldReason } from '../inserted-routing/added-routings';
 import {
@@ -108,10 +109,11 @@ export function routeSignoff(wf: JobWorkflow, job: Job, stageId: string, enginee
     routedBack = { label: target.label, fabBefore: r.fabReset ? fabricationSnapshot(wf.fabricationData, job.hull) : undefined };
   };
 
-  /* steps whose Admin > Routing Settings conditions use a signed answer (Defer Tack, Release to welding) turn on or off,
-     named by their routing name (Deferred Tack, not its Display Name Tack) */
+  /* the routings are recalculated with this signoff's answers: steps whose Admin > Routing Settings conditions
+     use a signed answer (Defer Tack, Release to welding) turn on or off, named by their routing name
+     (Deferred Tack, not its Display Name Tack) */
   const before = stages;
-  stages = applySignedFlags(stages, job, fabricationData);
+  stages = calculateRouting(job, { stages, fabricationData });
   const flagChanges = signedFlagChanges(before, stages, job, fabricationData);
 
   /* Table targets share one executor for accepted and rejected signoffs. Counters and
@@ -225,5 +227,6 @@ export function routeSignoff(wf: JobWorkflow, job: Job, stageId: string, enginee
     reasons.push('a deviation was accepted, so the joint goes to Engineering Hold');
   }
 
+  stages = calculateRouting(job, { stages, fabricationData });
   return { stages, fabricationData, recordedId, signed: st, routedBack, refitNumber, repairNumber, reasons };
 }

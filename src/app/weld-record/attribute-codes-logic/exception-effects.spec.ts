@@ -1,9 +1,10 @@
 import { JOBS, Job } from '../../data/jobs';
 import { getLocations, locationValue } from '../../data/locations';
-import { WorkflowStage } from '../model/workflow-types';
 import { buildStages, newWorkflow } from '../routing-logic/build-stages';
 import { activeStageId, setRoutingFrom } from '../routing-logic/current-routing';
-import { applySignedFlags } from '../routing-logic/route-changes';
+import { calculateRouting } from '../routing-logic/calculate-routing';
+import { WorkflowStage } from '../model/workflow-types';
+
 import { routeSignoff } from '../routing-logic/on-signoff/signoff-routing';
 import { rtDegreeRequired } from '../signoff-forms-logic/rt-degree-minimum';
 import { DEFAULT_TYPE_DEFINITIONS, setStepFieldConfig, resetStepFieldConfig } from '../../data/signoff-type-forms';
@@ -11,6 +12,9 @@ import { typeValues } from '../signoff-forms-logic/stage-rules';
 import { attributeAccessError } from './attribute-validation';
 import { SEED_EXCEPTIONS, setAttributeCodeExceptions } from '../../data/attribute-code-exceptions';
 import { typesForAccessibleAnswer } from './exception-effects';
+
+/* the stages recalculated with these signed answers and Fabrication values */
+const recalculate = (stages: WorkflowStage[], job: Job, fab: Record<string, string> = {}) => calculateRouting(job, { stages, fabricationData: fab });
 
 const job = (code: string, more: Partial<Job> = {}): Job => ({
   ...JOBS[0], nInd: '3', ndtRoot: 'VT', ndtEach: '', ndtFinal: 'VT', rtRoot: 'NA', rtFinal: 'NA',
@@ -73,14 +77,14 @@ describe('Attribute Code Exceptions', () => {
     expect(stage(stages, 'final-ndt-utrt')!.required).toBeTrue();
     expect(attributeAccessError({ ...mtpt, ...typeValues('pt') })).toBe('Answer ID accessibility for this signoff');
     expect(attributeAccessError({ ...mtpt, ...typeValues('pt'), inputs: { idAccessible: 'no' } })).toBe('');
-    expect(stage(applySignedFlags(signed(stages, 'final-ndt-mtpt', { idAccessible: 'no' }), j), 'final-ndt-utrt')!.required).toBeTrue();
-    expect(stage(applySignedFlags(signed(stages, 'final-ndt-mtpt', { idAccessible: 'yes' }), j), 'final-ndt-utrt')!.required).toBeFalse();
+    expect(stage(recalculate(signed(stages, 'final-ndt-mtpt', { idAccessible: 'no' }), j), 'final-ndt-utrt')!.required).toBeTrue();
+    expect(stage(recalculate(signed(stages, 'final-ndt-mtpt', { idAccessible: 'yes' }), j), 'final-ndt-utrt')!.required).toBeFalse();
     expect(stage(stages, 'root-ndt-utrt')?.attributeRules).toBeUndefined();
   });
 
   it('PR reads the NQC Final MT/PT on an N Ind. 1 joint', () => {
     const j = job('PR', { nInd: '1', ndtFinal: 'PT', rtFinal: '60' });
-    const stages = applySignedFlags(signed(buildStages(j), 'nqc-final-ndt-mtpt', { idAccessible: 'yes' }), j);
+    const stages = recalculate(signed(buildStages(j), 'nqc-final-ndt-mtpt', { idAccessible: 'yes' }), j);
     expect(stage(stages, 'nqc-final-ndt-utrt')!.required).toBeFalse();
   });
 
@@ -95,7 +99,7 @@ describe('Attribute Code Exceptions', () => {
     const j = job('GV', { ndtRoot: 'PT' });
     let stages = buildStages(j);
     expect(stage(stages, 'root-ndt-mtpt')!.required).toBeTrue();
-    stages = applySignedFlags(signed(stages, 'root-weld', { weldProcess: 'gtaw' }), j);
+    stages = recalculate(signed(stages, 'root-weld', { weldProcess: 'gtaw' }), j);
     expect(stage(stages, 'root-ndt-mtpt')!.required).toBeFalse();
     expect(types(stage(stages, 'root-ndt-vt5x'))).toEqual(['5x']);
   });
@@ -120,7 +124,7 @@ describe('Attribute Code Exceptions', () => {
     const ashore = getLocations().find(s => !s.shipboard)!;
     let stages = buildStages(j);
     expect(types(stage(stages, 'root-ndt-utrt'))).not.toContain('vt');
-    stages = applySignedFlags(signed(stages, 'fit'), j, { location: locationValue(ashore.name) });
+    stages = recalculate(signed(stages, 'fit'), j, { location: locationValue(ashore.name) });
     expect(types(stage(stages, 'root-ndt-utrt'))).toContain('vt');
   });
 

@@ -106,8 +106,10 @@ export class JointPageComponent implements OnDestroy {
     }
   }
 
-  /* EWACC's values go on before the snapshot, so they aren't an unsaved edit */
+  /* the routing is recalculated from the current settings, and EWACC's values go on, before the snapshot,
+     so neither is an unsaved edit */
   private assignAndSnapshot(): LoadedJoint {
+    if (this.job) this.store.refreshRouting(this.job);
     if (this.job) this.weldAssignment.applyAll(this.job);
     return captureLoaded(this.wf!());
   }

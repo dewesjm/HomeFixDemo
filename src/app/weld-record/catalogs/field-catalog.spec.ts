@@ -4,16 +4,19 @@ import { conditionField, conditionFields, conditionRequirements, qualConditions,
 import { formReader } from '../signoff-forms-logic/condition-context';
 import { formConditionMatches } from '../conditions-logic/form-conditions';
 import { conditionText } from '../signoff-forms-logic/field-rules';
-import { WorkflowStage } from '../model/workflow-types';
 import { newWorkflow } from '../routing-logic/build-stages';
 import { fieldCatalog, formFields, lookupCatalogField } from './field-catalog';
 import { JOINT_AND_FABRICATION_FIELDS, JOINT_DETAIL_FIELDS, ROUTING_CONDITION_FIELDS, allStepAnswerFields, catalogField, formFieldValues, fieldChoiceLabel, jointOrFabricationField, readsFabrication, stageConditionFields, stepAnswerFieldsBefore } from './field-choices';
 import { exceptionConditionFields } from '../attribute-codes-logic/exception-text';
 import { formConditionSections, formEditorField } from './form-condition-sections';
 import { catalogSections } from './editor-sections';
-import { recheckFabricationRules } from '../routing-logic/route-changes';
+import { calculateRouting } from '../routing-logic/calculate-routing';
+import { WorkflowStage } from '../model/workflow-types';
 import { getTemplates, updateStageTemplate } from '../routing-logic/routing-settings-rules';
 import { conditionsMatch, usesFabrication, usesStepAnswers } from '../conditions-logic/joint-conditions';
+
+/* the stages recalculated with these signed answers and Fabrication values */
+const recalculate = (stages: WorkflowStage[], job: Job, fab: Record<string, string> = {}) => calculateRouting(job, { stages, fabricationData: fab });
 
 const job = (more: Partial<Job> = {}): Job => ({ ...JOBS[0], ...more });
 const stage = { id: 'tack', signed: false, inputs: {}, signoffInputs: {}, inspectionType: '', result: null } as unknown as WorkflowStage;
@@ -176,13 +179,13 @@ describe('rules on Fabrication', () => {
     const stages = newWorkflow(j).stages;
     const tack = (s: WorkflowStage[]) => s.find(x => x.id === 'tack')!;
     expect(tack(stages).required).toBeFalse();
-    expect(tack(recheckFabricationRules(stages, j, { weldMemo: 'M1' })).required).toBeTrue();
-    expect(tack(recheckFabricationRules(stages, j, { weldMemo: 'other' })).required).toBeFalse();
+    expect(tack(recalculate(stages, j, { weldMemo: 'M1' })).required).toBeTrue();
+    expect(tack(recalculate(stages, j, { weldMemo: 'other' })).required).toBeFalse();
   });
 
   it('leave joints alone when no rule reads Fabrication', () => {
     const j = job({ attributeCode1: '', attributeCode2: '', attributeCode3: '', attributeCode4: '' }), stages = newWorkflow(j).stages;
-    expect(recheckFabricationRules(stages, j, { weldMemo: 'M1' })).toBe(stages);
+    expect(recalculate(stages, j, { weldMemo: 'M1' })).toBe(stages);
   });
 });
 

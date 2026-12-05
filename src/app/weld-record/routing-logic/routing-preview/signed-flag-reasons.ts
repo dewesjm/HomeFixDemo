@@ -11,11 +11,12 @@ interface SignedFlagChange { id: string; required: boolean; types: string; reaso
 const typesKey = (s: WorkflowStage) => (s.typeOptions ?? []).map(o => o.value).join(',');
 const codeText = (e: RoutingEffect) => `attribute code${e.codes.length > 1 ? 's' : ''} ${e.codes.join(', ')}`;
 
-/* `before`/`after`: the stages around applySignedFlags; `fab` is the joint's Fabrication values */
+/* `before`/`after`: the stages around calculateRouting (matched by id); `fab` is the joint's Fabrication values */
 export function signedFlagChanges(before: WorkflowStage[], after: WorkflowStage[], job: Job, fab?: Record<string, string>): SignedFlagChange[] {
   const templates = getTemplates(job.jointType);
-  return after.flatMap((s, i) => {
-    const was = before[i];
+  return after.flatMap(s => {
+    const was = before.find(b => b.id === s.id);
+    if (!was) return [];
     const typesChanged = typesKey(s) !== typesKey(was);
     if (s.required === was.required && !typesChanged) return [];
     const template = templates.find(t => t.id === s.id);

@@ -1,10 +1,10 @@
-/* cross-stage fabrication fields — separate from routing since these fields
-   aren't tied to any one stage and don't affect stage progression */
+/* cross-stage fabrication fields, not tied to any one stage; a change recalculates the routing, since
+   Routing Settings and Attribute Code Exceptions rules can read Fabrication */
 import { Injectable, inject } from '@angular/core';
 import { Job } from '../../data/jobs';
 import { show } from '../signoff-forms-logic/stage-display';
 import { SHIP_LOCATION_DEPENDENTS, shipLocationOptions } from '../fabrication-logic/ship-location-options';
-import { recheckFabricationRules } from '../routing-logic/route-changes';
+import { calculateRouting } from '../routing-logic/calculate-routing';
 import { WorkflowStore } from './workflow-store.service';
 
 @Injectable({ providedIn: 'root' })
@@ -31,7 +31,7 @@ export class FabricationDataService {
           section: 'Fabrication', who: wf.technician, action: dep, from: show(old), to: show('')
         });
       }
-      return { ...next, stages: recheckFabricationRules(next.stages, job, fabricationData) };
+      return { ...next, stages: calculateRouting(job, { stages: next.stages, fabricationData }) };
     });
   }
 }

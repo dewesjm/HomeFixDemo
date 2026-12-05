@@ -1,7 +1,7 @@
 /* What Admin > Attribute Code Exceptions does to one joint's routings. A row counts when its code is
    in any of the joint's four attribute code slots and its Applies when conditions match. Rows whose
    conditions read a later answer (a weld's Weld Process, Fabrication Location once Fit is signed)
-   are re-checked as the joint is signed (route-changes.ts applySignedFlags). */
+   are re-checked as the joint is signed (routing-logic/calculate-routing.ts). */
 import { Job, JointType } from '../../data/jobs';
 import { StageOption, StageTemplate } from '../model/stage-template';
 import { WorkflowStage } from '../model/workflow-types';

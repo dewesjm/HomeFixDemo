@@ -234,7 +234,7 @@ describe('Ordinary insertion execution and preview', () => {
   it('continues to completion when insertion follows the last required routing', () => {
     definition();
     rule('review-o04', insertionTarget('extra'));
-    store.update(job, w => ({ ...w, stages: w.stages.filter(s => s.id !== 'sold').map(s => s.id === 'review-o04' ? s : { ...s, signed: true, signedAt: '2026-10-24T12:00:00.000Z' }) }));
+    store.update(job, w => ({ ...w, stages: w.stages.map(s => s.id === 'review-o04' ? s : { ...s, signed: true, signedAt: '2026-10-24T12:00:00.000Z' }) }));
     sign('review-o04');
     expect(current().insertion?.continueAt).toBe('');
     sign(); expect(activeStage(wf().stages)).toBeUndefined();

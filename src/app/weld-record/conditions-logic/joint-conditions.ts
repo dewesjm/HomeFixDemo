@@ -1,11 +1,11 @@
 /* Joint conditions: how the condition groups (condition-group.ts) of Routing Settings (Included when,
    Reject routes to, Then go to, Persona), Signoff Type to Routing (Enable when, Type Exceptions) and
    Attribute Code Exceptions read a joint. No clauses = always matches.
-   Joint Details clauses are decided once, when the joint's routing is built; a routing whose rules
+   Joint Details clauses are decided each time the joint's routing is calculated; a routing whose rules
    leave it out isn't on the joint at all. Routing-answer clauses (any routing's own fields, e.g. Fit's
    Defer Tack or an NDT routing's Weld Color) are blank until that routing is signed, so a routing that
    uses one is always on the joint and turns required on or off as those routings are signed
-   (routing-logic/route-changes.ts applySignedFlags). */
+   (routing-logic/calculate-routing.ts). */
 import { Job, JointType } from '../../data/jobs';
 import { jointAttributeCodes } from '../attribute-codes-logic/attribute-context';
 import { Fabrication, StageAnswers } from '../catalogs/field-catalog';

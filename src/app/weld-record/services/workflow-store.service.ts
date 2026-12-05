@@ -11,16 +11,21 @@ import { stampWho } from '../../data/people';
 import { JobWorkflow } from '../model/workflow-types';
 import { HistoryEntry } from '../model/history';
 import { seededWorkflow } from '../../data/seeded-workflow';
-import { newWorkflow, buildStages } from '../routing-logic/build-stages';
-import { getTemplates } from '../routing-logic/routing-settings-rules';
+import { newWorkflow } from '../routing-logic/build-stages';
+import { calculateRouting } from '../routing-logic/calculate-routing';
 import { fabricationSnapshot } from '../fabrication-logic/fabrication-fields';
 import { currentRoutingLabel } from '../routing-logic/current-routing';
-import { isRepairStageId, isExcavationNdtStageId, isEngineeringHoldId } from '../../data/welding-step-ids';
 
 const LS_KEY = STORAGE.workflows;
 
 /* a joint's workflow key: type + id (the type says which joint set the saved workflow belongs to) */
 const workflowKey = (job: Pick<Job, 'jointType' | 'id'>) => `${job.jointType}|${job.id}`;
+
+/* the workflow with its routing recalculated from the current settings; the same object when nothing changed */
+function withCalculatedRouting(job: Job, wf: JobWorkflow): JobWorkflow {
+  const stages = calculateRouting(job, wf);
+  return stages === wf.stages ? wf : { ...wf, stages };
+}
 
 @Injectable({ providedIn: 'root' })
 export class WorkflowStore {
@@ -41,18 +46,28 @@ export class WorkflowStore {
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') this.flushPersist(); });
   }
 
-  /* reactive workflow for a job, built from the Routing Settings rows */
+  /* reactive workflow for a job, built from the Routing Settings rows; a saved one was recalculated on load */
   workflowFor(job: Job): WritableSignal<JobWorkflow> {
     const key = workflowKey(job);
     let sig = this.store.get(key);
     if (!sig) {
-      sig = signal(this.persisted[key] ?? (job._fresh ? newWorkflow(job) : seededWorkflow(job)));
+      sig = signal(this.persisted[key] ?? withCalculatedRouting(job, job._fresh ? newWorkflow(job) : seededWorkflow(job)));
       /* a seeded Repair's Repair #, copied onto the job like a saved workflow's is on load */
       if (!this.persisted[key] && sig().repairNumber) job.repairNumber = sig().repairNumber!;
       this.store.set(key, sig);
       this.baseline.set(key, sig());
     }
     return sig;
+  }
+
+  /* the joint's routing recalculated from the current settings (calculateRouting), for when the joint is
+     opened: settings may have changed since its workflow was loaded. Saved only when something changed. */
+  refreshRouting(job: Job) {
+    const sig = this.workflowFor(job);
+    const next = withCalculatedRouting(job, sig());
+    if (next === sig()) return;
+    sig.set(next);
+    this.persist();
   }
 
   /* all known workflows, persisted + live */
@@ -123,34 +138,9 @@ export class WorkflowStore {
         const job = findJointById(wf.jointType, wf.jobId);
         if (job && wf.refitNumber) job.refitNumber = wf.refitNumber;
         if (job && wf.repairNumber) job.repairNumber = wf.repairNumber;
-        /* rebuild the stages if the joint has one its templates no longer do */
-        if (job) {
-          /* a stage id the Routing Settings rows no longer have; Repair, Excavation NDT, Engineering Hold
-             and inserted routings are added at runtime, and a step an Admin > Routing Settings condition now leaves out stays put */
-          const templateIds = new Set(getTemplates(job.jointType).map(t => t.id));
-          const missingStages = wf.stages.some(s => !templateIds.has(s.id)
-            && !isRepairStageId(s.id) && !isExcavationNdtStageId(s.id) && !isEngineeringHoldId(s.id) && !s.insertion);
-          if (missingStages) {
-            const oldStages = wf.stages;
-            const newStages = buildStages(job);
-            const oldMap = new Map(oldStages.map(s => [s.id, s]));
-            wf.stages = newStages.map(ns => {
-              const old = oldMap.get(ns.id);
-              return old ? {
-                ...ns,
-                inputs: old.inputs,
-                signoffInputs: old.signoffInputs,
-                result: old.result,
-                signed: old.signed,
-                signedAt: old.signedAt,
-                attribution: old.attribution,
-              } : ns;
-            });
-          }
-        }
+        /* the routing is recalculated from the current settings (kept in memory; saved with the next change) */
+        if (job) wf.stages = calculateRouting(job, wf);
       }
-      /* persist rebuilt stages so the rebuild only runs once */
-      localStorage.setItem(LS_KEY, JSON.stringify(parsed));
       return parsed;
     } catch {
       return {};
