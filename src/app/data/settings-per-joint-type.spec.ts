@@ -1,6 +1,6 @@
 /* The four per-joint-type settings tables: Structural has its own, starting from Pipe's rows for its steps with
    ET on the MT/PT routings, and saving one joint type's table leaves the other's alone. */
-import { loadRoutingSettings } from './routing-settings';
+import { loadRoutingSettings, saveRoutingSettings } from './routing-settings';
 import { getSignoffTypes, setSignoffTypes } from './signoff-types';
 import { getSignoffTypeRoutingRows, setSignoffTypeRoutingRows } from './signoff-type-routing';
 import { getStepFieldConfig, resetStepFieldConfig, setStepFieldConfig } from './signoff-type-forms';
@@ -39,6 +39,12 @@ describe('settings per joint type', () => {
     expect(forms.some(d => d.typeId === 'et')).toBeTrue();
     expect(loadRoutingSettings('pipe').some(s => s.id === 'tack')).toBeTrue();
     expect(getSignoffTypes('pipe').some(t => t.value === 'et')).toBeFalse();
+  });
+
+  it('a starting routing left out of the saved rows stays deleted', () => {
+    saveRoutingSettings('pipe', loadRoutingSettings('pipe').filter(s => s.id !== 'tack'));
+    expect(loadRoutingSettings('pipe').some(s => s.id === 'tack')).toBeFalse();
+    expect(loadRoutingSettings('structural').some(s => s.id === 'fit')).toBeTrue();
   });
 
   it("saving one joint type's table leaves the other's alone", () => {

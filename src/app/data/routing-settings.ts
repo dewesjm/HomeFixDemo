@@ -93,8 +93,8 @@ function saveOverrides(jointType: JointType, overrides: SerializedStage[]) {
   try { localStorage.setItem(settingsKey('stageTemplates', jointType), JSON.stringify(overrides)); } catch { /* */ }
 }
 
-/* starting rows with the saved changes: saved order wins (Admin > Routing Settings reorders); a built-in
-   row the save doesn't have goes in after the built-in row before it */
+/* the saved rows, in their saved order, else the starting rows. A starting row the save doesn't have was
+   deleted on Admin > Routing Settings and stays out (a CURRENT_VERSION bump clears the save). */
 export function loadRoutingSettings(jointType: JointType): StageTemplate[] {
   const statics = jointType === 'pipe' ? STATIC_TEMPLATES : STRUCTURAL_TEMPLATES;
   const saved = loadSavedOverrides(jointType);
@@ -102,11 +102,6 @@ export function loadRoutingSettings(jointType: JointType): StageTemplate[] {
   if (saved) {
     const staticMap = new Map(statics.map(s => [s.id, s]));
     list = saved.map(s => deserializeStage(s, staticMap.get(s.id)));
-    statics.forEach((st, i) => {
-      if (list.some(m => m.id === st.id)) return;
-      const prev = i > 0 ? list.findIndex(m => m.id === statics[i - 1].id) : -1;
-      list.splice(prev + 1, 0, st);
-    });
   }
   return list.map(s => ({ ...s, classification: s.classification ?? 'numbered', lifecycle: s.lifecycle ?? 'ordinary', status: s.status ?? 'active' }));
 }
