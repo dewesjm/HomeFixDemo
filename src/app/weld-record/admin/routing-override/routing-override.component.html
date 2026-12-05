@@ -4,21 +4,21 @@
 
 <section class="panel">
   <div class="detail-grid mb-sm">
-    <div>
-      <div class="meta">Hull</div>
+    <label class="block">
+      <span class="meta block">Hull</span>
       <input type="text" class="input input-sm input-bordered w-full"
              [ngModel]="hull()" (ngModelChange)="setKey('hull', $event)">
-    </div>
-    <div>
-      <div class="meta">Drawing</div>
+    </label>
+    <label class="block">
+      <span class="meta block">Drawing</span>
       <input type="text" class="input input-sm input-bordered w-full"
              [ngModel]="drawing()" (ngModelChange)="setKey('drawing', $event)">
-    </div>
-    <div>
-      <div class="meta">Joint</div>
+    </label>
+    <label class="block">
+      <span class="meta block">Joint</span>
       <input type="text" class="input input-sm input-bordered w-full"
              [ngModel]="joint()" (ngModelChange)="setKey('joint', $event)">
-    </div>
+    </label>
 
     @if (allTyped() && !selectedJob()) {
       <div class="text-error">No joint matches that Hull, Drawing and Joint.</div>
@@ -30,8 +30,8 @@
         <div><span class="badge badge-info badge-sm">{{ currentRouting() }}</span></div>
       </div>
 
-      <div>
-        <div class="meta">Target routing</div>
+      <label class="block">
+        <span class="meta block">Target routing</span>
         <select class="select select-sm select-bordered w-full"
                 [ngModel]="targetId()" (ngModelChange)="targetId.set($event)">
           <option [ngValue]="null">Select a routing</option>
@@ -39,13 +39,13 @@
             <option [ngValue]="o.value">{{ o.label }}</option>
           }
         </select>
-      </div>
+      </label>
 
-      <div>
-        <div class="meta">Reason for change</div>
+      <label class="block">
+        <span class="meta block">Reason for change</span>
         <input type="text" class="input input-sm input-bordered w-full"
                [ngModel]="reason()" (ngModelChange)="reason.set($event)">
-      </div>
+      </label>
     }
   </div>
 

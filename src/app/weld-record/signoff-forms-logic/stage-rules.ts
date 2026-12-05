@@ -24,7 +24,7 @@ export function showsType(stage: Pick<WorkflowStage, 'jointType' | 'id' | 'typeO
 }
 
 /* a step whose Type options have no default (Admin > Signoff Type to Routing) starts blank
-   ("Select the inspection performed…") and can't be signed until one is picked, even when there is
+   ("Select the type of work performed…") and can't be signed until one is picked, even when there is
    only one option */
 export function inspectionTypeRequired(stage: Pick<WorkflowStage, 'typeOptions'>): boolean {
   return stage.typeOptions !== undefined && !stage.typeOptions.some(o => o.default);

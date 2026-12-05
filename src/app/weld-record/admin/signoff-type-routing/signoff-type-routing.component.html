@@ -19,7 +19,7 @@
         <tr>
           <td>
             @if (editingUid() === row.uid) {
-              <select class="select select-sm select-bordered w-full min-w-0"
+              <select class="select select-sm select-bordered w-full min-w-0" aria-label="Routing"
                       [ngModel]="row.stepId" (ngModelChange)="setStep(row, $event)">
                 <option value="" disabled>Select a routing</option>
                 @for (s of stepChoices(row); track s.id) { <option [value]="s.id">{{ s.label }}</option> }
@@ -37,13 +37,13 @@
                 <span class="text-sm">Type source: {{ typeSourceLabel(row.typeSource) }}</span>
                 @for (opt of row.types; track $index; let i = $index) {
                   <div class="flex items-center gap-1">
-                    <button type="button" class="btn btn-ghost btn-xs" (click)="moveUp(row, i)" [disabled]="i === 0">
+                    <button type="button" class="btn btn-ghost btn-xs" aria-label="Move option up" title="Move up" (click)="moveUp(row, i)" [disabled]="i === 0">
                       <svg lucideChevronUp class="size-3"></svg>
                     </button>
-                    <button type="button" class="btn btn-ghost btn-xs" (click)="moveDown(row, i)" [disabled]="i === row.types.length - 1">
+                    <button type="button" class="btn btn-ghost btn-xs" aria-label="Move option down" title="Move down" (click)="moveDown(row, i)" [disabled]="i === row.types.length - 1">
                       <svg lucideChevronDown class="size-3"></svg>
                     </button>
-                    <select class="select select-sm select-bordered w-48" [ngModel]="opt.type" (ngModelChange)="opt.type = $event">
+                    <select class="select select-sm select-bordered w-48" aria-label="Type" [ngModel]="opt.type" (ngModelChange)="opt.type = $event">
                       <option value="" disabled>Select a type</option>
                       @for (t of typeChoices; track t.value) { <option [value]="t.value">{{ t.label }}</option> }
                     </select>
@@ -52,7 +52,7 @@
                              [checked]="opt.default" (change)="setDefault(row, i)" />
                       Default
                     </label>
-                    <button type="button" class="btn btn-ghost btn-xs text-error" (click)="removeOption(row, i)">
+                    <button type="button" class="btn btn-ghost btn-xs text-error" aria-label="Remove option" title="Remove option" (click)="removeOption(row, i)">
                       <svg lucideTrash2 class="size-3"></svg>
                     </button>
                   </div>
@@ -89,17 +89,17 @@
           <td>
             <div class="row-tight">
               @if (editingUid() === row.uid) {
-                <button type="button" class="btn btn-ghost btn-xs" (click)="saveEdit(row)">
+                <button type="button" class="btn btn-ghost btn-xs" aria-label="Save routing" title="Save" (click)="saveEdit(row)">
                   <svg lucideCheck class="size-4"></svg>
                 </button>
-                <button type="button" class="btn btn-ghost btn-xs" (click)="cancelEdit(row)">
+                <button type="button" class="btn btn-ghost btn-xs" aria-label="Cancel edit" title="Cancel" (click)="cancelEdit(row)">
                   <svg lucideX class="size-4"></svg>
                 </button>
               } @else {
-                  <button type="button" class="btn btn-ghost btn-xs" (click)="startEdit(row)">
+                  <button type="button" class="btn btn-ghost btn-xs" aria-label="Edit routing" title="Edit" (click)="startEdit(row)">
                     <svg lucidePencil class="size-4"></svg>
                   </button>
-                <button type="button" class="btn btn-ghost btn-xs text-error" (click)="deleteRow(row)">
+                <button type="button" class="btn btn-ghost btn-xs text-error" aria-label="Delete routing" title="Delete" (click)="deleteRow(row)">
                   <svg lucideTrash2 class="size-4"></svg>
                 </button>
               }

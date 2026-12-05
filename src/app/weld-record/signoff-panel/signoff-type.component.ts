@@ -19,7 +19,7 @@ import { typesForAccessibleAnswer } from '../attribute-codes-logic/exception-eff
       <select class="select select-bordered w-full" [class.select-error]="!!ctx().fieldError(st.id, '__inspectionType')"
               [disabled]="!canChoose()" [ngModel]="st.inspectionType" (ngModelChange)="ctx().setType(st, $event)">
         @if (ctx().inspectionTypeRequired(st)) {
-          <option [ngValue]="''">Select the inspection performed…</option>
+          <option [ngValue]="''">Select the type of work performed…</option>
         } @else if (!hasCurrent()) {
           <option [ngValue]="st.inspectionType" disabled>Select a Type…</option>
         }

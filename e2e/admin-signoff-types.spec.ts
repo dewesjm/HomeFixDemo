@@ -10,26 +10,26 @@ import {
 const toast = (page: Page) => page.locator('.app-toast-host');
 
 /* an icon-only row button by its Lucide icon (Signoff Type to Routing's buttons have no names) */
-const iconButton = (scope: Locator, icon: string) => scope.locator(`button:has(svg[${icon}])`);
+const button = (scope: Locator, name: string) => scope.getByRole('button', { name, exact: true });
 
 /* a table row by the exact text of its first cell */
 const rowNamed = (page: Page, name: string) =>
   page.locator('tbody tr').filter({ has: page.locator('td:first-child', { hasText: new RegExp(`^\\s*${name}\\s*$`) }) });
 
 /* Admin > Routing Override */
-/* the page's three identity boxes, in order */
-const identity = (page: Page) => page.locator('section.panel input[type="text"]');
+/* a box by its label */
+const box = (page: Page, name: string) => page.getByRole('textbox', { name, exact: true });
 
 async function findJoint(page: Page, hull: string, drawing: string, joint: string) {
   await page.goto('/admin/routing-override');
-  await identity(page).nth(0).fill(hull);
-  await identity(page).nth(1).fill(drawing);
-  await identity(page).nth(2).fill(joint);
+  await box(page, 'Hull').fill(hull);
+  await box(page, 'Drawing').fill(drawing);
+  await box(page, 'Joint').fill(joint);
 }
 
 const setRouting = (page: Page) => page.getByRole('button', { name: 'Set routing' });
-const target = (page: Page) => page.locator('section.panel select');
-const reason = (page: Page) => identity(page).nth(3);
+const target = (page: Page) => page.getByRole('combobox', { name: 'Target routing' });
+const reason = (page: Page) => box(page, 'Reason for change');
 const current = (page: Page) => page.locator('section.panel .badge');
 /* Target routing options read "<n>. <routing>" */
 async function pickTarget(page: Page, routing: string) {
@@ -107,12 +107,12 @@ test.describe('Signoff Type to Routing', () => {
     await page.goto('/admin/signoff-type-routing');
     const fit = rowNamed(page, 'Fit');
     await expect(fit).toContainText('Fit (default)');
-    await iconButton(fit, 'lucidepencil').click();
+    await button(fit, 'Edit routing').click();
     /* option 2 (Weld Build-Up) up to first, then made the default */
     const row = editing(page);
-    await iconButton(row, 'lucidechevronup').nth(1).click();
+    await button(row, 'Move option up').nth(1).click();
     await row.getByRole('radio', { name: 'Default', exact: true }).first().check();
-    await iconButton(row, 'lucidecheck').click();
+    await button(row, 'Save routing').click();
     await expect(toast(page)).toContainText('Saved');
     await expect(fit.locator('td').nth(1).locator('div.text-sm')).toHaveText([
       /^Weld Build-Up \(default\)/, /^Fit — /,
@@ -130,34 +130,34 @@ test.describe('Signoff Type to Routing', () => {
     await page.goto('/admin/signoff-type-routing');
     const fit = rowNamed(page, 'Fit');
 
-    await iconButton(fit, 'lucidepencil').click();
-    await iconButton(editing(page), 'lucidetrash2').nth(1).click();   /* remove Weld Build-Up */
+    await button(fit, 'Edit routing').click();
+    await button(editing(page), 'Remove option').nth(1).click();   /* remove Weld Build-Up */
     await expect(editing(page).getByRole('radio', { name: 'Default', exact: true })).toHaveCount(1);   /* one option left */
-    await iconButton(editing(page), 'lucidex').click();
+    await button(editing(page), 'Cancel edit').click();
     await expect(fit).toContainText('Weld Build-Up');
 
-    await iconButton(fit, 'lucidepencil').click();
+    await button(fit, 'Edit routing').click();
     await editing(page).getByRole('radio', { name: 'No default' }).check();
-    await iconButton(editing(page), 'lucidecheck').click();
+    await button(editing(page), 'Save routing').click();
     await expect(fit).toContainText('No default');
 
     await openJoint(page, FIT_JOINT);
-    await expect(typeSelect(page).locator('option:checked')).toHaveText('Select the inspection performed…');
+    await expect(typeSelect(page).locator('option:checked')).toHaveText('Select the type of work performed…');
     /* signing without a Type is refused */
     await signoffPanel(page).getByRole('button', { name: 'Signoff' }).click();
     await expect(page.getByRole('dialog')).toHaveCount(0);
-    await expect(signoffPanel(page).locator('.field-error')).toHaveText(['Select the inspection performed']);
+    await expect(signoffPanel(page).locator('.field-error')).toHaveText(['Select the type of work performed']);
   });
 
   test('a new row needs a routing; a deleted row is gone after a reload', async ({ page }) => {
     await page.goto('/admin/signoff-type-routing');
     await page.getByRole('button', { name: 'Add routing' }).click();
     const added = page.locator('tbody tr').first();
-    await iconButton(added, 'lucidecheck').click();
+    await button(added, 'Save routing').click();
     await expect(toast(page)).toContainText('Pick a routing');
-    await iconButton(added, 'lucidex').click();
+    await button(added, 'Cancel edit').click();
 
-    await iconButton(rowNamed(page, 'Tack'), 'lucidetrash2').click();
+    await button(rowNamed(page, 'Tack'), 'Delete routing').click();
     await confirmDelete(page);
     await expect(rowNamed(page, 'Tack')).toHaveCount(0);
     await page.reload();
@@ -172,7 +172,7 @@ test.describe('Routing Override', () => {
     await expect(setRouting(page)).toBeDisabled();
 
     /* case and surrounding spaces ignored */
-    await identity(page).nth(2).fill(` ${ROOT_MTPT_JOINT.joint.toLowerCase()} `);
+    await box(page, 'Joint').fill(` ${ROOT_MTPT_JOINT.joint.toLowerCase()} `);
     await expect(current(page)).toHaveText('Root NDT MT/PT');
     /* the current routing isn't offered as a target */
     await expect(target(page).locator('option', { hasText: /\. Root NDT MT\/PT$/ })).toHaveCount(0);

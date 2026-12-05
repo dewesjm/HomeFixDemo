@@ -96,7 +96,7 @@ test('Weld Repair adds Excavation NDT for the failed method; UNSAT goes back to 
   await expectRouting(page, 'NQC Excavation NDT');
   await expect(dot(page, 'Repair')).toBeVisible();
   /* only the method that failed is offered */
-  await expect(typeSelect(page).locator('option')).toHaveText(['Select the inspection performed…', 'MT']);
+  await expect(typeSelect(page).locator('option')).toHaveText(['Select the type of work performed…', 'MT']);
   await signInspection(page, 'MT', 'UNSAT');
 
   /* back to its own Repair, blank; no new Repair round */
@@ -127,7 +127,7 @@ test('a failed PT on non-ferrous base metals gets a 5X Excavation NDT; SAT goes 
   await signInspection(page, 'PT', 'UNSAT');
   await signRepair(page, 'Weld Repair');
   await expectRouting(page, 'NQC Excavation NDT');
-  await expect(typeSelect(page).locator('option')).toHaveText(['Select the inspection performed…', '5X']);
+  await expect(typeSelect(page).locator('option')).toHaveText(['Select the type of work performed…', '5X']);
   await signInspection(page, '5X', 'SAT');
 
   /* the phase's 5X/VT routing (signed before) comes up blank, offering 5X as well as VT */

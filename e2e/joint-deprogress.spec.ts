@@ -45,7 +45,7 @@ test('Deprogress an UNSAT NDT: the Repair goes, Repair # is back to 00 and the N
   await expect(routingPanel(page).getByText('Repair', { exact: true })).toHaveCount(0);
   await expect(await jointDetail(page, 'Repair #')).toHaveText('00');
   /* the form comes up blank */
-  await expect(typeSelect(page).locator('option:checked')).toHaveText(/^Select the inspection performed/);
+  await expect(typeSelect(page).locator('option:checked')).toHaveText(/^Select the type of work performed/);
 
   await page.reload();
   await expectRouting(page, 'Root NDT MT/PT');

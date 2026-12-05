@@ -86,7 +86,7 @@ export function signProblems(stage: WorkflowStage, ctx: SignContext): SignProble
   const decision = drawnRule(stage, ctx, DECISION_KEY);
   if (decision.required && !stage.result) onField('__decision', decision.requiredMessage || 'Choose SAT or UNSAT');
   if (decision.shown && unsatWithoutRejectTarget(stage)) onField('__decision', UNSAT_NO_TARGET);
-  if (inspectionTypeRequired(stage) && !stage.inspectionType) onField('__inspectionType', 'Select the inspection performed');
+  if (inspectionTypeRequired(stage) && !stage.inspectionType) onField('__inspectionType', 'Select the type of work performed');
 
   /* Fabrication: its fields are red on the Fabrication panel all the time; a step that checks it
      stops on any of them, with a line beside Signoff */
