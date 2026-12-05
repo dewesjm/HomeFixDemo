@@ -12,7 +12,7 @@ import { TableToolbarComponent } from '../../../shared/table-toolbar.component';
 import { SortHeaderComponent } from '../../../shared/sort-header.component';
 import { downloadCsv } from '../../../shared/export-csv';
 import { SignoffType, getSignoffTypes, setSignoffTypes } from '../../../data/signoff-types';
-import { signoffPermission } from '../../../data/admin-groups';
+import { jointPermission, permissionLabel, signoffPermission } from '../../../data/admin-groups';
 import { GroupsStore } from '../../access-logic/groups.store';
 import { getTemplates } from '../../routing-logic/routing-settings-rules';
 import { AdditionalSignoffsEditorComponent } from './additional-signoffs-editor.component';
@@ -117,9 +117,12 @@ export class AdminSignoffTypesComponent {
   /* a deleted Type drops out of every step that offered it */
   deleteRow(row: TypeRow) {
     this.confirm.confirmDelete(`${row.label} (removed from every routing that offers it)`, () => {
+      /* this joint type's Sign permission only; named before the Type is gone */
+      const key = jointPermission(this.jointType, signoffPermission(row.value));
+      const label = permissionLabel(key);
       this.rows.update(r => r.filter(x => x.uid !== row.uid));
       this.persist();
-      this.groups.removePermission(signoffPermission(row.value), `Sign ${row.label}`);
+      this.groups.removePermission(key, label);
       this.messages.add({ severity: 'info', summary: 'Deleted', detail: row.label, life: 3000 });
     });
   }

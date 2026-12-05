@@ -1,5 +1,7 @@
 /* Admin → Groups: one row per AD group with its description and the permissions it allows; edited in the row.
-   Change History below lists every saved change (GroupsStore.history), newest first. */
+   The Joint type select picks which joint type's joint permissions are shown and edited; personas and the
+   Access and Administration permissions apply to every joint type. Change History below lists every saved
+   change (GroupsStore.history), newest first. */
 import { Component, computed, effect, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -10,7 +12,10 @@ import { ConfirmService } from '../../../shared/confirm.service';
 import { TableState } from '../../../shared/table-state';
 import { TableToolbarComponent } from '../../../shared/table-toolbar.component';
 import { SortHeaderComponent } from '../../../shared/sort-header.component';
-import { AdminGroup, API_ACCESS_PERMISSION, PERMISSION_CATEGORIES, isPrivilegedGroup, permissionSummary, permissionsIn } from '../../../data/admin-groups';
+import { AdminGroup, API_ACCESS_PERMISSION, PERMISSION_CATEGORIES, isJointTypeCategory, isPrivilegedGroup, permissionSummary, permissionsIn } from '../../../data/admin-groups';
+import { JOINT_TYPE_LABELS } from '../../../data/jobs';
+import { SETTINGS_JOINT_TYPE } from '../joint-type-settings/joint-type-settings';
+import { JointTypeSelectComponent } from '../joint-type-settings/joint-type-select.component';
 
 import { ROUTING_PERSONAS } from '../../../data/roles';
 import type { GroupChange } from '../../../data/admin-group-history';
@@ -20,7 +25,7 @@ import { GroupsStore } from '../../access-logic/groups.store';
 @Component({
   selector: 'app-admin-groups',
   standalone: true,
-  imports: [CommonModule, FormsModule, TableToolbarComponent, SortHeaderComponent,
+  imports: [CommonModule, FormsModule, TableToolbarComponent, SortHeaderComponent, JointTypeSelectComponent,
     LucidePencil, LucideCheck, LucideX, LucideTrash2, AppDateTimePipe],
   templateUrl: './groups.component.html',
 })
@@ -29,9 +34,13 @@ export class AdminGroupsComponent {
   private confirm = inject(ConfirmService);
   private store = inject(GroupsStore);
 
+  readonly jointType = inject(SETTINGS_JOINT_TYPE);
   categories = PERMISSION_CATEGORIES;
-  permissionsIn = permissionsIn;
-  summary = permissionSummary;
+  permissionsIn = (category: string) => permissionsIn(category, this.jointType);
+  summary = (allowed: readonly string[]) => permissionSummary(allowed, this.jointType);
+  /* a joint-type category's heading names the joint type shown: "Routing (Structural)" */
+  categoryHeading = (category: string) =>
+    isJointTypeCategory(category) ? `${category} (${JOINT_TYPE_LABELS[this.jointType]})` : category;
 
   isPrivilegedGroup = isPrivilegedGroup;
   personas = ROUTING_PERSONAS;

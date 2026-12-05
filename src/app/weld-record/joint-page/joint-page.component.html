@@ -1,4 +1,4 @@
-@if (viewer.canViewJoint()) {
+@if (viewer.canViewJoint(jointType)) {
 @if (job; as j) {
 @if (wf; as wfSig) {
 @if (wfSig(); as w) {
@@ -9,7 +9,7 @@
       Hull {{ j.hull }} · {{ j.drawing || '-' }} · {{ j.joint || '-' }} ·
       <strong>Routing:</strong> {{ currentRouting() }}
     </span>
-    @if (viewer.canViewJointHistory()) {
+    @if (viewer.canViewJointHistory(jointType)) {
       <button type="button" class="btn btn-ghost btn-xs ml-auto self-center" title="This joint's History"
               aria-label="Open this joint's History" (click)="openHistory(j)">
         <svg lucideHistory class="size-4" aria-hidden="true"></svg>

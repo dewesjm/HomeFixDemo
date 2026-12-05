@@ -22,7 +22,7 @@ export const STORAGE = {
   mclTraceability: 'welding:mcl-traceability:v2',
   materialClassification: 'welding:material-classification:v5',
   banner: 'welding:banner',
-  adminGroups: 'welding:admin-groups:v11',
+  adminGroups: 'welding:admin-groups:v12',
   adminGroupHistory: 'welding:admin-group-history:v1',
   viewer: 'welding:viewer:v1',
   theme: 'welding:theme-override',

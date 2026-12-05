@@ -1,9 +1,9 @@
 import { DestroyRef, Injectable, NgZone, computed, effect, inject, signal } from '@angular/core';
-import { API_ACCESS_PERMISSION, CLASSIC_PIPE_WELDING_PERMISSION, EDIT_REFERENCES_PERMISSION, FOREMAN_OVERRIDE_PERMISSION, MY_ASSIGNMENTS_PERMISSION, ROUTING_OVERRIDE_PERMISSION, DEPROGRESS_PERMISSION, DEPROGRESS_SOLD_PERMISSION, DEVELOPER_GROUP_ID, EDIT_FABRICATION_PERMISSION, ENGINEERING_GROUP_ID, ENGINEERING_OVERRIDE_PERMISSION, RELEASE_ENGINEERING_HOLD_PERMISSION, FOREMAN_GROUP_ID, HISTORY_PAGE_PERMISSION, INSPECTOR_GROUP_ID, isPrivilegedGroup, JOINT_DETAILS_PERMISSION, JOINT_HISTORY_PERMISSION, MAINTAIN_ADMIN_TABLES_PERMISSION, MANAGE_GROUPS_PERMISSION, MANAGE_MAKEUP_PERMISSION, NQC_INSPECTOR_GROUP_ID, O04_RECORDS_GROUP_ID, O63_RECORDS_GROUP_ID, SIGN_EXCAVATION_NDT_PERMISSION, VIEW_PERMISSION, VIEW_GROUP_ID, WELDING_GROUP_ID, signoffPermission } from '../../data/admin-groups';
+import { API_ACCESS_PERMISSION, CLASSIC_PIPE_WELDING_PERMISSION, EDIT_REFERENCES_PERMISSION, FOREMAN_OVERRIDE_PERMISSION, MY_ASSIGNMENTS_PERMISSION, ROUTING_OVERRIDE_PERMISSION, DEPROGRESS_PERMISSION, DEPROGRESS_SOLD_PERMISSION, DEVELOPER_GROUP_ID, EDIT_FABRICATION_PERMISSION, ENGINEERING_GROUP_ID, ENGINEERING_OVERRIDE_PERMISSION, RELEASE_ENGINEERING_HOLD_PERMISSION, FOREMAN_GROUP_ID, HISTORY_PAGE_PERMISSION, INSPECTOR_GROUP_ID, isPrivilegedGroup, JOINT_DETAILS_PERMISSION, JOINT_HISTORY_PERMISSION, MAINTAIN_ADMIN_TABLES_PERMISSION, MANAGE_GROUPS_PERMISSION, MANAGE_MAKEUP_PERMISSION, NQC_INSPECTOR_GROUP_ID, O04_RECORDS_GROUP_ID, O63_RECORDS_GROUP_ID, SIGN_EXCAVATION_NDT_PERMISSION, VIEW_PERMISSION, VIEW_GROUP_ID, WELDING_GROUP_ID, jointPermission, signoffPermission } from '../../data/admin-groups';
 import { DEFAULT_DEMO_PERSON, DEMO_PEOPLE, demoPersonName } from '../../data/demo-people';
 import { ROLES, type Role } from '../../data/roles';
 import { findSignoffType } from '../../data/signoff-types';
-import type { JointType } from '../../data/jobs';
+import { JOINT_TYPES, type JointType } from '../../data/jobs';
 import { isExcavationNdtStageId } from '../../data/welding-step-ids';
 import type { WorkflowStage } from '../model/workflow-types';
 import { STORAGE } from '../../data/storage-keys';
@@ -47,35 +47,36 @@ export class ViewerService {
   /* each its own permission on Admin > Groups (user 2026-12-04, option b; no fallback for other groups) */
   readonly canUseMyAssignments = computed(() => this.permissions().has(MY_ASSIGNMENTS_PERMISSION));
   readonly canUseClassicPipeWelding = computed(() => this.permissions().has(CLASSIC_PIPE_WELDING_PERMISSION));
-  readonly canEditReferences = computed(() => this.permissions().has(EDIT_REFERENCES_PERMISSION));
-  readonly canUseForemanOverride = computed(() => this.permissions().has(FOREMAN_OVERRIDE_PERMISSION));
+  canEditReferences(jointType: JointType): boolean { return this.hasFor(EDIT_REFERENCES_PERMISSION, jointType); }
+  canUseForemanOverride(jointType: JointType): boolean { return this.hasFor(FOREMAN_OVERRIDE_PERMISSION, jointType); }
   readonly canManageMakeup = computed(() => this.isMakeupForeman(this.person().id));
   readonly canReviewAllMakeup = computed(() => this.memberships().some(group => group.id === DEVELOPER_GROUP_ID));
   readonly hasMakeupStatus = computed(() => makeupStatuses().some(entry => entry.personId === this.person().id));
   readonly canViewMakeup = computed(() => this.canReviewAllMakeup() || this.canManageMakeup() || this.hasMakeupStatus());
-  readonly canEditFabrication = computed(() => this.permissions().has(EDIT_FABRICATION_PERMISSION));
-  readonly canReleaseEngineeringHold = computed(() =>
-    this.permissions().has(RELEASE_ENGINEERING_HOLD_PERMISSION));
+  canEditFabrication(jointType: JointType): boolean { return this.hasFor(EDIT_FABRICATION_PERMISSION, jointType); }
+  canReleaseEngineeringHold(jointType: JointType): boolean { return this.hasFor(RELEASE_ENGINEERING_HOLD_PERMISSION, jointType); }
   /* type engineering values (GWP, WTN, process, preheat/interpass, filler) on welding routings the
      external system sent nothing for, kept without signing: only groups with the Engineering Override
      permission (Engineering, Developer; Administrators don't get it, admin-groups.ts) */
-  readonly canEnterEngineeringValues = computed(() => this.permissions().has(ENGINEERING_OVERRIDE_PERMISSION));
+  canEnterEngineeringValues(jointType: JointType): boolean { return this.hasFor(ENGINEERING_OVERRIDE_PERMISSION, jointType); }
   /* Deprogress needs Deprogress, or Deprogress Sold when the joint's routing is Sold (Admin > Groups) */
-  canDeprogress(sold: boolean): boolean {
-    return this.permissions().has(sold ? DEPROGRESS_SOLD_PERMISSION : DEPROGRESS_PERMISSION);
+  canDeprogress(jointType: JointType, sold: boolean): boolean {
+    return this.hasFor(sold ? DEPROGRESS_SOLD_PERMISSION : DEPROGRESS_PERMISSION, jointType);
   }
-  readonly canDeprogressAny = computed(() =>
-    this.permissions().has(DEPROGRESS_PERMISSION) || this.permissions().has(DEPROGRESS_SOLD_PERMISSION));
+  canDeprogressAny(jointType: JointType): boolean {
+    return this.hasFor(DEPROGRESS_PERMISSION, jointType) || this.hasFor(DEPROGRESS_SOLD_PERMISSION, jointType);
+  }
   readonly canManageGroups = computed(() => this.permissions().has(MANAGE_GROUPS_PERMISSION));
   readonly canMaintainAdminTables = computed(() =>
     this.permissions().has(MAINTAIN_ADMIN_TABLES_PERMISSION));
-  /* Admin > Routing Override and the setRouting call (Routing Override permission) */
-  readonly canOverrideRouting = computed(() => this.permissions().has(ROUTING_OVERRIDE_PERMISSION));
+  /* Admin > Routing Override and the setRouting call (Routing Override permission); no joint type = any */
+  canOverrideRouting(jointType?: JointType): boolean { return this.hasFor(ROUTING_OVERRIDE_PERMISSION, jointType); }
   readonly canAccessAdmin = computed(() =>
     this.canManageGroups() || this.canMaintainAdminTables() || this.canOverrideRouting() || this.canAccessApi());
   readonly canSearch = computed(() => this.permissions().has(VIEW_PERMISSION));
-  readonly canViewJoint = computed(() => this.permissions().has(JOINT_DETAILS_PERMISSION));
-  readonly canViewJointHistory = computed(() => this.permissions().has(JOINT_HISTORY_PERMISSION));
+  /* no joint type = any joint type (a page listing joints without a joint type) */
+  canViewJoint(jointType?: JointType): boolean { return this.hasFor(JOINT_DETAILS_PERMISSION, jointType); }
+  canViewJointHistory(jointType?: JointType): boolean { return this.hasFor(JOINT_HISTORY_PERMISSION, jointType); }
   readonly canViewHistoryPage = computed(() => this.permissions().has(HISTORY_PAGE_PERMISSION));
   readonly canAccessApi = computed(() => this.permissions().has(API_ACCESS_PERMISSION));
   readonly canAccessWeldRecordServices = computed(() => this.canAccessApi() || this.canManageMakeup());
@@ -93,7 +94,7 @@ export class ViewerService {
 
   canSignType(jointType: JointType, type: string): boolean {
     return this.hasFullWorkflowAccess() || (!!findSignoffType(jointType, type) &&
-      this.signoffGroups().some(group => group.allowed.includes(signoffPermission(type))));
+      this.signoffGroups().some(group => group.allowed.includes(jointPermission(jointType, signoffPermission(type)))));
   }
 
   /* a group signs a routing as a Type when it has that Type's permission (Admin > Groups; Excavation NDT
@@ -104,7 +105,7 @@ export class ViewerService {
     if (this.hasFullWorkflowAccess()) return true;
     if (!findSignoffType(stage.jointType, type)) return false;
 
-    const permission = isExcavationNdtStageId(stage.id) ? SIGN_EXCAVATION_NDT_PERMISSION : signoffPermission(type);
+    const permission = jointPermission(stage.jointType, isExcavationNdtStageId(stage.id) ? SIGN_EXCAVATION_NDT_PERMISSION : signoffPermission(type));
     const personas = (stage.role ?? '').split('|').filter(Boolean);
     return this.signoffGroups().some(group =>
       group.allowed.includes(permission) && group.personas.some(persona => personas.includes(persona)));
@@ -130,6 +131,12 @@ export class ViewerService {
     effect(() => {
       if (this.selectedStatusId() && !this.actingStatus()) this.selectedStatusId.set('');
     });
+  }
+
+  /* a joint-type permission (Admin > Groups) for this joint type, or for any joint type when none is given */
+  private hasFor(key: string, jointType?: JointType): boolean {
+    const allowed = this.permissions();
+    return (jointType ? [jointType] : JOINT_TYPES).some(type => allowed.has(jointPermission(type, key)));
   }
 
   private isMakeupForeman(id: string): boolean {

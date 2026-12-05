@@ -73,14 +73,16 @@ test.describe('Signoff Types', () => {
   });
 });
 
-/* FIXME until decided (Tasks.md): a Sign <Type> grant is one permission for every joint type, but deleting the
-   Type from Pipe takes it from every group although Structural still has the Type. */
-test.fixme('deleting a Pipe Type keeps the grant for a Type Structural still has', async ({ page }) => {
+/* a Sign permission is kept per joint type, so deleting a Pipe Type leaves Structural's grant alone */
+test('deleting a Pipe Type keeps the grant for a Type Structural still has', async ({ page }) => {
   await page.goto('/admin/signoff-types');
   await rowNamed(page, 'Weld Build-Up').getByRole('button', { name: 'Delete' }).click();
   await confirmDelete(page);
-  await page.goto('/admin/groups');
   const welding = page.getByRole('row').filter({ has: page.getByRole('cell', { name: 'Welders who handle welding routings.', exact: true }) });
+  await page.goto('/admin/groups');
+  await expect(welding).toContainText('Sign Root');
+  await expect(welding).not.toContainText('Sign Weld Build-Up');
+  await page.goto('/admin/groups?type=structural');
   await expect(welding).toContainText('Sign Weld Build-Up');
 });
 

@@ -1,14 +1,6 @@
 /* What changed between two versions of a group, as History lines for Admin > Groups. before is
    missing for an added group, after for a deleted one. */
-import { PERMISSION_CATEGORIES, permissionsIn, type AdminGroup } from '../../data/admin-groups';
-
-export function permissionLabel(key: string): string {
-  for (const category of PERMISSION_CATEGORIES) {
-    const found = permissionsIn(category).find(permission => permission.key === key);
-    if (found) return found.label;
-  }
-  return key;
-}
+import { permissionLabel, type AdminGroup } from '../../data/admin-groups';
 
 const added = <T>(from: readonly T[], to: readonly T[]) => to.filter(value => !from.includes(value));
 

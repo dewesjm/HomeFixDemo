@@ -71,7 +71,7 @@ test('View can read joints and use each History permission independently', async
   // Use the same persisted group rows that the in-app editor writes.
   await page.evaluate(key => {
     localStorage.setItem(key, JSON.stringify([
-      { id: 'g10', name: 'View', description: '', personas: [], allowed: ['view', 'joint-details', 'joint-history'] },
+      { id: 'g10', name: 'View', description: '', personas: [], allowed: ['view', 'pipe:joint-details', 'pipe:joint-history'] },
     ]));
   }, STORAGE.adminGroups);
   await page.reload();
@@ -270,7 +270,7 @@ test('Joint details has a History icon button for this joint, shown with the Joi
     localStorage.setItem(key as string, JSON.stringify([{ id: 'g10', name: 'View', description: '', personas: [], allowed: list }]));
   }, [STORAGE.adminGroups, allowed] as const);
 
-  await viewGroup(['view', 'joint-details', 'joint-history']);
+  await viewGroup(['view', 'pipe:joint-details', 'pipe:joint-history']);
   await page.goto(jointUrl(FIT_JOINT));
   const historyButton = page.getByRole('button', { name: "Open this joint's History" });
   await expect(historyButton).toHaveAttribute('title', "This joint's History");
@@ -278,7 +278,7 @@ test('Joint details has a History icon button for this joint, shown with the Joi
   await expect(page).toHaveURL(new RegExp(`jointHistory=`));
   await expect(page.getByRole('heading', { name: 'History' })).toBeVisible();
 
-  await viewGroup(['view', 'joint-details']);
+  await viewGroup(['view', 'pipe:joint-details']);
   await page.goto(jointUrl(FIT_JOINT));
   await expect(page.getByRole('heading', { name: 'Joint details' })).toBeVisible();
   await expect(page.getByRole('button', { name: "Open this joint's History" })).toHaveCount(0);

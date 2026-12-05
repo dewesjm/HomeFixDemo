@@ -21,7 +21,7 @@ export class JointRoutingWritesService {
     const found = findJoint(key);
     if (!found.ok) return found;
     const sold = isSold(this.store.workflowFor(found.data)().stages);
-    if (!this.viewer.canDeprogress(sold)) {
+    if (!this.viewer.canDeprogress(found.data.jointType, sold)) {
       return jointFailure(sold ? 'You do not have permission to deprogress Sold joints.' : 'You do not have permission to deprogress joints.', 'Access denied');
     }
     if (!reason.trim()) return jointFailure('Enter a reason for Deprogress.', 'Reason required');
@@ -32,11 +32,11 @@ export class JointRoutingWritesService {
   }
 
   setRouting(key: JointKey, routingId: string, reason: string): JointResult<{ routing: string }> {
-    if (!this.viewer.canOverrideRouting()) {
-      return jointFailure('You do not have permission to override routing.', 'Access denied');
-    }
     const found = findJoint(key);
     if (!found.ok) return found;
+    if (!this.viewer.canOverrideRouting(found.data.jointType)) {
+      return jointFailure('You do not have permission to override routing.', 'Access denied');
+    }
     if (!reason.trim()) return jointFailure('Enter a reason for the Routing Override.', 'Reason required');
     const workflow = this.store.workflowFor(found.data);
     const { stages } = workflow();

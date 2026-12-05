@@ -3,6 +3,7 @@ import { AdminRepairCodesComponent } from './weld-record/admin/repair-codes/repa
 import { AdminWeldColorsComponent } from './weld-record/admin/weld-colors/weld-colors.component';
 import { AdminServicesComponent } from './weld-record/admin/services/services.component';
 import { ViewerService } from './weld-record/access-logic/viewer.service';
+import { findJointByAnyId } from './weld-record/joint-link-logic/joint-route';
 import { inject } from '@angular/core';
 import { ActivatedRouteSnapshot, CanActivateFn, Router, Routes } from '@angular/router';
 import { canDeactivateGuard } from './shared/can-deactivate.guard';
@@ -67,7 +68,7 @@ export const routes: Routes = [
     loadComponent: () => import('./weld-record/offline-prepare-page/offline-prepare-page.component').then(m => m.OfflinePreparePageComponent) },
   { path: 'offline/joints/:hull/:drawing/:joint', title: 'EWR - Offline Joint Details',
     loadComponent: () => import('./weld-record/offline-joint-page/offline-joint-page.component').then(m => m.OfflineJointPageComponent),
-    canActivate: [requireWeldRecordAccess(viewer => viewer.canViewJoint())] },
+    canActivate: [requireWeldRecordAccess(viewer => viewer.canViewJoint('pipe'))] },
   /* Pipe Welding is the Advanced Search page */
   { path: 'pipe-welding', component: PipeWeldingPageComponent, title: 'EWR - Pipe Welding' },
   { path: 'structural-welding', component: StructuralWeldingPageComponent, title: 'EWR - Structural Welding' },
@@ -86,8 +87,8 @@ export const routes: Routes = [
     runGuardsAndResolvers: 'paramsOrQueryParamsChange',
     canActivate: [(route: ActivatedRouteSnapshot) => {
       const viewer = inject(ViewerService);
-      const jointHistory = route.queryParamMap.has('jointHistory');
-      return (jointHistory ? viewer.canViewJointHistory() : viewer.canViewHistoryPage())
+      const jointHistory = route.queryParamMap.get('jointHistory');
+      return (jointHistory !== null ? viewer.canViewJointHistory(findJointByAnyId(jointHistory)?.jointType) : viewer.canViewHistoryPage())
         || inject(Router).parseUrl('/pipe-welding');
     }] },
   { path: 'makeup', component: MakeupPageComponent, title: 'EWR - Makeup', canActivate: [requireWeldRecordAccess(viewer => viewer.canViewMakeup())] },
@@ -112,7 +113,7 @@ export const routes: Routes = [
     canActivate: [() => inject(ViewerService).canAccessWeldRecordServices() || inject(Router).parseUrl('/pipe-welding')] },
   { path: 'admin/banner', component: AdminBannerComponent, title: 'EWR - Banner', canActivate: [requireAdminTablesAccess] },
   { path: 'admin/joint-designs', component: AdminJointDesignsComponent, title: 'EWR - Joint Designs', canActivate: [requireAdminTablesAccess] },
-  { path: 'admin/groups', component: AdminGroupsComponent, title: 'EWR - Groups', canActivate: [requireWeldRecordAccess(viewer => viewer.canManageGroups())] },
+  { path: 'admin/groups', component: JointTypeSettingsPageComponent, data: { page: AdminGroupsComponent }, title: 'EWR - Groups', canActivate: [requireWeldRecordAccess(viewer => viewer.canManageGroups())] },
   { path: 'admin/qualifications', component: AdminQualificationsComponent, title: 'EWR - Qualifications', canActivate: [requireAdminTablesAccess] },
   { path: 'changelog', component: ChangelogComponent, title: 'Change Log' },
   { path: 'system-map', component: SystemMapComponent, title: 'System Map' },
@@ -121,8 +122,8 @@ export const routes: Routes = [
   { path: 'admin/quick-links', component: AdminQuickLinksComponent, title: 'EWR - Quick Links', canActivate: [requireAdminTablesAccess] },
   { path: 'admin/feature-toggles', component: AdminFeatureTogglesComponent, title: 'EWR - Feature Toggles', canActivate: [requireAdminTablesAccess] },
 
-  { path: 'jobs/:hull/:drawing/:joint', component: JointPageComponent, title: 'EWR - Hull Details', canActivate: [requireWeldRecordAccess(viewer => viewer.canViewJoint())], canDeactivate: [canDeactivateGuard] },
-  { path: 'structural/:hull/:drawing/:joint', component: JointPageComponent, title: 'EWR - Hull Details', data: { jointType: 'structural' }, canActivate: [requireWeldRecordAccess(viewer => viewer.canViewJoint())], canDeactivate: [canDeactivateGuard] },
+  { path: 'jobs/:hull/:drawing/:joint', component: JointPageComponent, title: 'EWR - Hull Details', canActivate: [requireWeldRecordAccess(viewer => viewer.canViewJoint('pipe'))], canDeactivate: [canDeactivateGuard] },
+  { path: 'structural/:hull/:drawing/:joint', component: JointPageComponent, title: 'EWR - Hull Details', data: { jointType: 'structural' }, canActivate: [requireWeldRecordAccess(viewer => viewer.canViewJoint('structural'))], canDeactivate: [canDeactivateGuard] },
 
   /* ── Weld Planning routes (separate system) ── */
   { path: 'weld-planning', component: WeldPlanningListComponent, title: 'EWP - Joint Search' },

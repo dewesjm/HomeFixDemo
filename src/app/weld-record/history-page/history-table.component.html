@@ -77,7 +77,7 @@
         </td>
         @if (all) {
           <td>
-            @if (viewer.canViewJoint()) {
+            @if (viewer.canViewJoint(r.jointType)) {
             <button type="button" class="btn btn-primary btn-xs" title="Job details" (click)="openDetails(r)">
               <svg lucideArrowUpRight class="size-3"></svg>
             </button>

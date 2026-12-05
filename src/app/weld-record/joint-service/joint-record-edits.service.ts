@@ -78,18 +78,18 @@ export class JointRecordEditsService {
   }
 
   addReference(key: JointKey, name: string): JointResult<{ references: Reference[] }> {
-    if (!this.viewer.canEditReferences()) return denied();
     const found = findJoint(key);
     if (!found.ok) return found;
+    if (!this.viewer.canEditReferences(found.data.jointType)) return denied();
     if (!name.trim()) return jointFailure('Enter the reference file name.', 'Name required');
     this.references.addReference(found.data, name.trim());
     return { ok: true, data: { references: [...this.store.workflowFor(found.data)().references] } };
   }
 
   removeReference(key: JointKey, id: string): JointResult<{ references: Reference[] }> {
-    if (!this.viewer.canEditReferences()) return denied();
     const found = findJoint(key);
     if (!found.ok) return found;
+    if (!this.viewer.canEditReferences(found.data.jointType)) return denied();
     const workflow = this.store.workflowFor(found.data);
     if (!workflow().references.some(reference => reference.id === id)) {
       return jointFailure('This joint has no reference with that ID.', 'Not found');
@@ -99,11 +99,11 @@ export class JointRecordEditsService {
   }
 
   setFabricationData(key: JointKey, field: string, value: string): JointResult<{ fabricationData: Record<string, string> }> {
-    if (!this.viewer.canEditFabrication()) {
-      return jointFailure('Editing fabrication data requires the Edit fabrication fields permission.', 'Access denied');
-    }
     const found = findJoint(key);
     if (!found.ok) return found;
+    if (!this.viewer.canEditFabrication(found.data.jointType)) {
+      return jointFailure('Editing fabrication data requires the Edit fabrication fields permission.', 'Access denied');
+    }
     const job = found.data;
     const workflow = this.store.workflowFor(job);
     const current = workflow();

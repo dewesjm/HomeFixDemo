@@ -26,7 +26,7 @@ export class OfflinePreparationService {
   private readonly zone = inject(NgZone);
 
   async prepareOffline(joints: unknown): Promise<OfflinePreparationResult> {
-    if (!this.viewer.canViewJoint()) return { ready: false, joints: [], error: 'Joint Details is unavailable for this viewer.' };
+    if (!this.viewer.canViewJoint('pipe')) return { ready: false, joints: [], error: 'Joint Details is unavailable for this viewer.' };
     if (!this.updates.isEnabled) return { ready: false, joints: [], error: 'Use a production build to prepare offline work.' };
     if (!Array.isArray(joints) || !joints.length || !joints.every(isOfflineJointKey)) {
       return { ready: false, joints: [], error: 'Supply at least one joint with hull, drawing and joint.' };

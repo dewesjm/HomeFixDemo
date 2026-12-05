@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { INSPECTOR_GROUP_ID, signoffPermission } from '../../data/admin-groups';
+import { INSPECTOR_GROUP_ID, jointPermission, signoffPermission } from '../../data/admin-groups';
 import { loadGroupHistory } from '../../data/admin-group-history';
 import { GroupsStore } from './groups.store';
 import { ViewerService } from './viewer.service';
@@ -22,16 +22,16 @@ describe('GroupsStore change history', () => {
 
   it('records added, changed and deleted groups with who made them', () => {
     const start = store.history().length;
-    store.save({ id: 'test', name: 'Testers', description: '', personas: ['Fitting'], allowed: [signoffPermission('fit')] });
-    store.save({ ...store.groups().find(g => g.id === 'test')!, name: 'QA', personas: [], allowed: [signoffPermission('vt')] });
+    store.save({ id: 'test', name: 'Testers', description: '', personas: ['Fitting'], allowed: [jointPermission('pipe', signoffPermission('fit'))] });
+    store.save({ ...store.groups().find(g => g.id === 'test')!, name: 'QA', personas: [], allowed: [jointPermission('pipe', signoffPermission('vt'))] });
     store.remove('test');
 
     const [added, changed, deleted] = store.history().slice(start);
     expect(added).toEqual(jasmine.objectContaining({ action: 'Added', group: 'Testers', who: 'Alex' }));
-    expect(added.changes).toEqual(['Added persona Fitting', 'Granted Sign Fit']);
-    expect(changed.changes).toEqual(['Name: "Testers" → "QA"', 'Removed persona Fitting', 'Granted Sign VT', 'Removed Sign Fit']);
+    expect(added.changes).toEqual(['Added persona Fitting', 'Granted Pipe: Sign Fit']);
+    expect(changed.changes).toEqual(['Name: "Testers" → "QA"', 'Removed persona Fitting', 'Granted Pipe: Sign VT', 'Removed Pipe: Sign Fit']);
     expect(deleted).toEqual(jasmine.objectContaining({ action: 'Deleted', group: 'QA' }));
-    expect(deleted.changes).toEqual(['Had Sign VT']);
+    expect(deleted.changes).toEqual(['Had Pipe: Sign VT']);
   });
 
   it('skips a save that changes nothing and logs a deleted Signoff Type per group', () => {
@@ -39,10 +39,14 @@ describe('GroupsStore change history', () => {
     store.save(store.groups().find(g => g.id === INSPECTOR_GROUP_ID)!);
     expect(store.history().length).toBe(start);
 
-    store.removePermission(signoffPermission('vt'), 'Sign VT');
+    store.removePermission(jointPermission('pipe', signoffPermission('vt')), 'Pipe: Sign VT');
     const entries = store.history().slice(start);
     expect(entries.map(e => e.group)).toEqual(['Inspector', 'NQC Inspector']);
-    expect(entries[0].changes).toEqual(['Removed Sign VT (Signoff Type deleted)']);
+    expect(entries[0].changes).toEqual(['Removed Pipe: Sign VT (Signoff Type deleted)']);
+    /* the other joint type keeps its own Sign VT */
+    const inspector = store.groups().find(g => g.id === INSPECTOR_GROUP_ID)!;
+    expect(inspector.allowed).toContain(jointPermission('structural', signoffPermission('vt')));
+    expect(inspector.allowed).not.toContain(jointPermission('pipe', signoffPermission('vt')));
   });
 
   it('records an empty new group and keeps the history after a reload', () => {

@@ -1,5 +1,5 @@
 import { all, is } from '../conditions-logic/condition-builders';
-import { ADMINISTRATORS_GROUP_ID, FITTING_GROUP_ID, MAINTAIN_ADMIN_TABLES_PERMISSION, MANAGE_GROUPS_PERMISSION, permissionsIn, signoffPermission, WELDING_GROUP_ID } from '../../data/admin-groups';
+import { ADMINISTRATORS_GROUP_ID, FITTING_GROUP_ID, MAINTAIN_ADMIN_TABLES_PERMISSION, MANAGE_GROUPS_PERMISSION, permissionsIn, jointPermission, signoffPermission, WELDING_GROUP_ID } from '../../data/admin-groups';
 import { GroupsStore } from '../access-logic/groups.store';
 import { ViewerService } from '../access-logic/viewer.service';
 import { TestBed } from '@angular/core/testing';
@@ -86,7 +86,7 @@ describe('SignoffService', () => {
     expect(store.workflowFor(job)().stages.find(s => s.id === 'root-weld')!.signed).toBeFalse();
 
     const welding = groups.groups().find(group => group.id === WELDING_GROUP_ID)!;
-    groups.save({ ...welding, personas: [...welding.personas, 'Inspector'], allowed: [...welding.allowed, signoffPermission('vt')] });
+    groups.save({ ...welding, personas: [...welding.personas, 'Inspector'], allowed: [...welding.allowed, jointPermission('pipe', signoffPermission('vt'))] });
     expect(service.signStage(job, 'root-weld')).toBeTrue();
     expect(store.workflowFor(job)().stages.find(s => s.id === 'root-ndt-vt5x')!.signed).toBeTrue();
   });
@@ -708,9 +708,9 @@ describe('SignoffService', () => {
       expect(viewer.canViewJoint()).toBeTrue();
       expect(viewer.canViewJointHistory()).toBeTrue();
       expect(viewer.canViewHistoryPage()).toBeTrue();
-      expect(viewer.canEditFabrication()).toBeTrue();
+      expect(viewer.canEditFabrication('pipe')).toBeTrue();
       expect(viewer.canAccessAdmin()).toBeFalse();
-      expect(viewer.canEditReferences()).toBeFalse();
+      expect(viewer.canEditReferences('pipe')).toBeFalse();
       expect(viewer.canSignRouting(routing('repair'), 'repair')).toBeFalse();
       expect(viewer.canSignRouting(routing('pre-fit'), 'pre-fit')).toBe(person === 'nqc-inspector');
 
@@ -734,9 +734,9 @@ describe('SignoffService', () => {
       expect(viewer.canViewJoint()).toBeTrue();
       expect(viewer.canViewJointHistory()).toBeTrue();
       expect(viewer.canViewHistoryPage()).toBeTrue();
-      expect(viewer.canEditFabrication()).toBeFalse();
+      expect(viewer.canEditFabrication('pipe')).toBeFalse();
       expect(viewer.canAccessAdmin()).toBeFalse();
-      expect(viewer.canEditReferences()).toBeFalse();
+      expect(viewer.canEditReferences('pipe')).toBeFalse();
       expect(viewer.canSignRouting(routing(otherReview), otherReview)).toBeFalse();
       expect(viewer.canSignRouting(routing('repair'), 'repair')).toBeFalse();
       expect(viewer.canSignRouting(routing(ownReview), ownReview)).toBeTrue();
@@ -752,7 +752,7 @@ describe('SignoffService', () => {
     expect(viewer.canViewJointHistory()).toBeTrue();
     expect(viewer.canViewHistoryPage()).toBeTrue();
     expect(viewer.canAccessAdmin()).toBeFalse();
-    expect(viewer.canEditReferences()).toBeFalse();
+    expect(viewer.canEditReferences('pipe')).toBeFalse();
     expect(viewer.canSignRouting(routing('repair-2'), 'repair')).toBeTrue();
     expect(viewer.canSignRouting(routing('root-weld'), 'root')).toBeFalse();
 
@@ -812,7 +812,7 @@ describe('SignoffService', () => {
     const viewer = TestBed.inject(ViewerService);
     const groups = TestBed.inject(GroupsStore);
     const fitting = groups.groups().find(group => group.id === FITTING_GROUP_ID)!;
-    groups.save({ ...fitting, allowed: [...fitting.allowed, signoffPermission('fitup-release')] });
+    groups.save({ ...fitting, allowed: [...fitting.allowed, jointPermission('pipe', signoffPermission('fitup-release'))] });
     updateStageTemplate('pipe', 'fitup-release', { persona: 'Fitting' });
     try {
       const job = weldingJob();

@@ -36,7 +36,8 @@ import { HistoryTableState } from './history-table-state';
 export class HistoryPageComponent {
   readonly viewer = inject(ViewerService);
   readonly jointHistory = signal<string | null>(null);
-  readonly canView = computed(() => this.jointHistory() !== null ? this.viewer.canViewJointHistory() : this.viewer.canViewHistoryPage());
+  /* one joint's History needs the Joint History permission for that joint's type */
+  readonly canView = computed(() => this.jointHistory() !== null ? this.viewer.canViewJointHistory(findJointByAnyId(this.jointHistory()!)?.jointType) : this.viewer.canViewHistoryPage());
   private store = inject(WorkflowStore);
   private routingWrites = inject(JointRoutingWritesService);
   private route = inject(ActivatedRoute);

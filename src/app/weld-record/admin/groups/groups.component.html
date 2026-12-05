@@ -1,5 +1,6 @@
 <h2 class="section-title">Groups</h2>
-<p class="text-sm mb-sm">Set the queues and actions available to each AD group. The Signoff Types permissions come from Admin > Signoff Types.</p>
+<p class="text-sm mb-sm">Set the queues and actions available to each AD group. Joint, Routing, Data Entry and Signoff Types permissions are set per joint type; the Signoff Types permissions come from Admin > Signoff Types.</p>
+<app-joint-type-select />
 
 <app-table-toolbar [table]="table" searchPlaceholder="Search groups…" addLabel="Add group"
                    [showExport]="false" (add)="addRow()" />
@@ -54,7 +55,7 @@
           @if (draft()?.id === row.id && !isPrivilegedGroup(row.id)) {
             @for (cat of categories; track cat) {
               <div class="mb-2 last:mb-0">
-                <div class="font-semibold mb-1">{{ cat }}</div>
+                <div class="font-semibold mb-1">{{ categoryHeading(cat) }}</div>
                 <div class="flex flex-col gap-1 pl-4">
                   @for (p of permissionsIn(cat); track p.key) {
                     <label class="flex items-center gap-2 cursor-pointer">
@@ -70,7 +71,7 @@
           } @else {
             @for (line of summary(row.allowed); track line.category) {
               <div class="mb-2 last:mb-0">
-                <div class="font-semibold">{{ line.category }}</div>
+                <div class="font-semibold">{{ categoryHeading(line.category) }}</div>
                 @for (label of line.labels; track label) { <div class="pl-4">{{ label }}</div> }
               </div>
             } @empty {

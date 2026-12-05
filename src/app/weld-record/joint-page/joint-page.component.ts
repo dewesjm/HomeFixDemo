@@ -86,7 +86,7 @@ export class JointPageComponent implements OnDestroy {
   private formErrors = inject(SignoffFormErrorsService);
 
   /* pipe or structural, from the route the page was opened on */
-  private readonly jointType: DetailsJointType = this.route.snapshot.data?.['jointType'] ?? 'pipe';
+  protected readonly jointType: DetailsJointType = this.route.snapshot.data?.['jointType'] ?? 'pipe';
   job: Job | undefined = findJointByRoute(this.route.snapshot.paramMap.get('hull'), this.route.snapshot.paramMap.get('drawing'), this.route.snapshot.paramMap.get('joint'), this.jointType);
   wf = this.job ? this.store.workflowFor(this.job) : null;
 
@@ -154,7 +154,7 @@ export class JointPageComponent implements OnDestroy {
   jobComplete = computed(() => (this.wf ? allRequiredSigned(this.wf().stages) : false));
   soldSigned = computed(() => !!this.wf?.().stages.some(s => closesJoint(s.id) && s.signed));
   /* fabrication fields locked unless the current step has Fabrication editable (Admin > Routing Settings) */
-  fabLocked = computed(() => !this.viewer.canEditFabrication() || !!this.wf && !!this.job && !fabricationEditable(this.wf().stages));
+  fabLocked = computed(() => !this.viewer.canEditFabrication(this.jointType) || !!this.wf && !!this.job && !fabricationEditable(this.wf().stages));
   /* id of stage awaiting sign-off, null when done */
   activeStage = computed(() => (this.wf ? activeStageId(this.wf().stages) : null));
   rejectedCount = computed(() =>
@@ -216,7 +216,7 @@ export class JointPageComponent implements OnDestroy {
   /* an unsigned welding routing the external system sent nothing for, and a viewer who may type its
      engineering values without signing it */
   private canEnterEngineering(stage: WorkflowStage): boolean {
-    return !!stage.engineeringEntry && this.viewer.canEnterEngineeringValues();
+    return !!stage.engineeringEntry && this.viewer.canEnterEngineeringValues(this.jointType);
   }
 
   private canSelectType(stage: WorkflowStage, i: number): boolean {
@@ -282,10 +282,10 @@ export class JointPageComponent implements OnDestroy {
       canSignType: (s, type) => this.viewer.canSignRouting(s, type),
       showRestrictedWorkflowActions: () => this.viewer.showRestrictedWorkflowActions(),
       canChooseType: (s, type) => this.canSelectType(s, this.selectedRouting()) && this.viewer.canSignRouting(s, type),
-      canEditReferences: () => this.viewer.canEditReferences(),
-      canUseForemanOverride: () => this.viewer.canUseForemanOverride(),
-      canReleaseEngineeringHold: () => this.viewer.canReleaseEngineeringHold(),
-      canEnterEngineeringValues: () => this.viewer.canEnterEngineeringValues(),
+      canEditReferences: () => this.viewer.canEditReferences(this.jointType),
+      canUseForemanOverride: () => this.viewer.canUseForemanOverride(this.jointType),
+      canReleaseEngineeringHold: () => this.viewer.canReleaseEngineeringHold(this.jointType),
+      canEnterEngineeringValues: () => this.viewer.canEnterEngineeringValues(this.jointType),
       engineeringEntryOnly: (s) => !this.canSign(s) && this.canEnterEngineering(s),
       editable: (s) => this.editable(s),
       inputsEditable: (s, i) => this.inputsEditable(s, i),
@@ -302,9 +302,9 @@ export class JointPageComponent implements OnDestroy {
       reportedDeviations: (s) => ov.reported()[s.id] ?? [],
       foremanOverride: (s) => ov.foremanOverride(s),
       engineeringOverrideAvailable: (s) =>
-        (this.viewer.canEnterEngineeringValues() || this.viewer.showRestrictedWorkflowActions()) && ov.engineeringOverrideAvailable(s),
+        (this.viewer.canEnterEngineeringValues(this.jointType) || this.viewer.showRestrictedWorkflowActions()) && ov.engineeringOverrideAvailable(s),
       engineeringOverride: (s) => {
-        if (this.viewer.canEnterEngineeringValues()) ov.engineeringOverrideClick(s);
+        if (this.viewer.canEnterEngineeringValues(this.jointType)) ov.engineeringOverrideClick(s);
       },
       removeForemanOverride: (s, i) => ov.removeForemanOverride(s, i),
       engineeringLocked: (s, k) => ov.engineeringLocked(s, k),
@@ -449,7 +449,7 @@ export class JointPageComponent implements OnDestroy {
 
   private canEditReferences(): boolean {
     const stage = this.wf?.().stages[this.selectedRouting()];
-    return this.viewer.canEditReferences() || (!!stage && this.editable(stage));
+    return this.viewer.canEditReferences(this.jointType) || (!!stage && this.editable(stage));
   }
 
   /* where "Back" /post-signoff navigation returns to, based on how this screen was opened */

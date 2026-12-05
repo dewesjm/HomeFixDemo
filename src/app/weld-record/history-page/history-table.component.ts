@@ -90,12 +90,12 @@ export class HistoryTableComponent {
   });
 
   isDeprogressable(r: HistoryRow): boolean {
-    return (this.viewer.canDeprogressAny() || this.viewer.showRestrictedWorkflowActions()) && this.actionKeys().deprogress.has(r.key);
+    return (this.viewer.canDeprogressAny(r.jointType) || this.viewer.showRestrictedWorkflowActions()) && this.actionKeys().deprogress.has(r.key);
   }
 
   /* Deprogress or, on a Sold joint, Deprogress Sold (Admin > Groups) */
   canDeprogress(r: HistoryRow): boolean {
-    return this.viewer.canDeprogress(this.actionKeys().sold.has(r.key));
+    return this.viewer.canDeprogress(r.jointType, this.actionKeys().sold.has(r.key));
   }
 
   /* shown when the viewer may correct it; greyed out for groups with restriction messages */
