@@ -7,12 +7,15 @@ const PORT = 4321;
 
 export default defineConfig({
   testDir: 'e2e',
-  fullyParallel: false,
-  workers: 1,
+  /* tests run at once, each in its own browser context against the one dev server; locally half the CPU cores,
+     on the CI runner two */
+  fullyParallel: true,
+  workers: process.env['CI'] ? 2 : undefined,
   forbidOnly: !!process.env['CI'],
   retries: 0,
-  /* the longest joint flows take about 20s here and over 30s on the CI runner */
-  timeout: 60_000,
+  /* tests running at once slow each other down about threefold: a joint flow of about 20s alone takes up to 60s
+     here; the longest journeys call test.slow() for three times this limit */
+  timeout: 90_000,
   reporter: process.env['CI'] ? [['list'], ['html', { open: 'never' }]] : 'list',
   use: {
     baseURL: `http://localhost:${PORT}`,

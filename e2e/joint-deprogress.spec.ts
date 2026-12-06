@@ -7,6 +7,7 @@ import {
 } from './support/joint-page';
 
 test('Deprogress an UNSAT NDT: the Repair goes, Repair # is back to 00 and the NDT can be signed again', async ({ page }) => {
+  test.slow(); /* a long journey: three times the usual time limit when tests run at once */
   await openJoint(page, ROOT_MTPT_JOINT);
   await typeSelect(page).selectOption({ label: 'PT' });
   const panel = signoffPanel(page);
@@ -62,6 +63,7 @@ test('Deprogress an UNSAT NDT: the Repair goes, Repair # is back to 00 and the N
 });
 
 test('Deprogress of a Cut brings back the Repair, fit-up data and Refit # 00; a second Deprogress takes back the UNSAT', async ({ page }) => {
+  test.slow(); /* a long journey: three times the usual time limit when tests run at once */
   await openJoint(page, ROOT_MTPT_JOINT);
   const thickness = await fabricationInput(page, 'Actual Thickness').inputValue();
   expect(thickness).not.toBe('');

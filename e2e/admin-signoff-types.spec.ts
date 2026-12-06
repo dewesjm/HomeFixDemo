@@ -159,6 +159,7 @@ test.describe('Signoff Type to Routing', () => {
   const expectTypes = (page: Page, types: string[]) => expect(typeSelect(page).locator('option:not([disabled])')).toHaveText(types);
 
   test('Enable when clauses joined by AND or OR decide whether the joint offers the Type', async ({ page }) => {
+    test.slow(); /* a long journey: three times the usual time limit when tests run at once */
     await page.goto('/admin/signoff-type-routing');
     await expect(buildUpText(page)).toHaveText('Weld Build-Up — Enable when: Always');
     await button(rowNamed(page, 'Fit'), 'Edit routing').click();
@@ -191,6 +192,7 @@ test.describe('Signoff Type to Routing', () => {
   });
 
   test('a clause needs a value; a nested group reads in brackets; Cancel undoes edits inside a saved group', async ({ page }) => {
+    test.slow(); /* a long journey: three times the usual time limit when tests run at once */
     await page.goto('/admin/signoff-type-routing');
     await button(rowNamed(page, 'Fit'), 'Edit routing').click();
     const when = enableWhen(page, 1);

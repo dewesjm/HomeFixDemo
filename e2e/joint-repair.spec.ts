@@ -13,6 +13,7 @@ const signRepair = (page: Page, code: 'Grind Only' | 'Weld Repair' | 'Cut') => s
 const dot = (page: Page, name: string) => routingPanel(page).getByText(name, { exact: true });
 
 test('an UNSAT NDT adds a Repair (Repair # 01); Grind Only sends the joint back to that NDT', async ({ page }) => {
+  test.slow(); /* a long journey: three times the usual time limit when tests run at once */
   await openJoint(page, ROOT_MTPT_JOINT);
   await expectRouting(page, 'Root NDT MT/PT');
   await expect(await jointDetail(page, 'Repair #')).toHaveText('00');
@@ -53,6 +54,7 @@ test('an UNSAT NDT adds a Repair (Repair # 01); Grind Only sends the joint back 
 });
 
 test('a second UNSAT after a Repair starts Repair # 02; SAT then moves the joint on with no Repair left', async ({ page }) => {
+  test.slow(); /* a long journey: three times the usual time limit when tests run at once */
   await openJoint(page, ROOT_MTPT_JOINT);
   await signInspection(page, 'MT', 'UNSAT');
   await expect(await jointDetail(page, 'Repair #')).toHaveText('01');
@@ -88,6 +90,7 @@ test('a second UNSAT after a Repair starts Repair # 02; SAT then moves the joint
 });
 
 test('Weld Repair adds Excavation NDT for the failed method; UNSAT goes back to the same Repair, SAT to the failed NDT', async ({ page }) => {
+  test.slow(); /* a long journey: three times the usual time limit when tests run at once */
   await openJoint(page, ROOT_MTPT_JOINT);
   await signInspection(page, 'MT', 'UNSAT');
   await expectRouting(page, 'Repair');
@@ -123,6 +126,7 @@ test('Weld Repair adds Excavation NDT for the failed method; UNSAT goes back to 
 });
 
 test('a failed PT on non-ferrous base metals gets a 5X Excavation NDT; SAT goes to Root NDT 5X/VT allowing 5X', async ({ page }) => {
+  test.slow(); /* a long journey: three times the usual time limit when tests run at once */
   await openJoint(page, ROOT_MTPT_JOINT);
   await signInspection(page, 'PT', 'UNSAT');
   await signRepair(page, 'Weld Repair');
@@ -137,6 +141,7 @@ test('a failed PT on non-ferrous base metals gets a 5X Excavation NDT; SAT goes 
 });
 
 test('Cut sends the joint back to Fit with blank fit-up data and Refit # 01', async ({ page }) => {
+  test.slow(); /* a long journey: three times the usual time limit when tests run at once */
   await openJoint(page, ROOT_MTPT_JOINT);
   await expect(await jointDetail(page, 'Refit #')).toHaveText('00');
   const thickness = await fabricationInput(page, 'Actual Thickness').inputValue();
