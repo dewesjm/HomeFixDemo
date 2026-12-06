@@ -20,7 +20,7 @@ import {
     LucideList, LucideListTree, LucideToggleRight, LucideDatabase, LucideLayoutList,
     LucideBug, LucideClipboardCheck, LucideDroplet, LucideMap, LucideListChecks, LucidePlug
 } from '@lucide/angular';
-import { getQuickLinks, QuickLink } from './data/quick-links';
+import { quickLinks } from './data/quick-links';
 import { ViewerService } from './weld-record/access-logic/viewer.service';
 import { featureToggles } from './data/feature-toggles';
 
@@ -71,7 +71,7 @@ export class AppComponent {
   @ViewChild('flatAdminDetails') flatAdminDetails?: ElementRef<HTMLDetailsElement>;
 
   /* demo only: admin-configurable shortcut links, shown in the top nav */
-  quickLinks = signal<QuickLink[]>(getQuickLinks());
+  quickLinks = quickLinks;
 
   private suppressToggle = false;
 

@@ -1,4 +1,5 @@
 /* Admin-configurable shortcut links (localStorage-backed), shown in the top nav */
+import { signal } from '@angular/core';
 import { STORAGE } from './storage-keys';
 
 export interface QuickLink {
@@ -19,6 +20,10 @@ export function getQuickLinks(): QuickLink[] {
   } catch { return []; }
 }
 
+/* the saved links, read by the Quick Links menu so a change on Admin > Quick Links shows there right away */
+export const quickLinks = signal<QuickLink[]>(getQuickLinks());
+
 export function setQuickLinks(links: QuickLink[]) {
   localStorage.setItem(LS_KEY, JSON.stringify(links));
+  quickLinks.set(getQuickLinks());
 }

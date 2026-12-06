@@ -109,17 +109,54 @@ test('Attribute Codes: Cancel drops a new row and restores an edited one', async
   await expect(cells(rowWith(page, 'PR')).nth(1)).toHaveText('PT ROOT IF ID-VT / NO RT');
 });
 
-/* FINDING: Admin > Attribute Codes keeps its changes in the page only: Save says "Code saved", but nothing is stored,
-   so a reload (or opening another page) brings back the starting rows and Joint Details never shows the change. */
-test.fixme('Attribute Codes: a changed description is kept and shows beside the code in Joint Details', async ({ page }) => {
-  await page.goto('/admin/attribute-codes');
-  await rowWith(page, 'IA').getByRole('button', { name: 'Edit IA' }).click();
-  await openRow(page).getByPlaceholder('e.g. PT ROOT IF ID-VT / NO RT').fill('PT/MT ID IF ACCESSIBLE');
-  await openRow(page).getByRole('button', { name: 'Save' }).click();
-  await page.reload();
-  await expect(cells(rowWith(page, 'IA')).nth(1)).toHaveText('PT/MT ID IF ACCESSIBLE');
+test('Attribute Codes: a changed description is kept and shows beside the code in Joint Details; a saved Code is locked', async ({ page }) => {
+  /* the joint's first attribute code, e.g. "IA PT/MT ID IF ACCESS" */
   await openJoint(page, ROOT_MTPT_JOINT);
-  await expect(await jointDetail(page, 'Attribute Codes')).toContainText('PT/MT ID IF ACCESSIBLE');
+  const shown = (await (await jointDetail(page, 'Attribute Code 1')).innerText()).trim();
+  const code = shown.split(' ')[0];
+  expect(shown.length).toBeGreaterThan(code.length);
+
+  await page.goto('/admin/attribute-codes');
+  await rowWith(page, code).getByRole('button', { name: `Edit ${code}` }).click();
+  await expect(openRow(page).getByPlaceholder('e.g. PR')).toHaveCount(0);
+  await openRow(page).getByPlaceholder('e.g. PT ROOT IF ID-VT / NO RT').fill('  CHANGED DESCRIPTION ');
+  await openRow(page).getByRole('button', { name: 'Save' }).click();
+  await expect(toast(page)).toContainText('Code saved');
+  await page.reload();
+  await expect(cells(rowWith(page, code)).nth(1)).toHaveText('CHANGED DESCRIPTION');
+  await openJoint(page, ROOT_MTPT_JOINT);
+  await expect(await jointDetail(page, 'Attribute Code 1')).toHaveText(`${code} CHANGED DESCRIPTION`);
+
+  /* Delete: the joint shows the bare code */
+  await page.goto('/admin/attribute-codes');
+  await rowWith(page, code).getByRole('button', { name: `Delete ${code}` }).click();
+  await confirmDelete(page);
+  await page.reload();
+  await expect(rowWith(page, code)).toHaveCount(0);
+  await openJoint(page, ROOT_MTPT_JOINT);
+  await expect(await jointDetail(page, 'Attribute Code 1')).toHaveText(code);
+});
+
+test('Attribute Codes: Save refuses a missing Code or Description and a Code already listed (case ignored); a new code is kept', async ({ page }) => {
+  await page.goto('/admin/attribute-codes');
+  const before = await rows(page).count();
+  await page.getByRole('button', { name: 'Add code' }).click();
+  const [code, description] = [openRow(page).getByPlaceholder('e.g. PR'), openRow(page).getByPlaceholder('e.g. PT ROOT IF ID-VT / NO RT')];
+  await openRow(page).getByRole('button', { name: 'Save' }).click();
+  await expect(toast(page)).toContainText('Enter a Code and a Description');
+  await code.fill('ZZ');
+  await openRow(page).getByRole('button', { name: 'Save' }).click();
+  await expect(toast(page).last()).toContainText('Enter a Code and a Description');
+  await code.fill('pr ');
+  await description.fill('Test code');
+  await openRow(page).getByRole('button', { name: 'Save' }).click();
+  await expect(toast(page).last()).toContainText('Attribute code already exists');
+  await code.fill('ZZ');
+  await openRow(page).getByRole('button', { name: 'Save' }).click();
+  await expect(toast(page).last()).toContainText('Code saved');
+  await page.reload();
+  await expect(rows(page)).toHaveCount(before + 1);
+  await expect(cells(rowWith(page, 'ZZ')).nth(1)).toHaveText('Test code');
 });
 
 test('Quick Links: a saved link shows in the Quick Links menu; Cancel restores; Delete removes it', async ({ page }) => {
@@ -134,12 +171,16 @@ test('Quick Links: a saved link shows in the Quick Links menu; Cancel restores; 
   await openRow(page).getByPlaceholder('https://…').fill('https://example.com/calendar');
   await openRow(page).getByRole('button', { name: 'Save' }).click();
   await expect(toast(page)).toContainText('Saved');
-  await page.reload();
-  await expect(rowWith(page, 'Shift Calendar')).toHaveCount(1);
 
+  /* the menu shows it at once, and after a reload */
   const menu = page.locator('.topnav-right details').filter({ has: page.locator('summary[title="Quick Links"]') });
   await menu.locator('summary').click();
   await expect(menu.getByRole('link', { name: 'Shift Calendar' })).toHaveAttribute('href', 'https://example.com/calendar');
+  await menu.locator('summary').click();
+  await page.reload();
+  await expect(rowWith(page, 'Shift Calendar')).toHaveCount(1);
+  await menu.locator('summary').click();
+  await expect(menu.getByRole('link', { name: 'Shift Calendar' })).toHaveCount(1);
   await menu.locator('summary').click();
 
   await rowWith(page, 'Shift Calendar').getByRole('button', { name: 'Edit Shift Calendar' }).click();
@@ -150,10 +191,42 @@ test('Quick Links: a saved link shows in the Quick Links menu; Cancel restores; 
 
   await rowWith(page, 'Shift Calendar').getByRole('button', { name: 'Delete Shift Calendar' }).click();
   await confirmDelete(page);
-  await page.reload();
-  await expect(rows(page)).toHaveCount(before);
   await menu.locator('summary').click();
   await expect(menu.getByRole('link', { name: 'Shift Calendar' })).toHaveCount(0);
+  await menu.locator('summary').click();
+  await page.reload();
+  await expect(rows(page)).toHaveCount(before);
+});
+
+test('Quick Links: Save refuses a missing Label or URL, a URL that isn\'t a web address, and a Label or URL already listed', async ({ page }) => {
+  await page.goto('/admin/quick-links');
+  await page.getByRole('button', { name: 'Add link' }).click();
+  const [label, url] = [openRow(page).getByPlaceholder('e.g. Google'), openRow(page).getByPlaceholder('https://…')];
+  await label.fill('Calendar');
+  await url.fill('https://example.com/calendar');
+  await openRow(page).getByRole('button', { name: 'Save' }).click();
+  await expect(toast(page)).toContainText('Saved');
+
+  await page.getByRole('button', { name: 'Add link' }).click();
+  for (const [l, u, message] of [
+    ['', '', 'Enter a Label and a URL'],
+    ['Wiki', '   ', 'Enter a Label and a URL'],
+    ['Wiki', 'not a url', 'Enter a URL starting with http:// or https://'],
+    ['Wiki', 'ftp://example.com', 'Enter a URL starting with http:// or https://'],
+    ['calendar ', 'https://example.com/wiki', 'Quick link label already exists'],
+    ['Wiki', 'HTTPS://example.com/calendar', 'Quick link URL already exists'],
+  ]) {
+    await label.fill(l);
+    await url.fill(u);
+    await openRow(page).getByRole('button', { name: 'Save' }).click();
+    await expect(toast(page).last()).toContainText(message);
+    await expect(openRow(page)).toHaveCount(1);
+  }
+  /* the unsaved row isn't stored when another row is deleted meanwhile */
+  await rowWith(page, 'Calendar').getByRole('button', { name: 'Delete Calendar' }).click();
+  await confirmDelete(page);
+  await page.reload();
+  await expect(page.getByText('No quick links yet.')).toBeVisible();
 });
 
 test('Banner: an enabled banner shows on the pages it applies to; disabled or Cleared it shows nowhere', async ({ page }) => {

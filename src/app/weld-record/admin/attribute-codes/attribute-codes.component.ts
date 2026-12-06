@@ -1,6 +1,5 @@
-// Admin → Attribute Codes: table-maintenance screen for the
-// shared code → description lookup. Inline row editing via a per-row `editingId` signal.
-// in database memory only
+/* Admin → Attribute Codes: the code → description list (data/attribute-codes.ts) shown in Joint Details and
+   Weld Planning, edited one row at a time. A saved row's Code can't be changed: joints store the code. */
 import { Component, computed, effect, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -10,9 +9,10 @@ import { ToastService } from '../../../shared/toast.service';
 import { ConfirmService } from '../../../shared/confirm.service';
 import { TableState } from '../../../shared/table-state';
 import { downloadCsv } from '../../../shared/export-csv';
-import { ATTRIBUTE_CODES } from '../../../data/attribute-codes';
+import { getAttributeCodes, setAttributeCodes } from '../../../data/attribute-codes';
 import { TableToolbarComponent } from '../../../shared/table-toolbar.component';
 import { SortHeaderComponent } from '../../../shared/sort-header.component';
+import { attributeCodeError } from './rules/attribute-code-validation';
 
 interface CodeRow {
   id: string;
@@ -23,14 +23,14 @@ interface CodeRow {
 @Component({
   selector: 'app-admin-attribute-codes',
   standalone: true,
-  imports: [TableToolbarComponent, SortHeaderComponent, 
+  imports: [TableToolbarComponent, SortHeaderComponent,
     CommonModule, FormsModule,
     LucidePencil, LucideCheck, LucideX, LucideTrash2
   ],
   templateUrl: './attribute-codes.component.html'
 })
 export class AdminAttributeCodesComponent {
-  rows = signal<CodeRow[]>(ATTRIBUTE_CODES.map(c => ({ id: c.code, code: c.code, description: c.description })));
+  rows = signal<CodeRow[]>(getAttributeCodes().map((c, i) => ({ id: `ac-${i}`, code: c.code, description: c.description })));
 
   table = new TableState<CodeRow>(['code', 'description']);
   visibleRows = computed(() => this.table.sorted());
@@ -46,6 +46,11 @@ export class AdminAttributeCodesComponent {
     effect(() => this.table.setRows(this.rows()));
   }
 
+  /* the new row being typed in, not saved yet (its Code can be typed) */
+  isUnsaved(row: CodeRow) {
+    return row.id === this.editingId() && !this.clonedRows[row.id];
+  }
+
   addRow() {
     const row: CodeRow = { id: `new-${++this.seq}`, code: '', description: '' };
     this.table.clearFilters();
@@ -56,6 +61,7 @@ export class AdminAttributeCodesComponent {
   deleteRow(row: CodeRow) {
     this.confirm.confirmDelete(row.code, () => {
       this.rows.update(r => r.filter(x => x.id !== row.id));
+      this.persist();
       this.messages.add({ severity: 'info', summary: 'Code deleted', life: 3000 });
     });
   }
@@ -66,8 +72,17 @@ export class AdminAttributeCodesComponent {
   }
 
   saveEdit(row: CodeRow) {
+    row = this.rows().find(x => x.id === row.id)!;
+    const error = attributeCodeError(row, this.rows().filter(x => x.id !== row.id && !this.isUnsaved(x)));
+    if (error) {
+      this.messages.add({ severity: 'warn', summary: error, life: 3000 });
+      return;
+    }
+    row = { ...row, code: row.code.trim(), description: row.description.trim() };
+    this.rows.update(r => r.map(x => (x.id === row.id ? row : x)));
     delete this.clonedRows[row.id];
     this.editingId.set(null);
+    this.persist();
     this.messages.add({ severity: 'success', summary: 'Code saved', detail: row.code, life: 3000 });
   }
 
@@ -92,5 +107,11 @@ export class AdminAttributeCodesComponent {
       { header: 'Code', value: (r: CodeRow) => r.code },
       { header: 'Description', value: (r: CodeRow) => r.description }
     ], this.visibleRows());
+  }
+
+  /* stores the saved rows: a row open for editing as it was before the edit, a new one not at all */
+  private persist() {
+    setAttributeCodes(this.rows().filter(r => !this.isUnsaved(r))
+      .map(r => this.clonedRows[r.id] ?? r).map(({ code, description }) => ({ code, description })));
   }
 }

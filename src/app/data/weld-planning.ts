@@ -9,7 +9,7 @@ import {
   NDT_REQUIREMENT_VALUES, NDT_EACH_VALUES, RT_DEGREE_OPTIONS, RT_ROOT_WEIGHTS, RT_FINAL_WEIGHTS,
   HULLS, SHIP_BY_HULL, MCL_POOL, N_IND_POOL, N_IND_MEANINGS, JOINING_ITEMS, SS_VALUES, ssFor, DSS_VALUES, dssFor
 } from './jobs';
-import { ATTRIBUTE_CODES } from './attribute-codes';
+import { attributeCodeOptions } from './attribute-codes';
 import { ndtForAttributeCodes, seedAttributeCodes } from './seed-attribute-codes';
 import { signal } from '@angular/core';
 import { JOINT_DESIGN_LABELS } from './joint-design-seed';
@@ -52,7 +52,6 @@ export const NDT_FIELDS = [
    Codes), same values as the weld record. Refit #/Repair # left out: the weld record's own steps set those.
    Ship isn't typed in: it follows the hull, same as the weld record. */
 type Opt = { label: string; value: string };
-const ATTR_CODE_OPTIONS: Opt[] = ATTRIBUTE_CODES.map(c => ({ label: `${c.code} ${c.description}`, value: c.code }));
 export type JointExtraKey =
   'ship' | 'nInd' | 'sequenceNumber' | 'engineeringNotes' |
   'mcl1' | 'mcl2' | 'joiningItem' | 'joinToItem' |
@@ -90,10 +89,10 @@ export const JOINT_EXTRA_FIELDS: JointExtraField[] = [
   { key: 'er2', label: 'ER2', group: 'Additional Data', placeholder: 'ER-7000' },
   { key: 'er3', label: 'ER3', group: 'Additional Data', placeholder: 'ER-8000' },
   { key: 'er4', label: 'ER4', group: 'Additional Data', placeholder: 'ER-9000' },
-  { key: 'attributeCode1', label: 'Attribute Code 1', group: 'Attribute Codes', options: ATTR_CODE_OPTIONS },
-  { key: 'attributeCode2', label: 'Attribute Code 2', group: 'Attribute Codes', options: ATTR_CODE_OPTIONS },
-  { key: 'attributeCode3', label: 'Attribute Code 3', group: 'Attribute Codes', options: ATTR_CODE_OPTIONS },
-  { key: 'attributeCode4', label: 'Attribute Code 4', group: 'Attribute Codes', options: ATTR_CODE_OPTIONS },
+  { key: 'attributeCode1', label: 'Attribute Code 1', group: 'Attribute Codes', get options() { return attributeCodeOptions(); } },
+  { key: 'attributeCode2', label: 'Attribute Code 2', group: 'Attribute Codes', get options() { return attributeCodeOptions(); } },
+  { key: 'attributeCode3', label: 'Attribute Code 3', group: 'Attribute Codes', get options() { return attributeCodeOptions(); } },
+  { key: 'attributeCode4', label: 'Attribute Code 4', group: 'Attribute Codes', get options() { return attributeCodeOptions(); } },
 ];
 export const JOINT_EXTRA_GROUPS: JointExtraGroup[] = ['Joint Info', 'Joining', 'Additional Data', 'Attribute Codes'];
 

@@ -1,3 +1,5 @@
+import { STORAGE } from './storage-keys';
+
 /* Provisional source-system identifiers and their supplied messages. */
 export const PROGRESSION_ATTRIBUTE_CODES = [
   { code: 'PR', description: 'PT ROOT IF ID-VT / NO RT' },
@@ -17,16 +19,35 @@ export const PROGRESSION_ATTRIBUTE_CODES = [
 
 export type ProgressionAttributeCode = typeof PROGRESSION_ATTRIBUTE_CODES[number]['code'];
 
-/* Attribute code lookup (Admin > Attribute Codes); a joint carries up to four codes. */
-interface AttributeCode {
+/* Attribute code lookup (Admin > Attribute Codes, stored in localStorage); a joint carries up to four codes.
+   The descriptions show beside the codes in Joint Details and Weld Planning. The routing rules read the codes
+   in PROGRESSION_ATTRIBUTE_CODES above, whatever this table holds. */
+export interface AttributeCode {
   code: string;
   description: string;   /* its message, e.g. PT ROOT IF ID-VT / NO RT */
 }
 
-export const ATTRIBUTE_CODES: AttributeCode[] = [...PROGRESSION_ATTRIBUTE_CODES];
+const DEFAULT_ATTRIBUTE_CODES: AttributeCode[] = PROGRESSION_ATTRIBUTE_CODES.map(c => ({ ...c }));
+
+export function getAttributeCodes(): AttributeCode[] {
+  try {
+    const raw = localStorage.getItem(STORAGE.attributeCodes);
+    if (raw) return JSON.parse(raw);
+  } catch { /* fall through to the starting rows */ }
+  return DEFAULT_ATTRIBUTE_CODES.map(c => ({ ...c }));
+}
+
+export function setAttributeCodes(codes: AttributeCode[]) {
+  localStorage.setItem(STORAGE.attributeCodes, JSON.stringify(codes));
+}
 
 /* description for a code, '' if unknown */
 export function attributeCodeLabel(code: string): string {
   if (!code) return '';
-  return ATTRIBUTE_CODES.find(c => c.code === code)?.description ?? '';
+  return getAttributeCodes().find(c => c.code === code)?.description ?? '';
+}
+
+/* droplist choices for an Attribute Code field, e.g. "PR PT ROOT IF ID-VT / NO RT" */
+export function attributeCodeOptions(): { label: string; value: string }[] {
+  return getAttributeCodes().map(c => ({ label: `${c.code} ${c.description}`, value: c.code }));
 }

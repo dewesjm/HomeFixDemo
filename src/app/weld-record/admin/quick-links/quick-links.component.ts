@@ -11,6 +11,7 @@ import { TableState } from '../../../shared/table-state';
 import { TableToolbarComponent } from '../../../shared/table-toolbar.component';
 import { SortHeaderComponent } from '../../../shared/sort-header.component';
 import { downloadCsv } from '../../../shared/export-csv';
+import { quickLinkError } from './rules/quick-link-validation';
 
 @Component({
   selector: 'app-admin-quick-links',
@@ -24,7 +25,6 @@ import { downloadCsv } from '../../../shared/export-csv';
 export class AdminQuickLinksComponent {
   private messages = inject(ToastService);
   private confirm = inject(ConfirmService);
-  private seq = 0;
 
   rows = signal<QuickLink[]>(getQuickLinks());
   editingId = signal<string | null>(null);
@@ -36,7 +36,7 @@ export class AdminQuickLinksComponent {
   }
 
   addRow() {
-    const id = `new-${++this.seq}`;
+    const id = `ql-${crypto.randomUUID()}`;
     const row: QuickLink = { id, label: '', url: '' };
     this.table.clearFilters();
     this.rows.update(r => [row, ...r]);
@@ -57,10 +57,23 @@ export class AdminQuickLinksComponent {
   }
 
   saveEdit(row: QuickLink) {
-    this.persist();
+    row = this.rows().find(x => x.id === row.id)!;
+    const error = quickLinkError(row, this.rows().filter(x => x.id !== row.id && !this.isUnsaved(x)));
+    if (error) {
+      this.messages.add({ severity: 'warn', summary: error, life: 3000 });
+      return;
+    }
+    row = { ...row, label: row.label.trim(), url: row.url.trim() };
+    this.rows.update(r => r.map(x => x.id === row.id ? row : x));
     delete this.cloned[row.id];
     this.editingId.set(null);
+    this.persist();
     this.messages.add({ severity: 'success', summary: 'Saved', detail: row.label, life: 3000 });
+  }
+
+  /* the new row being typed in, not saved yet */
+  private isUnsaved(row: QuickLink) {
+    return row.id === this.editingId() && !this.cloned[row.id];
   }
 
   cancelEdit(row: QuickLink) {
@@ -86,10 +99,8 @@ export class AdminQuickLinksComponent {
     ], this.table.sorted());
   }
 
+  /* stores the saved links: a row open for editing is stored as it was before the edit, a new one not at all */
   private persist() {
-    const links = this.rows()
-      .filter(r => r.label.trim() && r.url.trim())
-      .map(r => ({ ...r, label: r.label.trim(), url: r.url.trim() }));
-    setQuickLinks(links);
+    setQuickLinks(this.rows().filter(r => !this.isUnsaved(r)).map(r => this.cloned[r.id] ?? r));
   }
 }

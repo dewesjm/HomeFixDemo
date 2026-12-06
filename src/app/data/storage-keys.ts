@@ -17,6 +17,7 @@ export const STORAGE = {
   shipLocations: 'welding:ship-locations:v1',
   repairCodes: 'welding:repair-codes:v1',
   weldColors: 'welding:weld-colors:v1',
+  attributeCodes: 'welding:attribute-codes:v1',
   locations: 'welding:locations:v1',
   jointDesigns: 'welding:joint-designs:v3',
   mclTraceability: 'welding:mcl-traceability:v2',
