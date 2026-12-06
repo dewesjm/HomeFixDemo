@@ -207,24 +207,32 @@ test('Joint Designs: a new design (code typed in full) fills Revised Joint Desig
   await expect(rows(page)).toHaveCount(before);
 });
 
-test('Inspection Procedures, Penetrant Types, Locations, Joint Designs: Save refuses a row missing a required value', async ({ page }) => {
+test('Inspection Procedures, Penetrant Types, Locations, Joint Designs: Save refuses a row missing a required value or matching another row (case ignored)', async ({ page }) => {
   /* each page: Add, then [fill one required box (or none), the message Save gives] */
   const pages: { url: string; add: string; steps: [((row: Locator) => Promise<void>) | null, string][] }[] = [
     { url: '/admin/inspection-procedures', add: 'Add inspection procedure', steps: [
       [null, 'Select a Type and enter a Procedure'],
       [row => row.getByRole('combobox').selectOption('PT'), 'Select a Type and enter a Procedure'],
+      [async row => { await row.getByRole('combobox').selectOption('RT'); await row.getByPlaceholder('e.g. ASME Sec V').fill('astm e1032'); },
+        'Inspection procedure already exists'],
     ] },
     { url: '/admin/penetrant-types', add: 'Add penetrant', steps: [
       [null, 'Enter a Type and a Manufacturer'],
       [row => row.getByPlaceholder('e.g. Magnaflux').fill('Acme Labs'), 'Enter a Type and a Manufacturer'],
+      [async row => { await row.getByPlaceholder('e.g. Type I - Fluorescent').fill('type i - fluorescent'); await row.getByPlaceholder('e.g. Magnaflux').fill('Magnaflux '); },
+        'Penetrant already exists'],
     ] },
     { url: '/admin/locations', add: 'Add location', steps: [
       [row => row.getByPlaceholder('e.g. Bay 3').fill('   '), 'Enter a location name'],
+      [row => row.getByPlaceholder('e.g. Bay 3').fill('ship'), 'Location already exists'],
     ] },
     { url: '/admin/joint-designs', add: 'Add joint design', steps: [
       [null, 'Enter a Code and a Label'],
       [row => row.locator('input[type=text]').nth(2).fill('Test groove'), 'Enter a Code and a Label'],
-      [row => row.locator('input[type=text]').nth(0).pressSequentially('x-91'), 'Enter a Code and a Label'],
+      [row => row.locator('input[type=text]').nth(0).pressSequentially('C-18'), 'Enter a Code and a Label'],
+      [row => row.locator('input[type=text]').nth(1).fill('X-91'), 'Joint design code already exists'],
+      [async row => { await row.locator('input[type=text]').nth(0).fill('x-91'); await row.locator('input[type=text]').nth(1).fill('c-18'); },
+        'Joint design label already exists'],
     ] },
   ];
   for (const { url, add, steps } of pages) {

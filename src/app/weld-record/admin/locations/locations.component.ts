@@ -12,6 +12,9 @@ import { TableToolbarComponent } from '../../../shared/table-toolbar.component';
 import { SortHeaderComponent } from '../../../shared/sort-header.component';
 import { downloadCsv } from '../../../shared/export-csv';
 
+/* case is ignored, so 'Shop A' and 'shop a' count as the same */
+const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
+
 interface LocRow extends LocationEntry {
   uid: string;
 }
@@ -64,6 +67,10 @@ export class AdminLocationsComponent {
     const name = row.name.trim();
     if (!name) {
       this.messages.add({ severity: 'warn', summary: 'Enter a location name', life: 3000 });
+      return;
+    }
+    if (this.rows().some(x => x.uid !== row.uid && same(x.name, name))) {
+      this.messages.add({ severity: 'warn', summary: 'Location already exists', life: 3000 });
       return;
     }
     row = { ...row, name };

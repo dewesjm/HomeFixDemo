@@ -13,6 +13,9 @@ import { TableToolbarComponent } from '../../../shared/table-toolbar.component';
 import { SortHeaderComponent } from '../../../shared/sort-header.component';
 import { downloadCsv } from '../../../shared/export-csv';
 
+/* case is ignored, so 'Shop A' and 'shop a' count as the same */
+const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
+
 interface ProcRow {
   uid: string;
   type: string;
@@ -72,6 +75,10 @@ export class AdminInspectionProceduresComponent {
     const procedure = row.procedure.trim();
     if (!row.type || !procedure) {
       this.messages.add({ severity: 'warn', summary: 'Select a Type and enter a Procedure', life: 3000 });
+      return;
+    }
+    if (this.rows().some(x => x.uid !== row.uid && x.type === row.type && same(x.procedure, procedure))) {
+      this.messages.add({ severity: 'warn', summary: 'Inspection procedure already exists', life: 3000 });
       return;
     }
     row = { ...row, procedure };

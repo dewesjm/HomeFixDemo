@@ -12,6 +12,9 @@ import { JointDesignEntry, jointDesigns, setJointDesigns } from '../../../data/j
 import { TableToolbarComponent } from '../../../shared/table-toolbar.component';
 import { SortHeaderComponent } from '../../../shared/sort-header.component';
 
+/* case is ignored, so 'Shop A' and 'shop a' count as the same */
+const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
+
 /* a row on the page; uid keeps the row open for editing while its Code is typed; isNew until first saved */
 interface JdRow extends JointDesignEntry { uid: string; isNew?: boolean; }
 
@@ -65,6 +68,15 @@ export class AdminJointDesignsComponent {
     const code = row.code.trim(), label = row.label.trim();
     if (!code || !label) {
       this.messages.add({ severity: 'warn', summary: 'Enter a Code and a Label', life: 3000 });
+      return;
+    }
+    const others = this.rows().filter(x => x.uid !== row.uid);
+    if (others.some(x => same(x.code, code))) {
+      this.messages.add({ severity: 'warn', summary: 'Joint design code already exists', life: 3000 });
+      return;
+    }
+    if (others.some(x => same(x.label, label))) {
+      this.messages.add({ severity: 'warn', summary: 'Joint design label already exists', life: 3000 });
       return;
     }
     row = { ...row, code, label, isNew: false };

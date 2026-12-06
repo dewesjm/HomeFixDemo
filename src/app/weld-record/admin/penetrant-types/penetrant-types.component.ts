@@ -12,6 +12,9 @@ import { TableToolbarComponent } from '../../../shared/table-toolbar.component';
 import { SortHeaderComponent } from '../../../shared/sort-header.component';
 import { downloadCsv } from '../../../shared/export-csv';
 
+/* case is ignored, so 'Shop A' and 'shop a' count as the same */
+const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
+
 interface PenRow {
   uid: string;
   type: string;
@@ -70,6 +73,10 @@ export class AdminPenetrantTypesComponent {
     const type = row.type.trim(), manufacturer = row.manufacturer.trim();
     if (!type || !manufacturer) {
       this.messages.add({ severity: 'warn', summary: 'Enter a Type and a Manufacturer', life: 3000 });
+      return;
+    }
+    if (this.rows().some(x => x.uid !== row.uid && same(x.type, type) && same(x.manufacturer, manufacturer))) {
+      this.messages.add({ severity: 'warn', summary: 'Penetrant already exists', life: 3000 });
       return;
     }
     row = { ...row, type, manufacturer };
