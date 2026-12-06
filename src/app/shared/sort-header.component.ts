@@ -40,6 +40,7 @@ import { TableState } from './table-state';
                    (ngModelChange)="table().setColumnFilter(field(), $event)" />
             @if (textFilter()) {
               <button type="button" class="btn btn-ghost btn-xs p-0 shrink-0"
+                      [attr.aria-label]="'Clear ' + label() + ' filter'" [title]="'Clear ' + label() + ' filter'"
                       (click)="table().setColumnFilter(field(), '')">
                 <svg lucideX class="size-3 opacity-60"></svg>
               </button>

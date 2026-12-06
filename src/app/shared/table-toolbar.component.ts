@@ -19,7 +19,7 @@ import { TableState } from './table-state';
         <input type="text" class="grow" [placeholder]="searchPlaceholder()"
                [ngModel]="table().globalFilter()" (ngModelChange)="table().setGlobalFilter($event)" />
         @if (table().globalFilter()) {
-          <button type="button" class="btn btn-ghost btn-xs p-0" title="Clear search" (click)="table().setGlobalFilter('')">
+          <button type="button" class="btn btn-ghost btn-xs p-0" title="Clear search" aria-label="Clear search" (click)="table().setGlobalFilter('')">
             <svg lucideX class="size-3.5"></svg>
           </button>
         }

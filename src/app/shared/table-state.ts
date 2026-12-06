@@ -31,7 +31,8 @@ export class TableState<T> {
 
   setRows(rows: T[]) {
     this.allRows.set(rows);
-    if (this.page() > 0 && this.page() * this.pageSize() >= rows.length) this.page.set(0);
+    /* the current page has no rows left after filtering (e.g. its last row was deleted) */
+    if (this.page() > 0 && this.page() * this.pageSize() >= this.total()) this.page.set(0);
   }
 
   toggleSort(field: string) {
