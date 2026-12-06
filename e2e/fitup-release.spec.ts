@@ -32,3 +32,20 @@ test('Release to Welding goes to whoever Fit-Up Release Persona and permission n
   await expect(role.locator('option:checked')).toHaveText('Foreman');
   await expect(page.getByRole('row').filter({ hasText: 'Fit-Up Release' })).toHaveCount(0);
 });
+
+/* Developer and Administrators release whatever role is picked, View included */
+for (const person of ['Developer', 'Alex (Administrator)']) {
+  test(`${person} can Release to Welding with the View role picked`, async ({ page }) => {
+    await page.goto('/pipe-welding');
+    await page.getByRole('button', { name: 'User menu' }).click();
+    await page.getByLabel('View as').selectOption({ label: person });
+    await page.getByRole('button', { name: 'User menu' }).click();
+    const role = page.getByRole('combobox', { name: 'Role', exact: true });
+    await expect(role.locator('option:checked')).toHaveText('View All');
+
+    const atRelease = page.getByRole('row').filter({ hasText: 'Fit-Up Release' }).first();
+    await atRelease.getByRole('checkbox').check();
+    await page.getByRole('button', { name: /Release to Welding/ }).click();
+    await expect(page.getByText('Released to Welding')).toBeVisible();
+  });
+}

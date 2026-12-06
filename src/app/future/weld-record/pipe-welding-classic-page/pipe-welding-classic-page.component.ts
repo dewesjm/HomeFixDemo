@@ -120,7 +120,7 @@ export class PipeWeldingClassicPageComponent {
   }
 
   canReleaseSelected = computed(() => {
-    if (this.selectedRole() !== 'Foreman') return false;
+    if (this.selectedRole() !== 'Foreman' && !this.viewer.hasFullWorkflowAccess()) return false;
     const ids = this.selectedIds();
     if (ids.size === 0) return false;
     return this.table.paged()
