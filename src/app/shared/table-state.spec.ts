@@ -38,6 +38,25 @@ describe('TableState', () => {
       expect(t.sorted().map(r => r.id)).toEqual([1, 3, 2]);
     });
 
+    it('ignores case and puts numbers in number order, inside text too', () => {
+      const t = new TableState<Row>();
+      t.setRows([
+        { id: 1, name: 'Zeta', group: '10' }, { id: 2, name: 'alpha', group: '9' },
+        { id: 3, name: 'Row 10', group: '100' }, { id: 4, name: 'Row 9', group: '20' },
+      ]);
+      t.toggleSort('name');
+      expect(t.sorted().map(r => r.name)).toEqual(['alpha', 'Row 9', 'Row 10', 'Zeta']);
+      t.toggleSort('group');
+      expect(t.sorted().map(r => r.group)).toEqual(['9', '10', '20', '100']);
+    });
+
+    it('treats names differing only in case as ties', () => {
+      const t = new TableState<Row>();
+      t.setRows([{ id: 1, name: 'beta', group: '' }, { id: 2, name: 'Alpha', group: '' }, { id: 3, name: 'alpha', group: '' }]);
+      t.toggleSort('name');
+      expect(t.sorted().map(r => r.id)).toEqual([2, 3, 1]);
+    });
+
     it('does not reorder rows itself when the service sorts (remote)', () => {
       const t = new TableState<Row>(['name'], {}, true);
       t.setRows([{ id: 2, name: 'b', group: '' }, { id: 1, name: 'a', group: '' }]);

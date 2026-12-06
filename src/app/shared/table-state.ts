@@ -5,6 +5,8 @@
    and sort the screen sends, and setRows() gets the rows already filtered and sorted. */
 import { computed, signal } from '@angular/core';
 
+import { compareValues } from './compare-values';
+
 type SortOrder = 1 | -1;
 /* a column filter is typed text, or the values picked in a multiselect */
 type ColumnFilterValue = string | string[];
@@ -89,16 +91,7 @@ export class TableState<T> {
     const rows = this.filtered();
     if (!field || this.remote) return rows;
     const order = this.sortOrder();
-    return [...rows].sort((a, b) => {
-      const av = cell(a, field) as string | number | null | undefined;
-      const bv = cell(b, field) as string | number | null | undefined;
-      if (av == null && bv == null) return 0;
-      if (av == null) return -1 * order;
-      if (bv == null) return 1 * order;
-      if (av < bv) return -1 * order;
-      if (av > bv) return 1 * order;
-      return 0;
-    });
+    return [...rows].sort((a, b) => order * compareValues(cell(a, field), cell(b, field)));
   });
 
   total = computed(() => this.sorted().length);

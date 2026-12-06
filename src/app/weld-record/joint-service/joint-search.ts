@@ -1,10 +1,11 @@
 /* findJoints' and searchJoints' matching. Nothing here reads or writes the store: the caller passes
-   each joint with its current routing. Matching ignores case and surrounding spaces.
+   each joint with its current routing. Matching ignores case and surrounding spaces; sorting ignores case and puts numbers in number order.
      findJoints   = for another system's logic: conditions on any joint field or the current routing,
                     each an exact value; answers whole joint records. No search text, sort or paging.
      searchJoints = for a list screen: search text, filters on its columns (typed text = contains, a
                     list = any of those values exactly), sort, optional paging and a total; answers flat rows. */
 import type { Job } from '../../data/jobs';
+import { compareValues } from '../../shared/compare-values';
 
 /* a joint as the calls see it: its record fields (never the internal id or type), current routing and link */
 export type JointRecord = Omit<Job, 'id' | 'jointType' | '_fresh'> & { routing: string; url: string };
@@ -95,5 +96,5 @@ export function searchRows(rows: JointSearchRow[], q: JointSearch): JointSearchR
   if (!q.sort) return found;
   const by = q.sort.by;
   const order = q.sort.order === 'desc' ? -1 : 1;
-  return [...found].sort((a, b) => (a[by] < b[by] ? -order : a[by] > b[by] ? order : 0));
+  return [...found].sort((a, b) => order * compareValues(a[by], b[by]));
 }

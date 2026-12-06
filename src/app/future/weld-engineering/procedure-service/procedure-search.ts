@@ -1,12 +1,13 @@
 /* searchProcedures' query and matching: the call behind a procedure list screen (Procedure Lookup). A
    query has search text, column filters, conditions on any searchable field (procedure-search-fields.ts),
    extra fields to return as text, a sort and optional paging; every part is optional. The columns are
-   the header properties plus three section fields, named by field key. Matching ignores case. Nothing
+   the header properties plus three section fields, named by field key. Matching and sorting ignore case (sorting puts numbers in number order). Nothing
    here reads or writes the store. */
 import { PROCEDURE_STATUS_OPTIONS, type Procedure, type ProcedureStatus } from '../../../data/procedures';
 import type { ProcedureSection } from '../procedure-sections';
 import { listValue, textValue } from '../procedure-field-values';
 import { formatDate } from '../../../shared/date-format';
+import { compareValues } from '../../../shared/compare-values';
 import { procedureHeader, type ProcedureHeader } from './procedure-record';
 import type { FilterValues } from '../../../shared/filter-engine';
 import { conditionsProblem, fieldText, type ProcedureSearchField } from './procedure-search-fields';
@@ -127,13 +128,10 @@ export function searchRows(rows: ProcedureSearchRow[], q: ProcedureSearch): Proc
   const by = q.sort.by;
   const order = q.sort.order === 'desc' ? -1 : 1;
   if (!isColumn(by)) {
-    /* an extra field sorts by its text, numbers in number order (20 before 100) */
+    /* an extra field sorts by its text */
     const text = (r: ProcedureSearchRow) => r.fields?.[by] ?? '';
-    return [...found].sort((a, b) => order * text(a).localeCompare(text(b), undefined, { numeric: true }));
+    return [...found].sort((a, b) => order * compareValues(text(a), text(b)));
   }
   const key = (r: ProcedureSearchRow) => { const v = r[by]; return Array.isArray(v) ? v.join(', ') : v; };
-  return [...found].sort((a, b) => {
-    const av = key(a), bv = key(b);
-    return av < bv ? -order : av > bv ? order : 0;
-  });
+  return [...found].sort((a, b) => order * compareValues(key(a), key(b)));
 }
