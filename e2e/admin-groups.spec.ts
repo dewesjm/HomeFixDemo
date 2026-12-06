@@ -42,6 +42,10 @@ test('a new group: Cancel leaves nothing, a name is required, Save keeps persona
   await page.getByRole('button', { name: 'Add group' }).click();
   await openRow(page).getByRole('button', { name: 'Save' }).click();
   await expect(toast(page)).toContainText('Enter a group name.');
+  /* a name another group has, in any case, is refused */
+  await openRow(page).getByPlaceholder('e.g. NDT-Inspectors').fill(' fitting ');
+  await openRow(page).getByRole('button', { name: 'Save' }).click();
+  await expect(toast(page).last()).toContainText('Group already exists');
   await openRow(page).getByPlaceholder('e.g. NDT-Inspectors').fill(' QA Leads ');
   await openRow(page).getByPlaceholder('e.g. Level II NDT technicians').fill('Quality leads.');
   await checkbox(page, 'Inspector').check();

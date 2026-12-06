@@ -86,6 +86,11 @@ export class AdminGroupsComponent {
       this.messages.add({ severity: 'warn', summary: 'Enter a group name.', life: 3000 });
       return;
     }
+    /* group names are unique, ignoring upper and lower case */
+    if (this.store.groups().some(group => group.id !== row.id && group.name.trim().toLowerCase() === name.toLowerCase())) {
+      this.messages.add({ severity: 'warn', summary: 'Group already exists', life: 3000 });
+      return;
+    }
     this.store.save({ ...row, name, description: row.description.trim() });
     this.draft.set(null);
     this.messages.add({ severity: 'success', summary: 'Saved', detail: name, life: 3000 });
