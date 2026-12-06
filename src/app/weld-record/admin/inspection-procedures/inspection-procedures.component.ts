@@ -69,6 +69,13 @@ export class AdminInspectionProceduresComponent {
   }
 
   saveEdit(row: ProcRow) {
+    const procedure = row.procedure.trim();
+    if (!row.type || !procedure) {
+      this.messages.add({ severity: 'warn', summary: 'Select a Type and enter a Procedure', life: 3000 });
+      return;
+    }
+    row = { ...row, procedure };
+    this.rows.update(r => r.map(x => x.uid === row.uid ? row : x));
     this.persist();
     delete this.cloned[row.uid];
     this.editingId.set(null);

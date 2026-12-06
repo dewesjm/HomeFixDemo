@@ -67,6 +67,13 @@ export class AdminPenetrantTypesComponent {
   }
 
   saveEdit(row: PenRow) {
+    const type = row.type.trim(), manufacturer = row.manufacturer.trim();
+    if (!type || !manufacturer) {
+      this.messages.add({ severity: 'warn', summary: 'Enter a Type and a Manufacturer', life: 3000 });
+      return;
+    }
+    row = { ...row, type, manufacturer };
+    this.rows.update(r => r.map(x => x.uid === row.uid ? row : x));
     this.persist();
     delete this.cloned[row.uid];
     this.editingId.set(null);

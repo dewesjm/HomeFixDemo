@@ -61,6 +61,13 @@ export class AdminLocationsComponent {
   }
 
   saveEdit(row: LocRow) {
+    const name = row.name.trim();
+    if (!name) {
+      this.messages.add({ severity: 'warn', summary: 'Enter a location name', life: 3000 });
+      return;
+    }
+    row = { ...row, name };
+    this.rows.update(r => r.map(x => x.uid === row.uid ? row : x));
     this.persist();
     delete this.cloned[row.uid];
     this.editingId.set(null);

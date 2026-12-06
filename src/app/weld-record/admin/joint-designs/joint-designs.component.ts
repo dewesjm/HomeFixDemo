@@ -12,8 +12,8 @@ import { JointDesignEntry, jointDesigns, setJointDesigns } from '../../../data/j
 import { TableToolbarComponent } from '../../../shared/table-toolbar.component';
 import { SortHeaderComponent } from '../../../shared/sort-header.component';
 
-/* a row on the page; uid keeps the row open for editing while its Code is typed */
-interface JdRow extends JointDesignEntry { uid: string; }
+/* a row on the page; uid keeps the row open for editing while its Code is typed; isNew until first saved */
+interface JdRow extends JointDesignEntry { uid: string; isNew?: boolean; }
 
 @Component({
   selector: 'app-admin-joint-designs',
@@ -42,7 +42,7 @@ export class AdminJointDesignsComponent {
   }
 
   addRow() {
-    const row: JdRow = { uid: `new-${++this.seq}`, code: '', label: '', description: '', requiresConsumableInsert: false, requiresBackingRing: false };
+    const row: JdRow = { uid: `new-${++this.seq}`, isNew: true, code: '', label: '', description: '', requiresConsumableInsert: false, requiresBackingRing: false };
     this.table.clearFilters();
     this.rows.update(r => [row, ...r]);
     this.editingId.set(row.uid);
@@ -62,6 +62,13 @@ export class AdminJointDesignsComponent {
   }
 
   saveEdit(row: JdRow) {
+    const code = row.code.trim(), label = row.label.trim();
+    if (!code || !label) {
+      this.messages.add({ severity: 'warn', summary: 'Enter a Code and a Label', life: 3000 });
+      return;
+    }
+    row = { ...row, code, label, isNew: false };
+    this.rows.update(r => r.map(x => (x.uid === row.uid ? row : x)));
     delete this.clonedRows[row.uid];
     this.persist();
     this.editingId.set(null);
@@ -80,8 +87,10 @@ export class AdminJointDesignsComponent {
     this.rows.update(r => r.map(x => (x.uid === row.uid ? { ...x, [field]: value } : x)));
   }
 
+  /* stores every saved row; a row still being edited is stored as it was before the edit, a new one not at all */
   private persist() {
-    setJointDesigns(this.rows().map(({ uid, ...entry }) => entry));
+    setJointDesigns(this.rows().map(r => this.clonedRows[r.uid] ?? r).filter(r => !r.isNew)
+      .map(({ uid, isNew, ...entry }) => entry));
   }
 
   exportCsv() {
