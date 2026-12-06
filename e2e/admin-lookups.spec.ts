@@ -1,7 +1,6 @@
 /* Admin lookup tables that fill joint forms (Inspection Procedures, Defect Codes, Penetrant Types, Locations, Joint
    Designs, Material Traceability, Material Classification), driven through their pages and checked where the joint
-   page reads them. Each test starts from the seed (fresh browser context). Most of these pages' row buttons have no
-   name, so they are found by position: Edit then Delete, or Save then Cancel while the row is open. */
+   page reads them. Each test starts from the seed (fresh browser context). */
 import { test, expect, type Locator, type Page } from '@playwright/test';
 import {
   FIT_JOINT, ROOT_MTPT_JOINT, ROOT_RT_JOINT, openJoint, signoffPanel, typeSelect, fabricationPanel, fabricationInput,
@@ -14,7 +13,6 @@ const rowWith = (page: Page, text: string) =>
   rows(page).filter({ has: page.locator('td', { hasText: new RegExp(`^\\s*${text.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&')}\\s*$`) }) });
 /* the row that is open for editing */
 const openRow = (page: Page) => rows(page).filter({ has: page.locator('input[type=text], input[type=checkbox], select') });
-const actions = (row: Locator) => row.locator('td').last().getByRole('button');
 const cells = (row: Locator) => row.locator('td');
 
 /* the option texts of a select */
@@ -31,13 +29,13 @@ test('Inspection Procedures: a new procedure is offered on its Type\'s form only
 
   /* Cancel on a new row drops it */
   await page.getByRole('button', { name: 'Add inspection procedure' }).click();
-  await actions(openRow(page)).nth(1).click();
+  await openRow(page).getByRole('button', { name: 'Cancel' }).click();
   await expect(rows(page)).toHaveCount(before);
 
   await page.getByRole('button', { name: 'Add inspection procedure' }).click();
   await openRow(page).getByRole('combobox').selectOption('PT');
   await openRow(page).getByPlaceholder('e.g. ASME Sec V').fill('ASTM E1417');
-  await actions(openRow(page)).nth(0).click();
+  await openRow(page).getByRole('button', { name: 'Save' }).click();
   await expect(toast(page)).toContainText('Saved');
   await page.reload();
   await expect(cells(rowWith(page, 'ASTM E1417')).nth(0)).toHaveText('PT');
@@ -50,14 +48,14 @@ test('Inspection Procedures: a new procedure is offered on its Type\'s form only
 
   /* an edit that is cancelled leaves the saved value */
   await page.goto('/admin/inspection-procedures');
-  await actions(rowWith(page, 'ASTM E1417')).nth(0).click();
+  await rowWith(page, 'ASTM E1417').getByRole('button', { name: 'Edit PT ASTM E1417' }).click();
   await openRow(page).getByPlaceholder('e.g. ASME Sec V').fill('Something else');
-  await actions(openRow(page)).nth(1).click();
+  await openRow(page).getByRole('button', { name: 'Cancel' }).click();
   await expect(rowWith(page, 'ASTM E1417')).toHaveCount(1);
   await page.reload();
   await expect(rowWith(page, 'ASTM E1417')).toHaveCount(1);
 
-  await actions(rowWith(page, 'ASTM E1417')).nth(1).click();
+  await rowWith(page, 'ASTM E1417').getByRole('button', { name: 'Delete PT ASTM E1417' }).click();
   await confirmDelete(page);
   await page.reload();
   await expect(rowWith(page, 'ASTM E1417')).toHaveCount(0);
@@ -70,20 +68,20 @@ test('Defect Codes: Type and a unique code are required; a new code is offered o
   await page.goto('/admin/defect-codes');
   const before = await rows(page).count();
   await page.getByRole('button', { name: 'Add defect code' }).click();
-  await actions(openRow(page)).nth(1).click();
+  await openRow(page).getByRole('button', { name: 'Cancel' }).click();
   await expect(rows(page)).toHaveCount(before);
 
   await page.getByRole('button', { name: 'Add defect code' }).click();
   await openRow(page).getByPlaceholder('e.g. PO', { exact: true }).fill('WH');
-  await actions(openRow(page)).nth(0).click();
+  await openRow(page).getByRole('button', { name: 'Save' }).click();
   await expect(toast(page)).toContainText('Enter a unique code and inspection Type');
   await openRow(page).getByRole('combobox').selectOption('RT');
   await openRow(page).getByPlaceholder('e.g. PO', { exact: true }).fill('PO');
-  await actions(openRow(page)).nth(0).click();
+  await openRow(page).getByRole('button', { name: 'Save' }).click();
   await expect(toast(page).last()).toContainText('Enter a unique code and inspection Type');
   await openRow(page).getByPlaceholder('e.g. PO', { exact: true }).fill('WH');
   await openRow(page).getByPlaceholder('e.g. Porosity').fill('Wormhole');
-  await actions(openRow(page)).nth(0).click();
+  await openRow(page).getByRole('button', { name: 'Save' }).click();
   await expect(toast(page).last()).toContainText('Saved');
   await page.reload();
   await expect(cells(rowWith(page, 'WH')).nth(3)).toHaveText('Active');
@@ -101,7 +99,7 @@ test('Defect Codes: Type and a unique code are required; a new code is offered o
   await expect(openRow(page).getByRole('combobox')).toBeDisabled();
   await expect(openRow(page).getByPlaceholder('e.g. PO', { exact: true })).toBeDisabled();
   await openRow(page).getByRole('checkbox', { name: 'Defect Code status' }).uncheck();
-  await actions(openRow(page)).nth(0).click();
+  await openRow(page).getByRole('button', { name: 'Save' }).click();
   await page.reload();
   await expect(cells(rowWith(page, 'WH')).nth(3)).toHaveText('Inactive');
 
@@ -116,13 +114,13 @@ test('Penetrant Types: a new pair fills the PT form\'s Penetrant Type and Manufa
   await page.goto('/admin/penetrant-types');
   const before = await rows(page).count();
   await page.getByRole('button', { name: 'Add penetrant' }).click();
-  await actions(openRow(page)).nth(1).click();
+  await openRow(page).getByRole('button', { name: 'Cancel' }).click();
   await expect(rows(page)).toHaveCount(before);
 
   await page.getByRole('button', { name: 'Add penetrant' }).click();
   await openRow(page).getByPlaceholder('e.g. Type I - Fluorescent').fill('Type V - Test Grade');
   await openRow(page).getByPlaceholder('e.g. Magnaflux').fill('Acme Labs');
-  await actions(openRow(page)).nth(0).click();
+  await openRow(page).getByRole('button', { name: 'Save' }).click();
   await expect(toast(page)).toContainText('Saved');
   await page.reload();
   await expect(rowWith(page, 'Acme Labs')).toHaveCount(1);
@@ -134,7 +132,7 @@ test('Penetrant Types: a new pair fills the PT form\'s Penetrant Type and Manufa
   expect(await optionTexts(maker)).toContain('Acme Labs');
 
   await page.goto('/admin/penetrant-types');
-  await actions(rowWith(page, 'Acme Labs')).nth(1).click();
+  await rowWith(page, 'Acme Labs').getByRole('button', { name: 'Delete Type V - Test Grade Acme Labs' }).click();
   await confirmDelete(page);
   await page.reload();
   await expect(rowWith(page, 'Acme Labs')).toHaveCount(0);
@@ -146,14 +144,14 @@ test('Locations: a new location fills Fabrication\'s Location; Shipboard decides
   await page.goto('/admin/locations');
   const before = await rows(page).count();
   await page.getByRole('button', { name: 'Add location' }).click();
-  await actions(openRow(page)).nth(1).click();
+  await openRow(page).getByRole('button', { name: 'Cancel' }).click();
   await expect(rows(page)).toHaveCount(before);
 
   for (const [name, shipboard] of [['Dry Dock 2', true], ['Paint Shop', false]] as const) {
     await page.getByRole('button', { name: 'Add location' }).click();
     await openRow(page).getByPlaceholder('e.g. Bay 3').fill(name);
     if (shipboard) await openRow(page).getByRole('checkbox').check();
-    await actions(openRow(page)).nth(0).click();
+    await openRow(page).getByRole('button', { name: 'Save' }).click();
     await expect(toast(page).last()).toContainText('Saved');
   }
   await page.reload();
@@ -168,7 +166,7 @@ test('Locations: a new location fills Fabrication\'s Location; Shipboard decides
   await expect(fabricationInput(page, 'Level/Deck')).toBeVisible();
 
   await page.goto('/admin/locations');
-  await actions(rowWith(page, 'Paint Shop')).nth(1).click();
+  await rowWith(page, 'Paint Shop').getByRole('button', { name: 'Delete Paint Shop' }).click();
   await confirmDelete(page);
   await page.reload();
   await expect(rowWith(page, 'Paint Shop')).toHaveCount(0);
@@ -180,7 +178,7 @@ test('Joint Designs: a new design (code typed in full) fills Revised Joint Desig
   await page.goto('/admin/joint-designs');
   const before = await rows(page).count();
   await page.getByRole('button', { name: 'Add joint design' }).click();
-  await actions(openRow(page)).nth(1).click();
+  await openRow(page).getByRole('button', { name: 'Cancel' }).click();
   await expect(rows(page)).toHaveCount(before);
 
   await page.getByRole('button', { name: 'Add joint design' }).click();
@@ -190,7 +188,7 @@ test('Joint Designs: a new design (code typed in full) fills Revised Joint Desig
   await label.fill('X-90');
   await description.fill('Test groove');
   await openRow(page).getByRole('checkbox').first().check();
-  await actions(openRow(page)).nth(0).click();
+  await openRow(page).getByRole('button', { name: 'Save' }).click();
   await expect(toast(page)).toContainText('Joint design saved');
   await page.reload();
   const saved = rowWith(page, 'X-90');
@@ -202,7 +200,7 @@ test('Joint Designs: a new design (code typed in full) fills Revised Joint Desig
   expect((await optionTexts(revised)).some(o => o.startsWith('X-90'))).toBe(true);
 
   await page.goto('/admin/joint-designs');
-  await actions(rowWith(page, 'X-90')).nth(1).click();
+  await rowWith(page, 'X-90').getByRole('button', { name: 'Delete X-90' }).click();
   await confirmDelete(page);
   await page.reload();
   await expect(rowWith(page, 'X-90')).toHaveCount(0);
