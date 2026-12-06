@@ -44,15 +44,22 @@ export class DateRangeComponent {
 
   onFrom(e: Event) {
     const v = (e.target as HTMLInputElement).value;
-    this.rangeChange.emit([v ? new Date(v) : null, this.to()]);
+    this.rangeChange.emit([fromInputDate(v), this.to()]);
   }
   onTo(e: Event) {
     const v = (e.target as HTMLInputElement).value;
-    this.rangeChange.emit([this.from(), v ? new Date(v) : null]);
+    this.rangeChange.emit([this.from(), fromInputDate(v)]);
   }
   clear() {
     this.rangeChange.emit([null, null]);
   }
+}
+
+/* the box gives yyyy-mm-dd: read it as that local day (new Date(v) reads UTC, a day early west of UTC) */
+function fromInputDate(v: string): Date | null {
+  if (!v) return null;
+  const [y, m, d] = v.split('-').map(Number);
+  return new Date(y, m - 1, d);
 }
 
 function toInputDate(d: Date | null): string {
