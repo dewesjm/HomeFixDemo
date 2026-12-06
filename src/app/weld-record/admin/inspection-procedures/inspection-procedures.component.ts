@@ -75,12 +75,11 @@ export class AdminInspectionProceduresComponent {
     this.messages.add({ severity: 'success', summary: 'Saved', detail: `${row.type} - ${row.procedure}`, life: 3000 });
   }
 
+  /* a new row that was never saved goes away */
   cancelEdit(row: ProcRow) {
     const original = this.cloned[row.uid];
-    if (original) {
-      this.rows.update(r => r.map(x => x.uid === row.uid ? original : x));
-      delete this.cloned[row.uid];
-    }
+    this.rows.update(r => original ? r.map(x => x.uid === row.uid ? original : x) : r.filter(x => x.uid !== row.uid));
+    delete this.cloned[row.uid];
     this.editingId.set(null);
   }
 

@@ -12,6 +12,9 @@ import { JointDesignEntry, jointDesigns, setJointDesigns } from '../../../data/j
 import { TableToolbarComponent } from '../../../shared/table-toolbar.component';
 import { SortHeaderComponent } from '../../../shared/sort-header.component';
 
+/* a row on the page; uid keeps the row open for editing while its Code is typed */
+interface JdRow extends JointDesignEntry { uid: string; }
+
 @Component({
   selector: 'app-admin-joint-designs',
   standalone: true,
@@ -22,14 +25,14 @@ import { SortHeaderComponent } from '../../../shared/sort-header.component';
   templateUrl: './joint-designs.component.html'
 })
 export class AdminJointDesignsComponent {
-  rows = signal<JointDesignEntry[]>(jointDesigns().map(j => ({ ...j })));
+  rows = signal<JdRow[]>(jointDesigns().map((j, i) => ({ ...j, uid: `jd-${i}` })));
 
-  table = new TableState<JointDesignEntry>(['code', 'label', 'description']);
+  table = new TableState<JdRow>(['code', 'label', 'description']);
   visibleRows = computed(() => this.table.sorted());
 
   private messages = inject(ToastService);
   private confirm = inject(ConfirmService);
-  private clonedRows: Record<string, JointDesignEntry> = {};
+  private clonedRows: Record<string, JdRow> = {};
   private seq = 0;
 
   editingId = signal<string | null>(null);
@@ -39,56 +42,55 @@ export class AdminJointDesignsComponent {
   }
 
   addRow() {
-    const row: JointDesignEntry = { code: `new-${++this.seq}`, label: '', description: '', requiresConsumableInsert: false, requiresBackingRing: false };
+    const row: JdRow = { uid: `new-${++this.seq}`, code: '', label: '', description: '', requiresConsumableInsert: false, requiresBackingRing: false };
     this.table.clearFilters();
     this.rows.update(r => [row, ...r]);
-    this.editingId.set(row.code);
+    this.editingId.set(row.uid);
   }
 
-  deleteRow(row: JointDesignEntry) {
+  deleteRow(row: JdRow) {
     this.confirm.confirmDelete(row.label, () => {
-      this.rows.update(r => r.filter(x => x.code !== row.code));
+      this.rows.update(r => r.filter(x => x.uid !== row.uid));
       this.persist();
       this.messages.add({ severity: 'info', summary: 'Joint design deleted', life: 3000 });
     });
   }
 
-  startEdit(row: JointDesignEntry) {
-    this.clonedRows[row.code] = { ...row };
-    this.editingId.set(row.code);
+  startEdit(row: JdRow) {
+    this.clonedRows[row.uid] = { ...row };
+    this.editingId.set(row.uid);
   }
 
-  saveEdit(row: JointDesignEntry) {
-    delete this.clonedRows[row.code];
+  saveEdit(row: JdRow) {
+    delete this.clonedRows[row.uid];
     this.persist();
     this.editingId.set(null);
     this.messages.add({ severity: 'success', summary: 'Joint design saved', detail: row.label, life: 3000 });
   }
 
-  cancelEdit(row: JointDesignEntry) {
-    const original = this.clonedRows[row.code];
-    if (original) {
-      this.rows.update(r => r.map(x => (x.code === row.code ? original : x)));
-      delete this.clonedRows[row.code];
-    }
+  /* a new row that was never saved goes away */
+  cancelEdit(row: JdRow) {
+    const original = this.clonedRows[row.uid];
+    this.rows.update(r => original ? r.map(x => (x.uid === row.uid ? original : x)) : r.filter(x => x.uid !== row.uid));
+    delete this.clonedRows[row.uid];
     this.editingId.set(null);
   }
 
-  updateField(row: JointDesignEntry, field: keyof JointDesignEntry, value: string | boolean) {
-    this.rows.update(r => r.map(x => (x.code === row.code ? { ...x, [field]: value } : x)));
+  updateField(row: JdRow, field: keyof JointDesignEntry, value: string | boolean) {
+    this.rows.update(r => r.map(x => (x.uid === row.uid ? { ...x, [field]: value } : x)));
   }
 
   private persist() {
-    setJointDesigns(this.rows().map(r => ({ ...r })));
+    setJointDesigns(this.rows().map(({ uid, ...entry }) => entry));
   }
 
   exportCsv() {
     downloadCsv('joint-designs', [
-      { header: 'Code', value: (r: JointDesignEntry) => r.code },
-      { header: 'Label', value: (r: JointDesignEntry) => r.label },
-      { header: 'Description', value: (r: JointDesignEntry) => r.description ?? '' },
-      { header: 'Consumable Insert Required', value: (r: JointDesignEntry) => r.requiresConsumableInsert ? 'Yes' : 'No' },
-      { header: 'Backing Ring Required', value: (r: JointDesignEntry) => r.requiresBackingRing ? 'Yes' : 'No' },
+      { header: 'Code', value: (r: JdRow) => r.code },
+      { header: 'Label', value: (r: JdRow) => r.label },
+      { header: 'Description', value: (r: JdRow) => r.description ?? '' },
+      { header: 'Consumable Insert Required', value: (r: JdRow) => r.requiresConsumableInsert ? 'Yes' : 'No' },
+      { header: 'Backing Ring Required', value: (r: JdRow) => r.requiresBackingRing ? 'Yes' : 'No' },
     ], this.visibleRows());
   }
 }
