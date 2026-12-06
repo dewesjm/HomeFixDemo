@@ -22,7 +22,7 @@ const ALERT_CLASS: Record<string, string> = {
               <div class="opacity-80">{{ m.detail }}</div>
             }
           </div>
-          <button type="button" class="btn btn-ghost btn-xs" (click)="toast.dismiss(m.id)">✕</button>
+          <button type="button" class="btn btn-ghost btn-xs" aria-label="Dismiss" title="Dismiss" (click)="toast.dismiss(m.id)">✕</button>
         </div>
       }
     </div>
