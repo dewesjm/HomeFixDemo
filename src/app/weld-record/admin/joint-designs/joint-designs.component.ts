@@ -1,4 +1,5 @@
-/* Admin > Joint Designs: the Joint Design lookup table (data/joint-designs.ts), one row edited at a time. */
+/* Admin > Joint Designs: the Joint Design lookup table (data/joint-designs.ts), one row edited at a time.
+   A saved row's Code and Label can't be renamed: Revised Joint Design stores the code, a joint's Joint Design the label. */
 import { Component, computed, effect, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';

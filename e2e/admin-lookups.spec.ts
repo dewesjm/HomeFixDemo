@@ -195,6 +195,15 @@ test('Joint Designs: a new design (code typed in full) fills Revised Joint Desig
   await expect(cells(saved).nth(0)).toHaveText('x-90');
   await expect(cells(saved).nth(3)).toHaveText('Yes');
 
+  /* a saved design's Code and Label can't be renamed; Description still can */
+  await saved.getByRole('button', { name: 'Edit X-90' }).click();
+  await expect(cells(openRow(page)).nth(0)).toHaveText('x-90');
+  await expect(cells(openRow(page)).nth(1)).toHaveText('X-90');
+  await expect(openRow(page).locator('input[type=text]')).toHaveCount(1);
+  await openRow(page).locator('input[type=text]').fill('Test groove, edited');
+  await openRow(page).getByRole('button', { name: 'Save' }).click();
+  await expect(cells(rowWith(page, 'X-90')).nth(2)).toHaveText('Test groove, edited');
+
   await openJoint(page, FIT_JOINT);
   const revised = fabricationInput(page, 'Revised Joint Design');
   expect((await optionTexts(revised)).some(o => o.startsWith('X-90'))).toBe(true);
