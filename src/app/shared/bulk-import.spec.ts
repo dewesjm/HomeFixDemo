@@ -129,7 +129,7 @@ describe('BulkImport', () => {
     expect(page.saved).toEqual(['A', 'C']);
     expect(page.rows().map(r => r._saved)).toEqual([true, false, true]);
     expect(page.savedCount()).toBe(2);
-    expect(detail()).toEqual(['Saved: 2 items saved', 'Failed: 1 rows failed to save']);
+    expect(detail()).toEqual(['Saved: 2 items saved', 'Failed: 1 row failed to save']);
   });
 
   it('saving again saves a fixed or retried row without saving the others twice', async () => {
@@ -151,6 +151,21 @@ describe('BulkImport', () => {
     expect(detail()).toEqual(['Saved: 2 items saved']);
   });
 
+  it('counts the valid rows not saved yet, and says row or rows', async () => {
+    page.refuse.add('B');
+    await page.onFileSelected(fileEvent(csv('name\nA\nB\n')));
+    expect(detail()).toEqual(['Loaded: 2 rows loaded from file']);
+    expect(page.validUnsaved()).toBe(2);
+    await page.saveAll();
+    expect(page.validUnsaved()).toBe(1);
+
+    toasts.calls.reset();
+    await page.onFileSelected(fileEvent(csv('name\nA')));
+    page.rows()[0]._saved = true;
+    expect(page.validUnsaved()).toBe(0);
+    expect(detail()).toEqual(['Loaded: 1 row loaded from file']);
+  });
+
   it('with nothing valid to save, Save All says nothing', async () => {
     await page.onFileSelected(fileEvent(csv('name,size\n,1')));
     toasts.calls.reset();
@@ -166,6 +181,6 @@ describe('BulkImport', () => {
     toasts.calls.reset();
     await bare.saveAll();
     expect(bare.rows()[0]._saved).toBeFalse();
-    expect(detail()).toEqual(['Failed: 1 rows failed to save']);
+    expect(detail()).toEqual(['Failed: 1 row failed to save']);
   });
 });

@@ -88,6 +88,9 @@ test('Ship Locations import: valid rows are saved, a row already on the list or 
   await expect(page.locator('[title^="Hull not found"]')).toHaveCount(1);
   await page.getByRole('button', { name: 'Save All (1 valid)' }).click();
   await expect(toast(page).last()).toContainText('1 ship locations');
+  /* the two rows left can't be saved yet; Done leaves */
+  await expect(page.getByRole('button', { name: 'Save All (0 valid)' })).toBeDisabled();
+  await expect(page.getByRole('link', { name: 'Done' })).toBeVisible();
 
   await page.goto('/admin/ship-locations');
   await expect(rows(page)).toHaveCount(before + 1);

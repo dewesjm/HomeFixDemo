@@ -1,5 +1,6 @@
 /* Admin → Ship Locations → Import: bulk-add rows from a .csv/.xlsx file or a sample set; the shared
-   load/validate/save flow is BulkImport, the frame is app-import-grid. Rows already on the list are errors. */
+   load/validate/save flow is BulkImport, the frame is app-import-grid. Rows already on the list, and a
+   second copy of a row in the same file, are errors. */
 import { Component } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -57,13 +58,18 @@ export class ImportShipLocationsComponent extends BulkImport<ImportRow> {
     if (!row.frame.trim()) errors.push('Frame required');
     if (!PSCL_VALUES.includes(row.pscl)) errors.push('P/S/CL must be a number from 0 to 9');
     if (hullHasUsage(row.hull) && !row.usage.trim()) errors.push('Usage required');
-    if (getShipLocations().some(e => keyOf(e) === keyOf(entryOf(row)))) errors.push('Already on the list');
+    const key = keyOf(entryOf(row));
+    if (getShipLocations().some(e => keyOf(e) === key)) errors.push('Already on the list');
+    else {
+      const rows = this.rows();
+      if (rows.slice(0, rows.indexOf(row)).some(r => keyOf(entryOf(r)) === key)) errors.push('Duplicate in this file');
+    }
     row._errors = errors;
   }
 
-  /* re-check a row after it's edited in the grid */
-  revalidate(row: ImportRow) {
-    this.validateRow(row);
+  /* re-check the unsaved rows after one is edited in the grid (the edit can make or end a duplicate) */
+  revalidate(_row: ImportRow) {
+    this.rows().filter(r => !r._saved).forEach(r => this.validateRow(r));
     this.errorCount.set(this.rows().filter(r => !r._saved && r._errors.length > 0).length);
   }
 

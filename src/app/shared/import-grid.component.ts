@@ -1,5 +1,6 @@
 /* The frame shared by the spreadsheet import pages: row/error/saved counts, file / template /
-   sample / Save All / Done actions, the editable grid with a status column, and the empty state.
+   sample / Save All / Done actions (Save All stays while any row is unsaved, so a fixed or refused row
+   can be saved again; Done shows once a row is saved), the editable grid with a status column, and the empty state.
    The page supplies its columns as two templates:
      <app-import-grid [importer]="this" noun="joints" doneLink="/weld-planning">
        <ng-template #headerCells><th>Hull</th>…</ng-template>
@@ -38,12 +39,13 @@ import { BulkImport } from './bulk-import';
         <button type="button" class="btn btn-sm" (click)="openFilePicker()">Choose File</button>
         <button type="button" class="btn btn-sm btn-primary" (click)="importer().loadSample()">Use Sample</button>
       }
-      @if (importer().rows().length > 0 && importer().savedCount() === 0) {
-        <button type="button" class="btn btn-sm btn-primary" (click)="importer().saveAll()" [disabled]="importer().saving()">
-          <svg lucideSave class="size-4"></svg> Save All ({{ importer().rows().length - importer().errorCount() }} valid)
+      @if (importer().savedCount() < importer().rows().length) {
+        <button type="button" class="btn btn-sm btn-primary" (click)="importer().saveAll()"
+                [disabled]="importer().saving() || importer().validUnsaved() === 0">
+          <svg lucideSave class="size-4"></svg> Save All ({{ importer().validUnsaved() }} valid)
         </button>
       }
-      @if (importer().savedCount() > 0 && importer().savedCount() === importer().rows().length) {
+      @if (importer().savedCount() > 0) {
         <a [routerLink]="doneLink()" class="btn btn-sm btn-primary">Done</a>
       }
     </div>

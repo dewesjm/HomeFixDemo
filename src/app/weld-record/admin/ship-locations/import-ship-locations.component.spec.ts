@@ -83,13 +83,29 @@ describe('Import Ship Locations', () => {
     expect(toasts).toHaveBeenCalledWith(jasmine.objectContaining({ detail: '1 ship locations saved' }));
   });
 
-  it('the same location twice in one file is stored once; the second fails to save', async () => {
+  it('marks a second copy of a location in the same file, and saves the first once', async () => {
+    const same = { Hull: usageHull, 'Level/Deck': '2', Frame: '20', 'P/S/CL': '1', Usage: 'L' };
+    load([same, { ...same, Frame: ' 20 ' }, { ...same, Frame: '21' }]);
+    expect(page.rows().map(r => r._errors)).toEqual([[], ['Duplicate in this file'], []]);
+    expect(page.errorCount()).toBe(1);
+    await page.saveAll();
+    expect(getShipLocations().length).toBe(3);
+    expect(page.rows().map(r => r._saved)).toEqual([true, false, true]);
+    expect(toasts).not.toHaveBeenCalledWith(jasmine.objectContaining({ summary: 'Failed' }));
+  });
+
+  it('editing one row can end or make a duplicate on another', () => {
     const same = { Hull: usageHull, 'Level/Deck': '2', Frame: '20', 'P/S/CL': '1', Usage: 'L' };
     load([same, { ...same }]);
+    const [first, second] = page.rows();
+    first.frame = '25';
+    page.revalidate(first);
+    expect(second._errors).toEqual([]);
     expect(page.errorCount()).toBe(0);
-    await page.saveAll();
-    expect(getShipLocations().length).toBe(2);
-    expect(page.rows().map(r => r._saved)).toEqual([true, false]);
-    expect(toasts).toHaveBeenCalledWith(jasmine.objectContaining({ summary: 'Failed', detail: '1 rows failed to save' }));
+    second.frame = '25';
+    page.revalidate(second);
+    expect(second._errors).toEqual(['Duplicate in this file']);
+    expect(first._errors).toEqual([]);
+    expect(page.errorCount()).toBe(1);
   });
 });

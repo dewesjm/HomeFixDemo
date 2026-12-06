@@ -6,6 +6,8 @@ import { inject, signal } from '@angular/core';
 
 import { ToastService } from './toast.service';
 
+const rowCount = (n: number) => `${n} ${n === 1 ? 'row' : 'rows'}`;
+
 interface ImportRowState {
   _errors: string[];
   _saved: boolean;
@@ -46,12 +48,18 @@ export abstract class BulkImport<R extends ImportRowState> {
   /* 'saved', 'created', 'updated' */
   protected savedVerb(): string { return 'saved'; }
 
-  /* replace the grid contents: validate every row and reset the counts */
+  /* replace the grid contents: validate every row and reset the counts. The rows are set first, so
+     validateRow can compare a row with the others in the file. */
   protected setRows(rows: R[]) {
-    rows.forEach(r => this.validateRow(r));
     this.rows.set(rows);
+    rows.forEach(r => this.validateRow(r));
     this.errorCount.set(rows.filter(r => r._errors.length > 0).length);
     this.savedCount.set(0);
+  }
+
+  /* valid rows not saved yet: what Save All will send */
+  validUnsaved(): number {
+    return this.rows().filter(r => !r._saved && r._errors.length === 0).length;
   }
 
   async onFileSelected(event: Event) {
@@ -63,7 +71,7 @@ export abstract class BulkImport<R extends ImportRowState> {
     try {
       const rows = (await this.parseFile(file)).map(raw => this.fromRaw(raw));
       this.setRows(rows);
-      this.toast.add({ severity: 'info', summary: 'Loaded', detail: `${rows.length} rows loaded from file` });
+      this.toast.add({ severity: 'info', summary: 'Loaded', detail: `${rowCount(rows.length)} loaded from file` });
     } catch (e) {
       this.toast.add({ severity: 'error', summary: 'Parse error', detail: (e instanceof Error && e.message) || 'Could not read file' });
     } finally {
@@ -75,7 +83,7 @@ export abstract class BulkImport<R extends ImportRowState> {
   loadSample() {
     const rows = this.sampleRows();
     this.setRows(rows);
-    this.toast.add({ severity: 'info', summary: 'Sample loaded', detail: `${rows.length} sample rows ready to review and save` });
+    this.toast.add({ severity: 'info', summary: 'Sample loaded', detail: `${rows.length} sample ${rows.length === 1 ? 'row' : 'rows'} ready to review and save` });
   }
 
   async saveAll() {
@@ -88,7 +96,7 @@ export abstract class BulkImport<R extends ImportRowState> {
     this.savedCount.set(this.rows().filter(r => r._saved).length);
     this.errorCount.set(this.rows().filter(r => !r._saved && r._errors.length > 0).length);
     if (saved > 0) this.toast.add({ severity: 'success', summary: 'Saved', detail: `${saved} ${this.noun} ${this.savedVerb()}` });
-    if (failed > 0) this.toast.add({ severity: 'error', summary: 'Failed', detail: `${failed} rows failed to save` });
+    if (failed > 0) this.toast.add({ severity: 'error', summary: 'Failed', detail: `${rowCount(failed)} failed to save` });
 
     this.saving.set(false);
   }

@@ -126,6 +126,41 @@ describe('Import grid', () => {
     expect(statusCells().map(c => c.row)).toEqual(['table-success', 'table-success']);
   });
 
+  it('after a save that leaves rows, Save All counts what is left and Done shows; a fixed row saves', async () => {
+    importer.refuse.add('B');
+    importer.load(['A', 'B', '']);
+    await render();
+    button('.import-actions', 'Save All').click();
+    await render();
+    expect(counts()).toEqual(['3 rows', '1 errors', '1 saved']);
+    expect(buttons('.import-actions')).toEqual(['Save All (1 valid)', 'Done']);
+
+    /* the refused row is tried again */
+    importer.refuse.clear();
+    button('.import-actions', 'Save All').click();
+    await render();
+    expect(buttons('.import-actions')).toEqual(['Save All (0 valid)', 'Done']);
+    expect(button('.import-actions', 'Save All').hasAttribute('disabled')).toBeTrue();
+
+    /* the invalid row, fixed */
+    const fixed = importer.rows()[2];
+    fixed.name = 'C';
+    importer.validateRow(fixed);
+    await render();
+    expect(button('.import-actions', 'Save All').hasAttribute('disabled')).toBeFalse();
+    button('.import-actions', 'Save All').click();
+    await render();
+    expect(counts()).toEqual(['3 rows', '0 errors', '3 saved']);
+    expect(buttons('.import-actions')).toEqual(['Done']);
+  });
+
+  it('Save All is disabled when no row is valid', async () => {
+    importer.load(['', '']);
+    await render();
+    expect(buttons('.import-actions')).toEqual(['Save All (0 valid)']);
+    expect(button('.import-actions', 'Save All').hasAttribute('disabled')).toBeTrue();
+  });
+
   it('without file actions, the page supplies its own empty state and no file buttons show', async () => {
     fixture.componentInstance.fileActions = false;
     await render();
