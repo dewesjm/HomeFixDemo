@@ -76,6 +76,9 @@ export class AdminAttributeCodesComponent {
     if (original) {
       this.rows.update(r => r.map(x => (x.id === row.id ? original : x)));
       delete this.clonedRows[row.id];
+    } else {
+      /* a new row that was never saved */
+      this.rows.update(r => r.filter(x => x.id !== row.id));
     }
     this.editingId.set(null);
   }

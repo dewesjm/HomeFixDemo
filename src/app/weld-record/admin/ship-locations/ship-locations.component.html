@@ -82,17 +82,17 @@
         <td>
           <div class="row-tight">
             @if (editingId() === row.uid) {
-              <button type="button" class="btn btn-ghost btn-xs" (click)="saveEdit(row)">
+              <button type="button" class="btn btn-ghost btn-xs" aria-label="Save" title="Save" (click)="saveEdit(row)">
                 <svg lucideCheck class="size-4"></svg>
               </button>
-              <button type="button" class="btn btn-ghost btn-xs" (click)="cancelEdit(row)">
+              <button type="button" class="btn btn-ghost btn-xs" aria-label="Cancel" title="Cancel" (click)="cancelEdit(row)">
                 <svg lucideX class="size-4"></svg>
               </button>
             } @else {
-              <button type="button" class="btn btn-ghost btn-xs" (click)="startEdit(row)">
+              <button type="button" class="btn btn-ghost btn-xs" [attr.aria-label]="'Edit ' + locationName(row)" title="Edit" (click)="startEdit(row)">
                 <svg lucidePencil class="size-4"></svg>
               </button>
-              <button type="button" class="btn btn-ghost btn-xs text-error" (click)="deleteRow(row)">
+              <button type="button" class="btn btn-ghost btn-xs text-error" [attr.aria-label]="'Delete ' + locationName(row)" title="Delete" (click)="deleteRow(row)">
                 <svg lucideTrash2 class="size-4"></svg>
               </button>
             }

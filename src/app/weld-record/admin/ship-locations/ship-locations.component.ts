@@ -55,6 +55,11 @@ export class AdminShipLocationsComponent {
     }
     return counts;
   });
+  /* the row as one line, e.g. "S4949 3 190 2", for its button names and the Saved message */
+  locationName(row: ShipLocationEntry) {
+    return [row.hull, row.deck, row.frame, row.pscl, row.usage].filter(v => v).join(' ');
+  }
+
   useCount(row: LocRow) {
     return this.usedBy().get(keyOf(row)) ?? 0;
   }
@@ -110,7 +115,7 @@ export class AdminShipLocationsComponent {
     this.persist();
     delete this.cloned[row.uid];
     this.editingId.set(null);
-    this.messages.add({ severity: 'success', summary: 'Saved', detail: [trimmed.hull, trimmed.deck, trimmed.frame, trimmed.pscl, trimmed.usage].filter(v => v).join(' '), life: 3000 });
+    this.messages.add({ severity: 'success', summary: 'Saved', detail: this.locationName(trimmed), life: 3000 });
   }
 
   cancelEdit(row: LocRow) {
