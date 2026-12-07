@@ -23,7 +23,7 @@ export const STORAGE = {
   mclTraceability: 'welding:mcl-traceability:v2',
   materialClassification: 'welding:material-classification:v5',
   banner: 'welding:banner',
-  adminGroups: 'welding:admin-groups:v13',
+  adminGroups: 'welding:admin-groups:v14',
   adminGroupHistory: 'welding:admin-group-history:v1',
   viewer: 'welding:viewer:v1',
   theme: 'welding:theme-override',
@@ -54,7 +54,7 @@ export const STORAGE = {
   makeupHistory: 'welding:makeup-history:v1',
   qualConditions: 'welding:qual-conditions:v9',
   featureToggles: 'welding:feature-toggles:v1',
-  stepFieldConfig: 'welding:step-field-config:v28',
+  stepFieldConfig: 'welding:step-field-config:v29',
   signoffFormFields: 'welding:signoff-form-fields:v3',
   attributeCodeExceptions: 'welding:attribute-code-exceptions:v2',
 } as const;

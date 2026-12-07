@@ -212,7 +212,7 @@ function weldType(typeId: string, fields = WELD_FIELDS): TypeDefinition {
   return { typeId, fields: [TYPE, ...fields, ...BOXED_COMMENTS] };
 }
 
-/* Tack and Deferred Tack: the same fields, the filler hidden as tackFiller says */
+/* Tack (also signed at the Deferred Tack routing): the filler hidden as tackFiller says */
 const TACK_FIELDS = WELD_FIELDS.map(f => FILLER_KEYS.has(f.key) ? { ...f, showIf: tackFiller } : f);
 
 const FITUP_INSP_FIELDS: FieldActivation[] = [
@@ -293,7 +293,6 @@ export const DEFAULT_TYPE_DEFINITIONS: TypeDefinition[] = ([
   { typeId: 'fit', fields: [TYPE, ...INSERT_FIELDS, ...RING_FIELDS, { key: 'deferTack' }, COMMENTS] },
   weldType(WELD_BUILDUP_TYPE, [...AFFECTED_ITEM_FIELDS, ...WELD_FIELDS]),
   weldType('tack', TACK_FIELDS),
-  weldType('deferred-tack', TACK_FIELDS),
   { typeId: 'fitup-insp', fields: [TYPE, ...FITUP_INSP_FIELDS], verifyAgainst: 'fabrication' },
   { typeId: 'fitup-release', fields: [TYPE, COMMENTS] },
   weldType('root', ROOT_FIELDS),
@@ -318,7 +317,7 @@ const without = (d: TypeDefinition, keys: string[] = []): TypeDefinition => !key
   : { ...d, fields: numberLines(d.fields.filter(f => !keys.includes(f.key)).map(({ line: _line, ...f }) => f)) };
 const STRUCTURAL_TYPE_DEFINITIONS: TypeDefinition[] = [
   ...DEFAULT_TYPE_DEFINITIONS
-    .filter(d => !['pre-fit', 'tack', 'deferred-tack', 'fitup-release', 'interim'].includes(d.typeId))
+    .filter(d => !['pre-fit', 'tack', 'fitup-release', 'interim'].includes(d.typeId))
     .map(d => without(d, STRUCTURAL_LEFT_OUT[d.typeId])),
   finishForm(ndtType(ET_TYPE, [DECISION, { key: 'references' }])),
 ];

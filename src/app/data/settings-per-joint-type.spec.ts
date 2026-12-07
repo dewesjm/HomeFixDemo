@@ -30,7 +30,7 @@ describe('settings per joint type', () => {
     expect(loadRoutingSettings('pipe').find(s => s.id === 'root-ndt-mtpt')?.label).toBe('Root NDT MT/PT');
     const types = getSignoffTypes('structural').map(t => t.value);
     expect(types).toContain('et');
-    for (const left of ['pre-fit', 'tack', 'deferred-tack', 'fitup-release', 'interim']) expect(types).not.toContain(left);
+    for (const left of ['pre-fit', 'tack', 'fitup-release', 'interim']) expect(types).not.toContain(left);
     expect(getSignoffTypeRoutingRows('structural').find(r => r.stepId === 'final-ndt-mtpt')?.types.map(t => t.type)).toEqual(['mt', 'pt', 'et']);
     expect(getSignoffTypeRoutingRows('pipe').find(r => r.stepId === 'final-ndt-mtpt')?.types.map(t => t.type)).toEqual(['mt', 'pt']);
     const forms = getStepFieldConfig('structural');

@@ -1,5 +1,5 @@
 /* Demo data: each job's workflow with a deterministic run of steps already signed, so joints sit at
-   different points in their routing. A few are seeded on Fit-Up Release, Engineering Hold or Repair.
+   different points in their routing. A few are seeded on Fit-Up Release, Deferred Tack, Engineering Hold or Repair.
    Saved (real) workflows always replace this. */
 import { formInputFields, formSignoffFields } from '../weld-record/signoff-forms-logic/form-fields';
 import { FormField } from '../weld-record/catalogs/field-catalog';
@@ -27,6 +27,8 @@ const SEEDED_PT_HOLD_EVERY = 8;
 const SEEDED_PT_HOLD_AT = 6;
 const SEEDED_HOLD_STEPS = ['tack', 'root-weld', 'root-layer', 'final-weld'];
 const SEEDED_HOLD_EVERY = 23;
+const SEEDED_DEFER_EVERY = 15;
+const SEEDED_DEFER_AT = 4;
 const PHASE_WELD_STEP: Record<string, string> = { root: 'root-weld', layer: 'root-layer', final: 'final-weld' };
 
 type SignFn = (s: WorkflowStage, at: number, inputs: Record<string, string>, signoffInputs: Record<string, string>,
@@ -76,8 +78,19 @@ export function seededWorkflow(job: Job): JobWorkflow {
   /* a handful of jobs wait at Fit-Up Release for a Foreman: everything up to it signed, release box unchecked */
   const releaseIdx = wf.stages.findIndex(s => s.id === 'fitup-release');
   const awaitingRelease = releaseIdx >= 0 && [...job.id].reduce((a, c) => a + c.charCodeAt(0) * 31, 0) % 60 === 0;
-  const k = awaitingRelease ? releaseIdx : signedStageCount(job, total);
+  const idHash = [...job.id].reduce((a, c) => a + c.charCodeAt(0) * 17, 0);
+  /* a few Pipe joints signed Fit with Defer Tack: Tack is skipped and Deferred Tack comes after Fit-Up Insp.
+     About half are set to wait there (others land there by their signed count); the rest signed it and went on. */
+  const deferredIdx = wf.stages.findIndex(s => s.id === 'deferred-tack');
+  /* not on a joint picked for Engineering Hold, the PT reject or Repair below */
+  const otherSeed = idHash % SEEDED_HOLD_EVERY === 5 || idHash % SEEDED_PT_HOLD_EVERY === SEEDED_PT_HOLD_AT
+    || idHash % SEEDED_REPAIR_EVERY === SEEDED_REPAIR_AT;
+  const deferTack = !awaitingRelease && !otherSeed && deferredIdx >= 0 && idHash % SEEDED_DEFER_EVERY === SEEDED_DEFER_AT;
+  const awaitingDeferredTack = deferTack && job.id.charCodeAt(job.id.length - 1) % 2 === 0;
+  const k = awaitingRelease ? releaseIdx : awaitingDeferredTack ? deferredIdx : signedStageCount(job, total);
   if (k <= 0) return wf;
+  /* the steps this joint signs: a deferring joint skips Tack and signs Deferred Tack */
+  const signsStep = (s: WorkflowStage) => deferTack ? s.id === 'deferred-tack' || (s.required && s.id !== 'tack') : s.required;
 
   const rand = seeded(job.id.charCodeAt(0) * 97 + job.id.charCodeAt(1) * 13);
   const DAY = 24 * 60 * 60 * 1000, MIN = 60 * 1000;
@@ -87,8 +100,7 @@ export function seededWorkflow(job: Job): JobWorkflow {
   /* a few joints wait on Engineering Hold: their last signed step was a welding step signed with
      an Actual PH Max over the procedure's range (seededDeviation) */
   let lastSigned = -1;
-  wf.stages.forEach((s, i) => { if (i < k && s.required) lastSigned = i; });
-  const idHash = [...job.id].reduce((a, c) => a + c.charCodeAt(0) * 17, 0);
+  wf.stages.forEach((s, i) => { if (i < k && signsStep(s)) lastSigned = i; });
   const holdAt = !awaitingRelease && SEEDED_HOLD_STEPS.includes(wf.stages[lastSigned]?.id)
     && idHash % SEEDED_HOLD_EVERY === 5 ? lastSigned : -1;
   /* and a few after a PT failure on a GTAW weld (the built-in reject rule): that phase's weld step
@@ -126,12 +138,15 @@ export function seededWorkflow(job: Job): JobWorkflow {
 
   const record: SignoffEvent[] = [];
   wf.stages.forEach((s, i) => {
-    /* steps the joint skipped (Fit-Up Release, Deferred Tack) aren't signed */
-    if (i >= k || !s.required) return;
+    /* steps the joint skipped (Fit-Up Release, Deferred Tack or Tack) aren't signed */
+    if (i >= k || !signsStep(s)) return;
     t += (20 + Math.floor(rand() * 180)) * MIN;
     const opts = s.typeOptions ?? [];
-    const inspectionType = i === ptHoldAt ? 'pt' : s.inspectionType || (opts.length ? opts[job.id.charCodeAt(2) % opts.length].value : '');
-    s = { ...s, ...typeValues(inspectionType) };
+    /* Defer Tack counts only on the Fit Type, so a deferring joint signs Fit as Fit */
+    const inspectionType = i === ptHoldAt ? 'pt' : deferTack && s.id === 'fit' ? 'fit'
+      : s.inspectionType || (opts.length ? opts[job.id.charCodeAt(2) % opts.length].value : '');
+    /* a signed step was required when signed (Deferred Tack only turns required once Fit defers the Tack) */
+    s = { ...s, ...typeValues(inspectionType), required: true };
     const inputs = { ...s.inputs };
     for (const f of formInputFields(s)) inputs[f.key] = seededFieldValue(f, rand);
     /* the checkbox rule above would untick Release to welding; only the joints waiting at Fit-Up Release have it unticked */
@@ -147,8 +162,8 @@ export function seededWorkflow(job: Job): JobWorkflow {
       else if (f.key === 'licenseNo') signoffInputs[f.key] = `LIC-${1000 + Math.floor(rand() * 9000)}`;
       else signoffInputs[f.key] = seededFieldValue(f, rand);
     }
-    /* seeded joints didn't defer their Tack */
-    if (s.id === 'fit') signoffInputs['deferTack'] = '';
+    /* only the deferring joints defer their Tack */
+    if (s.id === 'fit') signoffInputs['deferTack'] = deferTack ? 'yes' : '';
     const who = signoffInputs['inspectorName'] || names[Math.floor(rand() * names.length)];
     /* a procedure designated for the step's Type (picked without rand, so other seeds don't shift) */
     if ('procedureUsed' in inputs) {

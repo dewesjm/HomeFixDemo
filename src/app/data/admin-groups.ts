@@ -175,7 +175,7 @@ function sampleGroups(): AdminGroup[] {
     { id: WELDING_GROUP_ID, name: 'Welding', description: 'Welders who handle welding routings.',
       personas: ['Welding'], allowed: sampleAllowed(VIEW_PERMISSIONS, [
         ...JOINT_READ_PERMISSIONS, EDIT_FABRICATION_PERMISSION, DEPROGRESS_PERMISSION,
-        ...signs(WELD_BUILDUP_TYPE, 'tack', 'deferred-tack', 'root', 'interim', 'final-weld'),
+        ...signs(WELD_BUILDUP_TYPE, 'tack', 'root', 'interim', 'final-weld'),
       ]) },
     { id: FOREMAN_GROUP_ID, name: 'Foreman', description: 'Foremen who handle fit-up and repair routings.',
       personas: ['Foreman'], allowed: sampleAllowed([...VIEW_PERMISSIONS, MANAGE_MAKEUP_PERMISSION],

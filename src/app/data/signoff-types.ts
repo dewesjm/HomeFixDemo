@@ -42,7 +42,6 @@ const SEED_TYPES: SignoffType[] = [
   type('Fit', 'fit'),
   type('Weld Build-Up', WELD_BUILDUP_TYPE),
   type('Tack', 'tack'),
-  type('Deferred Tack', 'deferred-tack'),
   type('Fit-Up Insp', 'fitup-insp'),
   type('Fit-Up Release', 'fitup-release'),
   type('Root', 'root', { alsoSigns: ROOT_ADDITIONAL_SIGNOFFS }),
@@ -69,7 +68,7 @@ export const signoffTypesVersion = version.asReadonly();
 /* Structural's: Pipe's Types for the steps Structural has (no Pre-Fit, Tack, Fit-Up Release or Layer), and ET */
 export const ET_TYPE = 'et';
 const STRUCTURAL_SEED_TYPES = [
-  ...SEED_TYPES.filter(t => !['pre-fit', 'tack', 'deferred-tack', 'fitup-release', 'interim'].includes(t.value)),
+  ...SEED_TYPES.filter(t => !['pre-fit', 'tack', 'fitup-release', 'interim'].includes(t.value)),
   type('ET', ET_TYPE),
 ];
 

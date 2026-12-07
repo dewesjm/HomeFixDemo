@@ -180,12 +180,17 @@ describe('SignoffService', () => {
     expect(activeStageId(store.workflowFor(job)().stages)).toBe('fit');
   });
 
-  it('seeded joints never sign a skipped step (Deferred Tack, Fit-Up Release) or defer their Tack', () => {
+  it('seeded joints never sign a skipped step (Tack, Deferred Tack, Fit-Up Release); a few defer their Tack and some wait at Deferred Tack', () => {
+    const deferring: string[] = [], waiting: string[] = [];
     for (const job of JOBS.filter(j => !j._fresh)) {
       const stages = seededWorkflow(job).stages;
       expect(stages.filter(s => s.signed && !s.required).map(s => s.id)).withContext(job.id).toEqual([]);
-      expect(stages.find(s => s.id === 'fit')?.signoffInputs['deferTack'] ?? '').withContext(job.id).not.toBe('yes');
+      if (stages.find(s => s.id === 'fit')?.signoffInputs['deferTack'] !== 'yes') continue;
+      deferring.push(job.id);
+      if (activeStageId(stages) === 'deferred-tack') waiting.push(job.id);
     }
+    expect(deferring.length).toBeGreaterThan(waiting.length);
+    expect(waiting.length).toBeGreaterThan(0);
   });
 
   it('leaving the page discards what was typed on an unsigned stage', () => {
