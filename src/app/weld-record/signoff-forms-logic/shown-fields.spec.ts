@@ -4,7 +4,9 @@ import { WorkflowStage } from '../model/workflow-types';
 import { WELD_BUILDUP_TYPE } from '../../data/signoff-types';
 import { DEFAULT_TYPE_DEFINITIONS, FieldActivation, resetStepFieldConfig, setStepFieldConfig } from '../../data/signoff-type-forms';
 import { definitionHas } from './signoff-type-form-rules';
-import { fieldsShown, visibleSignoffFields } from './shown-fields';
+import { fieldsShown, shownInspecting, visibleSignoffFields } from './shown-fields';
+import { snapshotInputs } from './stage-display';
+import { isFitupInspId } from '../../data/welding-step-ids';
 import { jointDesignRequiresInsert, jointDesignRequiresBackingRing } from '../catalogs/field-catalog';
 import { typeValues } from './stage-rules';
 
@@ -55,6 +57,36 @@ describe('shown-fields', () => {
     expect(keys).toContain('consumableInsertType');
     expect(keys).toContain('deferTack');
     expect(keys).not.toContain('affectedItem');
+  });
+});
+
+describe('shown-fields shownInspecting', () => {
+  const j = job();
+  const stages = buildStages(j);
+  const fitupInsp = stages.find(s => isFitupInspId(s.id))!;
+  const rootNdt = stages.find(s => /root-ndt-/.test(s.id))!;
+  afterEach(() => resetStepFieldConfig('pipe'));
+
+  it('shows what the routing inspects where the Type form lists Inspecting', () => {
+    expect(shownInspecting(fitupInsp, j, stages, {})).toBe('Fit');
+    expect(shownInspecting({ ...rootNdt, ...typeValues('vt') }, j, stages, {})).toBe('Root');
+    expect(shownInspecting(stages.find(s => s.id === 'root-weld')!, j, stages, {})).toBe('');
+  });
+
+  it('follows the form: off the form or hidden by its Show when, it is not shown', () => {
+    const without = (keep: (f: FieldActivation) => FieldActivation | null) => DEFAULT_TYPE_DEFINITIONS.map(d => d.typeId === 'fitup-insp'
+      ? { ...d, fields: d.fields.map(keep).filter((f): f is FieldActivation => !!f) } : d);
+    setStepFieldConfig('pipe', without(f => f.key === 'inspecting' ? null : f));
+    expect(shownInspecting(fitupInsp, j, stages, {})).toBe('');
+    setStepFieldConfig('pipe', without(f => f.key === 'inspecting'
+      ? { ...f, showIf: { op: 'all' as const, items: [{ field: 'nInd', op: 'is' as const, value: '9' }] } } : f));
+    expect(shownInspecting(fitupInsp, j, stages, {})).toBe('');
+  });
+
+  it('is recorded with the signoff, after Type', () => {
+    const inputs = snapshotInputs(fitupInsp, [], [], shownInspecting(fitupInsp, j, stages, {}));
+    expect(inputs.find(i => i.key === 'inspecting')).toEqual({ key: 'inspecting', label: 'Inspecting', value: 'Fit' });
+    expect(snapshotInputs(fitupInsp, [], []).some(i => i.key === 'inspecting')).toBeFalse();
   });
 });
 

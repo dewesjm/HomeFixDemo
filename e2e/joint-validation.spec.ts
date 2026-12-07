@@ -11,6 +11,8 @@ test('Fit-Up Insp: unchecked required Verify rows turn red and block Signoff; ch
   await expectRouting(page, 'Fit-Up Insp');
   const panel = signoffPanel(page);
   const row = (text: string) => panel.locator('tbody tr').filter({ hasText: text });
+  /* Inspecting, under Type: Fit-Up Insp inspects Fit */
+  await expect(panel.locator('.stage-field').filter({ hasText: 'Inspecting' })).toContainText('Fit');
   await panel.getByRole('radio', { name: 'SAT', exact: true }).check();
 
   await panel.getByRole('button', { name: 'Signoff' }).click();

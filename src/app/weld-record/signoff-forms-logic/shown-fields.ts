@@ -12,6 +12,7 @@ import { getActivationForStep } from './signoff-type-form-rules';
 import { DEFINITION_REMOVAL_NOTES } from './stage-rules';
 import { effectiveDisabledIf, effectiveShowIf, isRequiredNow, requiredMessageProp } from './field-rules';
 import { drawnByOwnForm } from './signoff-parts';
+import { INSPECTING_KEY, inspectingValue } from './inspecting';
 
 type Fab = Record<string, string>;
 
@@ -32,6 +33,14 @@ export function drawnFieldRule(stage: WorkflowStage, condCtx: FormReader, key: s
   const shown = !show || formConditionMatches(show, condCtx);
   const disabled = effectiveDisabledIf(act);
   return { shown, disabled: !!disabled && formConditionMatches(disabled, condCtx), required: shown && isRequiredNow(act, condCtx), ...requiredMessageProp(act) };
+}
+
+/* Inspecting as the form shows it: its value when the Type form lists the field, its Show when holds, the
+   field is Active and the routing inspects something; '' otherwise */
+export function shownInspecting(stage: WorkflowStage, job: Job | undefined, stages: WorkflowStage[], fab: Fab): string {
+  if (lookupCatalogField(INSPECTING_KEY)?.inactive) return '';
+  if (!drawnFieldRule(stage, formReader(stage, job, stages, fab), INSPECTING_KEY).shown) return '';
+  return inspectingValue(stage, stages);
 }
 
 /* The stage as signing reads it: a hidden Inspection Results, or a hidden checkbox routing reads,

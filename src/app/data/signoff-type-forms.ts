@@ -133,6 +133,8 @@ const DECISION: FieldActivation = { key: DECISION_KEY };
 /* the signer's quals checked against the joint's condition quals (Admin > Qualifications) */
 const QUAL_CHECK: FieldActivation = { key: 'qualificationCheck' };
 const TYPE: FieldActivation = { key: TYPE_KEY };
+/* what the inspection routing inspects, read-only, under Type */
+const INSPECTING: FieldActivation = { key: 'inspecting' };
 const COMMENTS: FieldActivation = { key: COMMENTS_KEY };
 const SIGNOFF_HISTORY: FieldActivation = { key: 'signoffHistory' };
 /* Comments under forms that end in a box: a box of its own, so it isn't drawn inside the last one */
@@ -190,7 +192,7 @@ const NDT_COMMON_FIELDS: FieldActivation[] = [
 
 /* the NDT Types' fields; Root, Layer and Final NDT (and their NQC rows) share each one */
 function ndtType(typeId: string, fields: FieldActivation[]): TypeDefinition {
-  return { typeId, fields: [TYPE, QUAL_CHECK, ...NDT_COMMON_FIELDS, ...fields, COMMENTS] };
+  return { typeId, fields: [TYPE, INSPECTING, QUAL_CHECK, ...NDT_COMMON_FIELDS, ...fields, COMMENTS] };
 }
 const NDT_TYPES: TypeDefinition[] = [
   ndtType('vt', [{ key: 'weldColor' }, DECISION]),
@@ -293,7 +295,7 @@ export const DEFAULT_TYPE_DEFINITIONS: TypeDefinition[] = ([
   { typeId: 'fit', fields: [TYPE, ...INSERT_FIELDS, ...RING_FIELDS, { key: 'deferTack' }, COMMENTS] },
   weldType(WELD_BUILDUP_TYPE, [...AFFECTED_ITEM_FIELDS, ...WELD_FIELDS]),
   weldType('tack', TACK_FIELDS),
-  { typeId: 'fitup-insp', fields: [TYPE, ...FITUP_INSP_FIELDS], verifyAgainst: 'fabrication' },
+  { typeId: 'fitup-insp', fields: [TYPE, INSPECTING, ...FITUP_INSP_FIELDS], verifyAgainst: 'fabrication' },
   { typeId: 'fitup-release', fields: [TYPE, COMMENTS] },
   weldType('root', ROOT_FIELDS),
   ...NDT_TYPES,

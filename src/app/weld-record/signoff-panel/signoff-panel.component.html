@@ -25,16 +25,6 @@
   }
 
   @if (stage(); as st) {
-    <!-- Inspecting (NDT steps): the weld activity being inspected, fixed by the step -->
-    @if (inspectingLabel(st.id); as layer) {
-      <div class="mb-sm">
-        <div class="stage-field">
-          <span class="stage-field-label font-semibold">Inspecting</span>
-          <div class="stage-readonly-value">{{ layer }}</div>
-        </div>
-      </div>
-    }
-
     <!-- the step's form, Type, Inspection Results, Comments and References included where its Layout list places them -->
     <div class="mb-3">
       <app-definition-form [ctx]="ctx()" [stage]="st" />

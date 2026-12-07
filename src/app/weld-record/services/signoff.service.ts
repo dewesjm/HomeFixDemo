@@ -16,7 +16,7 @@ import { routeSignoff } from '../routing-logic/on-signoff/signoff-routing';
 import { fabricationSnapshot } from '../fabrication-logic/fabrication-fields';
 import { hasDecision, isRoutingLockedField } from '../signoff-forms-logic/stage-rules';
 import { labelFor, snapshotInputs, displayValue } from '../signoff-forms-logic/stage-display';
-import { fieldsShown, visibleSignoffFields } from '../signoff-forms-logic/shown-fields';
+import { fieldsShown, shownInspecting, visibleSignoffFields } from '../signoff-forms-logic/shown-fields';
 import { isUserEditable } from '../signoff-forms-logic/field-locks';
 import { isOwnType } from '../signoff-forms-logic/signoff-type-routing-rules';
 import { namedAfterType } from '../signoff-forms-logic/stage-display';
@@ -145,7 +145,8 @@ export class SignoffService {
         signed = this.store.withHistory(signed, { ...signed, stages }, {
           section: 'Sign-off', who, ...signer, stageId: target.id, action: `${target.label} - Signed off`, to: 'SAT',
           reason: `Also signed with ${signedLabel}`,
-          inputs: snapshotInputs(target, fieldsShown(target, job, signed.stages, signed.fabricationData), visibleSignoffFields(target, job, signed.fabricationData, signed.stages)),
+          inputs: snapshotInputs(target, fieldsShown(target, job, signed.stages, signed.fabricationData), visibleSignoffFields(target, job, signed.fabricationData, signed.stages),
+            shownInspecting(target, job, signed.stages, signed.fabricationData)),
         });
         also.push({ stageId: target.id, type: extra.type });
         reasons.push(`${target.label} is also signed`);
@@ -189,7 +190,8 @@ export class SignoffService {
       const who = updated.signoffInputs['inspectorName'] || wf.technician;
       const stages = wf.stages.map(s => (s.id === stageId ? updated : s));
       const corrected = withEvent({ ...wf, stages }, { kind: 'correct', stageId, inputs: inputPatch, signoffInputs: signoffPatch });
-      const inputsSnapshot = snapshotInputs(updated, fieldsShown(updated, job, stages, wf.fabricationData).filter(f => isUserEditable(updated, f)), visibleSignoffFields(updated, job, wf.fabricationData, stages));
+      const inputsSnapshot = snapshotInputs(updated, fieldsShown(updated, job, stages, wf.fabricationData).filter(f => isUserEditable(updated, f)), visibleSignoffFields(updated, job, wf.fabricationData, stages),
+        shownInspecting(updated, job, stages, wf.fabricationData));
       /* display-formatted (option labels, not raw values) so it matches inputsSnapshot's own
          convention -- History reads this to show exactly what changed, not just the reason */
       const fieldDefFor = (key: string) => formInputFields(updated).find(f => f.key === key) ?? formSignoffFields(updated).find(f => f.key === key);

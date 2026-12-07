@@ -163,6 +163,9 @@ const DEFAULT_SIGNOFF_FORM_FIELDS: SignoffFormField[] = [
   /* ── Signoff section ── (placed in the form by the Layout list on whichever step lists them) */
   /* the Type droplist; its options and default are on Admin > Signoff Type to Routing */
   { key: 'type', label: 'Type', type: 'select', optionsFrom: 'Admin > Signoff Type to Routing', ownComponent: true },
+  /* what an inspection routing inspects, read-only (signoff-forms-logic/inspecting.ts): Fit on Fit-Up Insp, the
+     phase's weld routing on Root, Layer and Final NDT, Excavation on Excavation NDT; saved with the signoff */
+  { key: 'inspecting', label: 'Inspecting', type: 'text', typeLabel: 'Special', ownComponent: true },
   /* SAT/UNSAT, placed in the form by the Layout list; UNSAT needs a reject target to be signed */
   { key: 'decision', label: 'Inspection Results (SAT/UNSAT)', type: 'radio', ownComponent: true },
   /* the Comments box, saved in the step's signoffInputs */

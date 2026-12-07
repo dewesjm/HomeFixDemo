@@ -44,7 +44,7 @@ import {
 import { routingPanelSteps } from '../routing-panel/rules/routing-panel-steps';
 import { FabricationField } from '../fabrication-logic/fabrication-fields';
 import { snapshotInputs } from '../signoff-forms-logic/stage-display';
-import { drawnFieldRule, visibleSignoffFields, withoutHiddenAnswers } from '../signoff-forms-logic/shown-fields';
+import { drawnFieldRule, shownInspecting, visibleSignoffFields, withoutHiddenAnswers } from '../signoff-forms-logic/shown-fields';
 import { formReader } from '../signoff-forms-logic/condition-context';
 import { HistoryRow, historyRows } from '../history-page/rules/history-rows';
 import { inspectionTypeRequired } from '../signoff-forms-logic/stage-rules';
@@ -378,7 +378,7 @@ export class JointPageComponent implements OnDestroy {
     const stages = this.wf?.().stages ?? [];
     const live = stages.find(s => s.id === stage.id) ?? stage;
     const st = withoutHiddenAnswers(live, this.job, stages, this.fab());
-    const out = snapshotInputs(st, this.visibleFields(live), this.visibleSignoffFields(live));
+    const out = snapshotInputs(st, this.visibleFields(live), this.visibleSignoffFields(live), shownInspecting(live, this.job, stages, this.fab()));
     if (this.job && drawnFieldRule(live, formReader(live, this.job, stages, this.fab()), 'affectedItem').shown) {
       const names = (st.inputs['affectedItems'] ?? '').split(',').filter(Boolean).map(k => this.job![k as 'joiningItem' | 'joinToItem']);
       out.push({ label: 'Affected Item', value: names.join(', ') });

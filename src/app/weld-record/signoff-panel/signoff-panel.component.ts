@@ -1,4 +1,4 @@
-/* One routing's sign-off on the joint page: the frame (Type, Inspecting, Comments, Signoff, overrides)
+/* One routing's sign-off on the joint page: the frame (Type, Comments, Signoff, overrides)
    around the routing's definition-form. */
 import { Component, inject, input } from '@angular/core';
 import { CommonModule } from '@angular/common';
@@ -9,7 +9,6 @@ import { FOREMAN_OVERRIDE_ENABLED } from '../signoff-forms-logic/weld-fields';
 import { hasDecision } from '../signoff-forms-logic/stage-rules';
 import { isEngineeringHoldId } from '../../data/welding-step-ids';
 import { closesJoint } from '../routing-logic/current-routing';
-import { inspectingLabel } from './rules/inspecting-label';
 import { AppDateTimePipe } from '../../shared/date-format';
 import { DefinitionFormComponent } from './definition-form.component';
 import { EngineeringReleasePanelComponent } from '../engineering-release-panel/engineering-release-panel.component';
@@ -33,7 +32,6 @@ export class SignoffPanelComponent {
   readonly hasDecision = hasDecision;
   readonly closesJoint = closesJoint;
   readonly isEngineeringHold = isEngineeringHoldId;
-  readonly inspectingLabel = inspectingLabel;
 
   lacksSignoffPermission(st: WorkflowStage): boolean {
     const ctx = this.ctx();

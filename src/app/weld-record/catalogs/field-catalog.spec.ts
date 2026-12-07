@@ -107,7 +107,7 @@ describe('what each screen offers', () => {
     expect(sections.map(s => s.name)).toEqual(['This form', 'This routing', 'Joint Details', 'Calculated', 'Fabrication', 'Routing answers (once signed)']);
     expect(keysOf(sections[5].fields)).toEqual([...new Set(keysOf(allStepAnswerFields('pipe')))]);
     expect(sections[0].fields).toEqual([{ key: 'self.x', label: 'X', options: [{ value: 'yes', label: 'Yes' }] }]);
-    expect(sections[1].fields.map(f => f.label)).toEqual(['Routing ID', 'Engineering override', 'Rejected phase has RT/UT', 'Rejected phase has NQC RT/UT']);
+    expect(sections[1].fields.map(f => f.label)).toEqual(['Routing ID', 'Engineering override', 'Inspecting', 'Rejected phase has RT/UT', 'Rejected phase has NQC RT/UT']);
     expect(sections.flatMap(s => s.fields).some(f => f.label.startsWith('Fabrication: Fabrication'))).toBeFalse();
   });
 

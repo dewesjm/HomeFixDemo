@@ -5,7 +5,7 @@
    and the routing's id and engineering override. */
 import { EditorField, EditorSection } from '../conditions-logic/condition-fields';
 import { selfKey } from '../conditions-logic/form-conditions';
-import { ENGINEERING_OVERRIDE_KEY, REJECTED_PHASE_NQC_UTRT_KEY, REJECTED_PHASE_UTRT_KEY, ROUTING_ID_KEY } from '../signoff-forms-logic/stage-property-keys';
+import { ENGINEERING_OVERRIDE_KEY, INSPECTING_PROPERTY_KEY, REJECTED_PHASE_NQC_UTRT_KEY, REJECTED_PHASE_UTRT_KEY, ROUTING_ID_KEY } from '../signoff-forms-logic/stage-property-keys';
 import { catalogSections } from './editor-sections';
 import { JointType } from '../../data/jobs';
 import { JOINT_AND_FABRICATION_FIELDS, allStepAnswerFields, formFieldValues } from './field-choices';
@@ -18,6 +18,7 @@ export const ROUTING_PROPERTY_LABELS: Record<string, string> = {
   [ENGINEERING_OVERRIDE_KEY]: 'Engineering override',
   [REJECTED_PHASE_UTRT_KEY]: 'Rejected phase has RT/UT',
   [REJECTED_PHASE_NQC_UTRT_KEY]: 'Rejected phase has NQC RT/UT',
+  [INSPECTING_PROPERTY_KEY]: 'Inspecting',
 };
 
 /* one of this form's fields as an editor field: Yes for a checkbox (unticked = is blank), else its
@@ -34,7 +35,7 @@ export function formConditionSections(formFields: EditorField[], stepOnly: boole
   if (stepOnly) return [{ name: 'This form', fields: formFields }, { name: 'This routing', fields: routing }].filter(s => s.fields.length);
   return [
     { name: 'This form', fields: formFields },
-    { name: 'This routing', fields: [...routing, prop(REJECTED_PHASE_UTRT_KEY, YES), prop(REJECTED_PHASE_NQC_UTRT_KEY, YES)] },
+    { name: 'This routing', fields: [...routing, prop(INSPECTING_PROPERTY_KEY), prop(REJECTED_PHASE_UTRT_KEY, YES), prop(REJECTED_PHASE_NQC_UTRT_KEY, YES)] },
     ...catalogSections([...JOINT_AND_FABRICATION_FIELDS, ...allStepAnswerFields(jointType)]),
   ].filter(s => s.fields.length);
 }

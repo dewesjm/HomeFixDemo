@@ -15,7 +15,7 @@ import { activeStage, closesJoint, currentRoutingLabel } from '../routing-logic/
 import { DeviationService } from '../services/deviation.service';
 import { SignoffService } from '../services/signoff.service';
 import { WorkflowStore } from '../services/workflow-store.service';
-import { visibleSignoffFields, withoutHiddenAnswers } from '../signoff-forms-logic/shown-fields';
+import { shownInspecting, visibleSignoffFields, withoutHiddenAnswers } from '../signoff-forms-logic/shown-fields';
 import { snapshotInputs } from '../signoff-forms-logic/stage-display';
 import { signProblems } from '../signoff-validation-logic/sign-validation';
 import { visibleStageFields } from '../signoff-validation-logic/stage-form';
@@ -61,7 +61,7 @@ export class JointSignoffService {
     }
 
     const clean = withoutHiddenAnswers(stage, job, wf.stages, fab);
-    const inputs = snapshotInputs(clean, visibleFields, visibleSignoffFields(stage, job, fab, wf.stages));
+    const inputs = snapshotInputs(clean, visibleFields, visibleSignoffFields(stage, job, fab, wf.stages), shownInspecting(stage, job, wf.stages, fab));
     const preview = this.signoff.previewSignoff(wf, job, stage.id);
     if (preview.blocked) return blocked(preview.blocked);
     if (!this.signoff.signStage(job, stage.id, inputs)) return blocked('The signoff could not be completed.');

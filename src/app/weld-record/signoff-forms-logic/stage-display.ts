@@ -5,6 +5,7 @@ import { WorkflowStage } from '../model/workflow-types';
 import { isUserEditable } from './field-locks';
 import { hasDecision, showsType } from './stage-rules';
 import { lookupCatalogField } from '../catalogs/field-catalog';
+import { INSPECTING_KEY } from './inspecting';
 
 /* History names Layer's signoff after its Type (Interim Layer / Final Weld) rather than "Layer" */
 export const namedAfterType = (stageId: string) => stageId === 'root-layer';
@@ -26,14 +27,16 @@ export function labelFor(_stage: WorkflowStage, key: string): string {
   return lookupCatalogField(key)?.label ?? key;
 }
 
-/* Every editable field the user was shown, with its value, plus Type and the decision. Blanks are kept:
-   what was left empty is part of the record. The caller passes the fields that were visible. */
-export function snapshotInputs(stage: WorkflowStage, fields: FormField[], signoffFields: FormField[]): SignoffInput[] {
+/* Every editable field the user was shown, with its value, plus Type, Inspecting (shownInspecting(); '' = not
+   shown) and the decision. Blanks are kept: what was left empty is part of the record. The caller passes the
+   fields that were visible. */
+export function snapshotInputs(stage: WorkflowStage, fields: FormField[], signoffFields: FormField[], inspecting = ''): SignoffInput[] {
   const out: SignoffInput[] = [];
   const typeOpts = stage.typeOptions ?? [];
   if (showsType(stage)) {
     out.push({ label: 'Type', value: typeOpts.find(o => o.value === stage.inspectionType)?.label ?? '' });
   }
+  if (inspecting) out.push({ key: INSPECTING_KEY, label: labelFor(stage, INSPECTING_KEY), value: inspecting });
   for (const f of fields) {
     if (isUserEditable(stage, f)) out.push({ key: f.key, label: f.label, value: displayValue(f, stage.inputs[f.key]) });
   }

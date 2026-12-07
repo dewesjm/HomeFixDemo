@@ -1,6 +1,6 @@
 /* A step's form, drawn from its Signoff Type Form: its fields in definition order, on the lines
    and under the headings and boxes the definition sets (layoutSections()), each field at most the
-   width the definition gives it. Type, Comments, References, Inspection Results and Pre-Fit/Fit's
+   width the definition gives it. Type, Inspecting, Comments, References, Inspection Results and Pre-Fit/Fit's
    sign-off fields go where the Layout list places them too, each as its Show when says; Comments,
    Inspection Results and the sign-off fields only while the step is required. The verify-grid rows are drawn
    together as one grid where the first of them is listed. A routing without a Type form has no fields. */
@@ -11,7 +11,8 @@ import { getActivationForStep } from '../signoff-forms-logic/signoff-type-form-r
 import { LayoutSection, layoutSections } from '../signoff-forms-logic/definition-layout';
 import { WorkflowStage } from '../model/workflow-types';
 import { formReader } from '../signoff-forms-logic/condition-context';
-import { drawnFieldRule } from '../signoff-forms-logic/shown-fields';
+import { drawnFieldRule, shownInspecting } from '../signoff-forms-logic/shown-fields';
+import { INSPECTING_KEY } from '../signoff-forms-logic/inspecting';
 import { isVerifyRow, lookupCatalogField } from '../catalogs/field-catalog';
 import { showsType } from '../signoff-forms-logic/stage-rules';
 import { ReferencesPanelComponent } from '../references-panel/references-panel.component';
@@ -25,11 +26,11 @@ import { VerifyGridComponent } from './verify-grid.component';
 import { ewaccChoices } from '../signoff-forms-logic/field-fill';
 
 /* what a key on the form draws: a step field, a sign-off field (Comments is one), Weld Build-Up's
-   Affected Item, Inspection Results, the verify grid's rows, the joint's Signoff History, Type, or the
-   joint's References */
+   Affected Item, Inspection Results, the verify grid's rows, the joint's Signoff History, Type, Inspecting
+   (read-only), or the joint's References */
 type Cell = { kind: 'stage'; field: FormField } | { kind: 'signoff'; field: FormField } | { kind: 'affectedItem' }
   | { kind: 'decision' } | { kind: 'verifyGrid'; rows: FormField[] } | { kind: 'history' } | { kind: 'type' }
-  | { kind: 'references' };
+  | { kind: 'inspecting'; value: string } | { kind: 'references' };
 
 @Component({
   selector: 'app-definition-form',
@@ -73,6 +74,12 @@ type Cell = { kind: 'stage'; field: FormField } | { kind: 'signoff'; field: Form
                     <app-references-panel class="w-full" [card]="true" [title]="referencesLabel()" [references]="ctx().references()" [disabled]="ctx().jobComplete() || referencesDisabled()"
                                     (add)="ctx().addReferences($event); ctx().clearFieldError(st.id, 'references')" (remove)="ctx().removeReference($event)" />
                     @if (ctx().fieldError(st.id, 'references'); as err) { <div class="field-error w-full">{{ err }}</div> }
+                  } @else if (cell.kind === 'inspecting') {
+                    <div class="stage-field flex-1" [class.min-w-40]="!width"
+                         [style.max-width.px]="width" [style.min-width.px]="width && minWidth(width)">
+                      <span class="stage-field-label">{{ inspectingLabel() }}</span>
+                      <div class="stage-readonly-value">{{ cell.value }}</div>
+                    </div>
                   } @else if (cell.kind === 'type') {
                     <app-signoff-type class="flex-1" [class.min-w-40]="!width"
                                       [style.max-width.px]="width" [style.min-width.px]="width && minWidth(width)"
@@ -114,6 +121,9 @@ export class DefinitionFormComponent {
     if (st.required && shown(DECISION_KEY)) cells.set(DECISION_KEY, { kind: 'decision' });
     if (showsType(st)) cells.set(TYPE_KEY, { kind: 'type' });
     if (shown('references')) cells.set('references', { kind: 'references' });
+    const wf = this.ctx().wf();
+    const inspecting = shownInspecting(st, this.ctx().job, wf.stages, wf.fabricationData);
+    if (inspecting) cells.set(INSPECTING_KEY, { kind: 'inspecting', value: inspecting });
     return cells;
   }
 
@@ -129,6 +139,11 @@ export class DefinitionFormComponent {
     const st = this.stage();
     if (st.signed || !st.ewacc || this.ctx().offListUnlocked(st)) return '';
     return getActivationForStep(st).fields.map(a => a.key).find(k => ewaccChoices(st, { key: k, optionsFrom: lookupCatalogField(k)?.optionsFrom }) !== undefined) ?? '';
+  }
+
+  /* the Inspecting field's label (Admin > Signoff Form Fields) */
+  inspectingLabel(): string {
+    return lookupCatalogField(INSPECTING_KEY)?.label ?? 'Inspecting';
   }
 
   /* the References field's label (Admin > Signoff Form Fields) */

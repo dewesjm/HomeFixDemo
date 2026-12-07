@@ -4,6 +4,12 @@ const stage = (over: Partial<SelfStage> = {}): SelfStage =>
   ({ id: 'repair', inputs: {}, signoffInputs: {}, ...over });
 
 describe('selfValue', () => {
+  it('form rules read Inspecting: the inspected routing by its Display Name', () => {
+    const stages = [stage({ id: 'final-weld', label: 'Final Weld', displayName: 'Final' }), stage({ id: 'final-ndt-vt5x' })];
+    expect(selfValue('form', stages[1], 'inspecting', stages)).toBe('Final');
+    expect(selfValue('form', stage({ id: 'excavation-ndt' }), 'inspecting', [])).toBe('Excavation');
+  });
+
   it('reads blank with no routing', () => {
     expect(selfValue('routing', undefined, 'inspectionType', [])).toBe('');
     expect(selfValue('form', undefined, 'inspectionType', [])).toBe('');
