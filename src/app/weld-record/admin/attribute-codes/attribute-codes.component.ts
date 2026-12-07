@@ -62,7 +62,7 @@ export class AdminAttributeCodesComponent {
     this.confirm.confirmDelete(row.code, () => {
       this.rows.update(r => r.filter(x => x.id !== row.id));
       this.persist();
-      this.messages.add({ severity: 'info', summary: 'Code deleted', life: 3000 });
+      this.messages.add({ severity: 'info', summary: 'Code deleted' });
     });
   }
 
@@ -75,7 +75,7 @@ export class AdminAttributeCodesComponent {
     row = this.rows().find(x => x.id === row.id)!;
     const error = attributeCodeError(row, this.rows().filter(x => x.id !== row.id && !this.isUnsaved(x)));
     if (error) {
-      this.messages.add({ severity: 'warn', summary: error, life: 3000 });
+      this.messages.add({ severity: 'warn', summary: error });
       return;
     }
     row = { ...row, code: row.code.trim(), description: row.description.trim() };
@@ -83,7 +83,7 @@ export class AdminAttributeCodesComponent {
     delete this.clonedRows[row.id];
     this.editingId.set(null);
     this.persist();
-    this.messages.add({ severity: 'success', summary: 'Code saved', detail: row.code, life: 3000 });
+    this.messages.add({ severity: 'success', summary: 'Code saved', detail: row.code });
   }
 
   cancelEdit(row: CodeRow) {

@@ -62,7 +62,7 @@ export class AdminInspectionProceduresComponent {
     this.confirm.confirmDelete(`${row.type} - ${row.procedure}`, () => {
       this.rows.update(r => r.filter(x => x.uid !== row.uid));
       this.persist();
-      this.messages.add({ severity: 'info', summary: 'Deleted', life: 3000 });
+      this.messages.add({ severity: 'info', summary: 'Deleted' });
     });
   }
 
@@ -74,11 +74,11 @@ export class AdminInspectionProceduresComponent {
   saveEdit(row: ProcRow) {
     const procedure = row.procedure.trim();
     if (!row.type || !procedure) {
-      this.messages.add({ severity: 'warn', summary: 'Select a Type and enter a Procedure', life: 3000 });
+      this.messages.add({ severity: 'warn', summary: 'Select a Type and enter a Procedure' });
       return;
     }
     if (this.rows().some(x => x.uid !== row.uid && x.type === row.type && same(x.procedure, procedure))) {
-      this.messages.add({ severity: 'warn', summary: 'Inspection procedure already exists', life: 3000 });
+      this.messages.add({ severity: 'warn', summary: 'Inspection procedure already exists' });
       return;
     }
     row = { ...row, procedure };
@@ -86,7 +86,7 @@ export class AdminInspectionProceduresComponent {
     this.persist();
     delete this.cloned[row.uid];
     this.editingId.set(null);
-    this.messages.add({ severity: 'success', summary: 'Saved', detail: `${row.type} - ${row.procedure}`, life: 3000 });
+    this.messages.add({ severity: 'success', summary: 'Saved', detail: `${row.type} - ${row.procedure}` });
   }
 
   /* a new row that was never saved goes away */

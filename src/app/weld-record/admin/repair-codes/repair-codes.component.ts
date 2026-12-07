@@ -57,7 +57,7 @@ export class AdminRepairCodesComponent {
     catch { this.error = 'Repair Codes could not be saved. Try again.'; return; }
     this.rows.set(next);
     this.cancel();
-    this.messages.add({ severity: 'success', summary: 'Repair Code saved', detail: saved.name, life: 3000 });
+    this.messages.add({ severity: 'success', summary: 'Repair Code saved', detail: saved.name });
   }
   exportCsv() {
     downloadCsv('repair-codes', [

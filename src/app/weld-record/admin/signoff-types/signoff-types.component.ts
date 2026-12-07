@@ -83,20 +83,20 @@ export class AdminSignoffTypesComponent {
      and the definition stay matched */
   saveEdit(row: TypeRow) {
     if (row.alsoSigns?.some(r => !r.stepId || !r.type)) {
-      this.messages.add({ severity: 'warn', summary: 'Select a routing and Type for each additional signoff', life: 3000 });
+      this.messages.add({ severity: 'warn', summary: 'Select a routing and Type for each additional signoff' });
       return;
     }
     if (row.alsoSigns?.some(r => !groupComplete(r.when))) {
-      this.messages.add({ severity: 'warn', summary: 'Enter or select a value for every clause', life: 3000 });
+      this.messages.add({ severity: 'warn', summary: 'Enter or select a value for every clause' });
       return;
     }
     const label = row.label.trim();
     if (!label) {
-      this.messages.add({ severity: 'warn', summary: 'Enter a name', life: 3000 });
+      this.messages.add({ severity: 'warn', summary: 'Enter a name' });
       return;
     }
     if (this.rows().some(r => r.uid !== row.uid && r.label.trim().toLowerCase() === label.toLowerCase())) {
-      this.messages.add({ severity: 'warn', summary: 'A type with that name already exists', life: 3000 });
+      this.messages.add({ severity: 'warn', summary: 'A type with that name already exists' });
       return;
     }
     const alsoSigns = row.alsoSigns?.map(r => ({ ...r, when: pruneConditionGroup(r.when) }));
@@ -104,7 +104,7 @@ export class AdminSignoffTypesComponent {
     delete this.cloned[row.uid];
     this.editingUid.set(null);
     this.persist();
-    this.messages.add({ severity: 'success', summary: 'Saved', detail: label, life: 3000 });
+    this.messages.add({ severity: 'success', summary: 'Saved', detail: label });
   }
 
   cancelEdit(row: TypeRow) {
@@ -123,7 +123,7 @@ export class AdminSignoffTypesComponent {
       this.rows.update(r => r.filter(x => x.uid !== row.uid));
       this.persist();
       this.groups.removePermission(key, label);
-      this.messages.add({ severity: 'info', summary: 'Deleted', detail: row.label, life: 3000 });
+      this.messages.add({ severity: 'info', summary: 'Deleted', detail: row.label });
     });
   }
 

@@ -54,7 +54,7 @@ export class AdminLocationsComponent {
     this.confirm.confirmDelete(row.name, () => {
       this.rows.update(r => r.filter(x => x.uid !== row.uid));
       this.persist();
-      this.messages.add({ severity: 'info', summary: 'Deleted', life: 3000 });
+      this.messages.add({ severity: 'info', summary: 'Deleted' });
     });
   }
 
@@ -66,11 +66,11 @@ export class AdminLocationsComponent {
   saveEdit(row: LocRow) {
     const name = row.name.trim();
     if (!name) {
-      this.messages.add({ severity: 'warn', summary: 'Enter a location name', life: 3000 });
+      this.messages.add({ severity: 'warn', summary: 'Enter a location name' });
       return;
     }
     if (this.rows().some(x => x.uid !== row.uid && same(x.name, name))) {
-      this.messages.add({ severity: 'warn', summary: 'Location already exists', life: 3000 });
+      this.messages.add({ severity: 'warn', summary: 'Location already exists' });
       return;
     }
     row = { ...row, name };
@@ -78,7 +78,7 @@ export class AdminLocationsComponent {
     this.persist();
     delete this.cloned[row.uid];
     this.editingId.set(null);
-    this.messages.add({ severity: 'success', summary: 'Saved', detail: row.name, life: 3000 });
+    this.messages.add({ severity: 'success', summary: 'Saved', detail: row.name });
   }
 
   /* a new row that was never saved goes away */

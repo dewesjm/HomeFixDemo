@@ -158,7 +158,7 @@ export class MakeupPageComponent {
     const result = this.makeup.addMakeupStatus(this.newPerson()?.id ?? '', this.newStartDate(), this.newEndDate());
     if (!result.ok) return this.warn(result.error);
     this.adding.set(false);
-    this.messages.add({ severity: 'success', summary: 'Makeup status set', life: 3000 });
+    this.messages.add({ severity: 'success', summary: 'Makeup status set' });
   }
 
   canChange(row: StatusRow): boolean {
@@ -178,7 +178,7 @@ export class MakeupPageComponent {
         if (!result.ok) return this.warn(result.error);
       }
       if (this.editingId() === row.id) this.editingId.set(null);
-      this.messages.add({ severity: 'info', summary: 'Makeup status removed', life: 3000 });
+      this.messages.add({ severity: 'info', summary: 'Makeup status removed' });
     });
   }
 
@@ -234,7 +234,7 @@ export class MakeupPageComponent {
   }
 
   private warn(summary: string): void {
-    this.messages.add({ severity: 'warn', summary, life: 4000 });
+    this.messages.add({ severity: 'warn', summary });
   }
 
   exportCsv() {

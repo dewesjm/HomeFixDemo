@@ -58,18 +58,18 @@ export class AdminMaterialTraceabilityComponent {
   saveEdit(row: MclRow) {
     const mclValue = row.mclValue.trim();
     if (!mclValue) {
-      this.messages.add({ severity: 'warn', summary: 'Enter an MCL value', life: 3000 });
+      this.messages.add({ severity: 'warn', summary: 'Enter an MCL value' });
       return;
     }
     if (this.rows().some(x => x.uid !== row.uid && x.mclValue === mclValue)) {
-      this.messages.add({ severity: 'warn', summary: 'MCL value already exists', life: 3000 });
+      this.messages.add({ severity: 'warn', summary: 'MCL value already exists' });
       return;
     }
     this.rows.update(r => r.map(x => x.uid === row.uid ? { ...x, mclValue, isNew: false } : x));
     delete this.cloned[row.uid];
     this.persist();
     this.editingId.set(null);
-    this.messages.add({ severity: 'success', summary: 'Saved', detail: mclValue, life: 3000 });
+    this.messages.add({ severity: 'success', summary: 'Saved', detail: mclValue });
   }
 
   /* a new row that was never saved goes away */
@@ -90,7 +90,7 @@ export class AdminMaterialTraceabilityComponent {
     this.confirm.confirmDelete(row.mclValue, () => {
       this.rows.update(r => r.filter(x => x.uid !== row.uid));
       this.persist();
-      this.messages.add({ severity: 'info', summary: 'Deleted', detail: row.mclValue, life: 3000 });
+      this.messages.add({ severity: 'info', summary: 'Deleted', detail: row.mclValue });
     });
   }
 

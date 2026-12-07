@@ -69,14 +69,14 @@ export class SignoffService {
       r = this.applySignoff(workflow, job, stageId, inputs, engineeringHold, attribution);
     } catch (error) {
       if (!(error instanceof RoutingConfigurationError)) throw error;
-      this.messages.add({ severity: 'error', summary: 'Routing configuration blocks signoff', detail: error.message, life: 6000 });
+      this.messages.add({ severity: 'error', summary: 'Routing configuration blocks signoff', detail: error.message });
       return false;
     }
     this.store.update(job, () => r.wf);
     const { signedLabel, refitNumber, repairNumber } = r;
     if (refitNumber) job.refitNumber = refitNumber;
     if (repairNumber) job.repairNumber = repairNumber;
-    this.messages.add({ severity: 'success', summary: 'Joint Signoff Complete', detail: signedLabel, life: 3000 });
+    this.messages.add({ severity: 'success', summary: 'Joint Signoff Complete', detail: signedLabel });
     return true;
   }
 
@@ -209,7 +209,7 @@ export class SignoffService {
         reason
       }, updated.label);
     });
-    this.messages.add({ severity: 'success', summary: 'Sign-off corrected', life: 3000 });
+    this.messages.add({ severity: 'success', summary: 'Sign-off corrected' });
   }
 
   /* Release a job past the Fit-Up Release stage */
@@ -234,7 +234,7 @@ export class SignoffService {
       return withEvent(next,
         { kind: 'release', stageId: FITUP_RELEASE, ...(open.length ? { open } : {}), when, attribution, historyWhen });
     });
-    this.messages.add({ severity: 'success', summary: 'Released to Welding', life: 3000 });
+    this.messages.add({ severity: 'success', summary: 'Released to Welding' });
     return true;
   }
 }

@@ -60,7 +60,7 @@ export class EngineeringReleasePanelComponent {
       securityKey: true,
       accept: () => {
         this.deviationService.disposition(this.job(), comments, target);
-        this.messages.add({ severity: 'success', summary: 'Joint Signoff Complete', detail: `Engineering Hold, routing set to ${label}`, life: 3000 });
+        this.messages.add({ severity: 'success', summary: 'Joint Signoff Complete', detail: `Engineering Hold, routing set to ${label}` });
         this.signedOff.emit();
       },
     });

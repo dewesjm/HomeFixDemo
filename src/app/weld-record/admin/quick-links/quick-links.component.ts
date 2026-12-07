@@ -47,7 +47,7 @@ export class AdminQuickLinksComponent {
     this.confirm.confirmDelete(row.label, () => {
       this.rows.update(r => r.filter(x => x.id !== row.id));
       this.persist();
-      this.messages.add({ severity: 'info', summary: 'Deleted', life: 3000 });
+      this.messages.add({ severity: 'info', summary: 'Deleted' });
     });
   }
 
@@ -60,7 +60,7 @@ export class AdminQuickLinksComponent {
     row = this.rows().find(x => x.id === row.id)!;
     const error = quickLinkError(row, this.rows().filter(x => x.id !== row.id && !this.isUnsaved(x)));
     if (error) {
-      this.messages.add({ severity: 'warn', summary: error, life: 3000 });
+      this.messages.add({ severity: 'warn', summary: error });
       return;
     }
     row = { ...row, label: row.label.trim(), url: row.url.trim() };
@@ -68,7 +68,7 @@ export class AdminQuickLinksComponent {
     delete this.cloned[row.id];
     this.editingId.set(null);
     this.persist();
-    this.messages.add({ severity: 'success', summary: 'Saved', detail: row.label, life: 3000 });
+    this.messages.add({ severity: 'success', summary: 'Saved', detail: row.label });
   }
 
   /* the new row being typed in, not saved yet */

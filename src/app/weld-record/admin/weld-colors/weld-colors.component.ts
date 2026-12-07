@@ -59,7 +59,7 @@ export class AdminWeldColorsComponent {
     this.confirm.confirmDelete(row.name, () => {
       this.rows.update(r => r.filter(x => x.uid !== row.uid));
       this.persist();
-      this.messages.add({ severity: 'info', summary: 'Deleted', life: 3000 });
+      this.messages.add({ severity: 'info', summary: 'Deleted' });
     });
   }
 
@@ -73,14 +73,14 @@ export class AdminWeldColorsComponent {
     row = this.rows().find(r => r.uid === row.uid)!;
     const error = weldColorError(row, this.rows().filter(r => r.uid !== row.uid));
     if (error) {
-      this.messages.add({ severity: 'error', summary: 'Cannot save', detail: error, life: 4000 });
+      this.messages.add({ severity: 'error', summary: 'Cannot save', detail: error });
       return;
     }
     this.rows.update(rows => rows.map(r => r.uid === row.uid ? { ...r, code: r.code.trim(), name: r.name.trim() } : r));
     this.persist();
     delete this.cloned[row.uid];
     this.editingId.set(null);
-    this.messages.add({ severity: 'success', summary: 'Saved', detail: row.name, life: 3000 });
+    this.messages.add({ severity: 'success', summary: 'Saved', detail: row.name });
   }
 
   cancelEdit(row: WeldColorRow) {

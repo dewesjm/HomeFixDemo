@@ -70,14 +70,14 @@ export class AdminDefectCodesComponent {
 
   saveEdit(row: DefectRow) {
     if (!validDefectCode(row, this.rows().filter(r => r.uid !== row.uid))) {
-      this.messages.add({ severity: 'warn', summary: 'Enter a unique code and inspection Type', life: 3000 });
+      this.messages.add({ severity: 'warn', summary: 'Enter a unique code and inspection Type' });
       return;
     }
     this.persist();
     if (row.uid.startsWith('new-')) this.rows.update(r => r.map(x => x.uid === row.uid ? { ...x, uid: `saved-${x.uid}` } : x));
     delete this.cloned[row.uid];
     this.editingId.set(null);
-    this.messages.add({ severity: 'success', summary: 'Saved', detail: `${row.type} - ${row.code}`, life: 3000 });
+    this.messages.add({ severity: 'success', summary: 'Saved', detail: `${row.type} - ${row.code}` });
   }
 
   cancelEdit(row: DefectRow) {

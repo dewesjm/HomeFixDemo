@@ -62,18 +62,18 @@ export class AdminMaterialClassificationComponent {
   saveEdit(row: ClassRow) {
     const code = row.code.trim();
     if (!code) {
-      this.messages.add({ severity: 'warn', summary: 'Enter a material code', life: 3000 });
+      this.messages.add({ severity: 'warn', summary: 'Enter a material code' });
       return;
     }
     if (this.rows().some(x => x.uid !== row.uid && x.code === code)) {
-      this.messages.add({ severity: 'warn', summary: 'Material code already exists', life: 3000 });
+      this.messages.add({ severity: 'warn', summary: 'Material code already exists' });
       return;
     }
     this.rows.update(r => r.map(x => x.uid === row.uid ? { ...x, code, isNew: false } : x));
     delete this.cloned[row.uid];
     this.persist();
     this.editingId.set(null);
-    this.messages.add({ severity: 'success', summary: 'Saved', detail: code, life: 3000 });
+    this.messages.add({ severity: 'success', summary: 'Saved', detail: code });
   }
 
   /* a new row that was never saved goes away */
@@ -94,7 +94,7 @@ export class AdminMaterialClassificationComponent {
     this.confirm.confirmDelete(row.code, () => {
       this.rows.update(r => r.filter(x => x.uid !== row.uid));
       this.persist();
-      this.messages.add({ severity: 'info', summary: 'Deleted', detail: row.code, life: 3000 });
+      this.messages.add({ severity: 'info', summary: 'Deleted', detail: row.code });
     });
   }
 

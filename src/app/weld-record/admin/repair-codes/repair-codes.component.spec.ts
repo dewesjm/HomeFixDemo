@@ -9,11 +9,14 @@ import { AdminRepairCodesComponent } from './repair-codes.component';
 import { getRepairCodes } from '../../../data/repair-codes';
 import { repairCodeError } from './rules/repair-code-validation';
 import { testJob } from '../../../testing/test-job';
+import { ToastService } from '../../../shared/toast.service';
 
 describe('Admin Repair Codes', () => {
   beforeEach(() => localStorage.clear());
   afterEach(() => localStorage.clear());
   it('adds, rejects blanks/duplicates, cancels, renames and retires through rendered controls', async () => {
+    /* no toast timers, so whenStable() doesn't wait out a toast */
+    spyOn(TestBed.inject(ToastService), 'add');
     const fixture = TestBed.createComponent(AdminRepairCodesComponent);
     fixture.detectChanges(); await fixture.whenStable();
     const host: HTMLElement = fixture.nativeElement;

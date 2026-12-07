@@ -55,7 +55,7 @@ describe('ToastHostComponent', () => {
     toast.add({ severity: 'info', summary: 'Saved' });
     render();
     expect(alerts().length).toBe(1);
-    jasmine.clock().tick(3000);
+    jasmine.clock().tick(6000);
     render();
     expect(alerts().length).toBe(0);
   });

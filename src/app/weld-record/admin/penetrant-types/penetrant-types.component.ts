@@ -60,7 +60,7 @@ export class AdminPenetrantTypesComponent {
     this.confirm.confirmDelete(`${row.type} - ${row.manufacturer}`, () => {
       this.rows.update(r => r.filter(x => x.uid !== row.uid));
       this.persist();
-      this.messages.add({ severity: 'info', summary: 'Deleted', life: 3000 });
+      this.messages.add({ severity: 'info', summary: 'Deleted' });
     });
   }
 
@@ -72,11 +72,11 @@ export class AdminPenetrantTypesComponent {
   saveEdit(row: PenRow) {
     const type = row.type.trim(), manufacturer = row.manufacturer.trim();
     if (!type || !manufacturer) {
-      this.messages.add({ severity: 'warn', summary: 'Enter a Type and a Manufacturer', life: 3000 });
+      this.messages.add({ severity: 'warn', summary: 'Enter a Type and a Manufacturer' });
       return;
     }
     if (this.rows().some(x => x.uid !== row.uid && same(x.type, type) && same(x.manufacturer, manufacturer))) {
-      this.messages.add({ severity: 'warn', summary: 'Penetrant already exists', life: 3000 });
+      this.messages.add({ severity: 'warn', summary: 'Penetrant already exists' });
       return;
     }
     row = { ...row, type, manufacturer };
@@ -84,7 +84,7 @@ export class AdminPenetrantTypesComponent {
     this.persist();
     delete this.cloned[row.uid];
     this.editingId.set(null);
-    this.messages.add({ severity: 'success', summary: 'Saved', detail: `${row.type} - ${row.manufacturer}`, life: 3000 });
+    this.messages.add({ severity: 'success', summary: 'Saved', detail: `${row.type} - ${row.manufacturer}` });
   }
 
   /* a new row that was never saved goes away */

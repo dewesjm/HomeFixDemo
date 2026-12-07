@@ -56,7 +56,7 @@ export class AdminJointDesignsComponent {
     this.confirm.confirmDelete(row.label, () => {
       this.rows.update(r => r.filter(x => x.uid !== row.uid));
       this.persist();
-      this.messages.add({ severity: 'info', summary: 'Joint design deleted', life: 3000 });
+      this.messages.add({ severity: 'info', summary: 'Joint design deleted' });
     });
   }
 
@@ -68,16 +68,16 @@ export class AdminJointDesignsComponent {
   saveEdit(row: JdRow) {
     const code = row.code.trim(), label = row.label.trim();
     if (!code || !label) {
-      this.messages.add({ severity: 'warn', summary: 'Enter a Code and a Label', life: 3000 });
+      this.messages.add({ severity: 'warn', summary: 'Enter a Code and a Label' });
       return;
     }
     const others = this.rows().filter(x => x.uid !== row.uid);
     if (others.some(x => same(x.code, code))) {
-      this.messages.add({ severity: 'warn', summary: 'Joint design code already exists', life: 3000 });
+      this.messages.add({ severity: 'warn', summary: 'Joint design code already exists' });
       return;
     }
     if (others.some(x => same(x.label, label))) {
-      this.messages.add({ severity: 'warn', summary: 'Joint design label already exists', life: 3000 });
+      this.messages.add({ severity: 'warn', summary: 'Joint design label already exists' });
       return;
     }
     row = { ...row, code, label, isNew: false };
@@ -85,7 +85,7 @@ export class AdminJointDesignsComponent {
     delete this.clonedRows[row.uid];
     this.persist();
     this.editingId.set(null);
-    this.messages.add({ severity: 'success', summary: 'Joint design saved', detail: row.label, life: 3000 });
+    this.messages.add({ severity: 'success', summary: 'Joint design saved', detail: row.label });
   }
 
   /* a new row that was never saved goes away */

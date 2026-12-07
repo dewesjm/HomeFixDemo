@@ -53,7 +53,7 @@ export class AdminBannerComponent {
       pages: this.pages(),
     };
     saveBanner(data);
-    this.messages.add({ severity: 'success', summary: 'Banner saved', life: 3000 });
+    this.messages.add({ severity: 'success', summary: 'Banner saved' });
   }
 
   clear() {
@@ -62,6 +62,6 @@ export class AdminBannerComponent {
     this.enabled.set(false);
     this.pages.set(['all']);
     clearBanner();
-    this.messages.add({ severity: 'info', summary: 'Banner cleared', life: 3000 });
+    this.messages.add({ severity: 'info', summary: 'Banner cleared' });
   }
 }

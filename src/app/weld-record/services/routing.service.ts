@@ -57,7 +57,7 @@ export class RoutingService {
       return this.moveWithHistory(wf, job, targetId, 'Admin', 'admin', undefined, reason);
     });
     if (!label) return false;
-    this.messages.add({ severity: 'success', summary: 'Routing updated', detail: `Set to ${label}`, life: 3000 });
+    this.messages.add({ severity: 'success', summary: 'Routing updated', detail: `Set to ${label}` });
     return true;
   }
 
@@ -99,7 +99,7 @@ export class RoutingService {
         stageId: s.id,
       });
     });
-    if (reversed) this.messages.add({ severity: 'info', summary: 'Routing reversed', life: 3000 });
+    if (reversed) this.messages.add({ severity: 'info', summary: 'Routing reversed' });
     return reversed;
   }
 }

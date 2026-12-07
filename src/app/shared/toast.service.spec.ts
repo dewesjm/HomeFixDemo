@@ -22,20 +22,21 @@ describe('ToastService', () => {
     expect(a.detail).toBeUndefined();
   });
 
-  it('a toast goes away by itself after 3 seconds', () => {
+  it('a toast goes away by itself after 6 seconds', () => {
     toast.add({ severity: 'info', summary: 'Hello' });
-    jasmine.clock().tick(2999);
+    jasmine.clock().tick(5999);
     expect(summaries()).toEqual(['Hello']);
     jasmine.clock().tick(1);
     expect(summaries()).toEqual([]);
   });
 
-  it('life sets how long a toast stays; each toast leaves on its own time', () => {
-    toast.add({ severity: 'info', summary: 'Short' });
-    toast.add({ severity: 'warn', summary: 'Long', life: 8000 });
-    jasmine.clock().tick(3000);
-    expect(summaries()).toEqual(['Long']);
-    jasmine.clock().tick(5000);
+  it('every severity stays the same time; each toast leaves 6 seconds after it was added', () => {
+    toast.add({ severity: 'success', summary: 'First' });
+    jasmine.clock().tick(2000);
+    toast.add({ severity: 'error', summary: 'Second' });
+    jasmine.clock().tick(4000);
+    expect(summaries()).toEqual(['Second']);
+    jasmine.clock().tick(2000);
     expect(summaries()).toEqual([]);
   });
 
@@ -49,7 +50,7 @@ describe('ToastService', () => {
     toast.dismiss(999);
     expect(summaries()).toEqual(['Two']);
     /* the timer of a dismissed toast firing later does no harm */
-    jasmine.clock().tick(3000);
+    jasmine.clock().tick(6000);
     expect(summaries()).toEqual([]);
   });
 });

@@ -117,11 +117,11 @@ export class AdminQualificationsComponent {
     if (!e) return;
     const c: QualCondition = { when: pruneConditionGroup(e.c.when), require: pruneGroup(e.c.require), ...(!e.held && e.c.type ? { type: e.c.type } : {}) };
     if (!groupComplete(c.when)) {
-      this.messages.add({ severity: 'warn', summary: 'Enter or select a value for every clause', life: 3000 });
+      this.messages.add({ severity: 'warn', summary: 'Enter or select a value for every clause' });
       return;
     }
     if (!e.held && !c.type) {
-      this.messages.add({ severity: 'warn', summary: 'Pick a signoff type', life: 3000 });
+      this.messages.add({ severity: 'warn', summary: 'Pick a signoff type' });
       return;
     }
     this.conditions.update(cs => e.uid
@@ -134,14 +134,14 @@ export class AdminQualificationsComponent {
     }
     this.editing.set(null);
     this.persist();
-    this.messages.add({ severity: 'success', summary: 'Saved', detail: rowText(c), life: 3000 });
+    this.messages.add({ severity: 'success', summary: 'Saved', detail: rowText(c) });
   }
 
   deleteRow(row: StoredRow) {
     this.confirm.confirmDelete(rowText(row.c), () => {
       this.conditions.update(cs => cs.filter(x => x.uid !== row.uid));
       this.persist();
-      this.messages.add({ severity: 'info', summary: 'Deleted', detail: rowText(row.c), life: 3000 });
+      this.messages.add({ severity: 'info', summary: 'Deleted', detail: rowText(row.c) });
     });
   }
 

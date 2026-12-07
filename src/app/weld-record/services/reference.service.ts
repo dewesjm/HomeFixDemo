@@ -21,7 +21,7 @@ export class ReferenceService {
         to: name
       });
     });
-    this.messages.add({ severity: 'success', summary: 'Reference added', detail: name, life: 3000 });
+    this.messages.add({ severity: 'success', summary: 'Reference added', detail: name });
   }
 
   removeReference(job: Job, id: string) {
@@ -34,6 +34,6 @@ export class ReferenceService {
         to: att?.name ?? id
       });
     });
-    this.messages.add({ severity: 'info', summary: 'Reference removed', life: 3000 });
+    this.messages.add({ severity: 'info', summary: 'Reference removed' });
   }
 }

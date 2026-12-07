@@ -134,7 +134,7 @@ export class AdminSignoffTypeRoutingComponent {
     this.confirm.confirmDelete(row.stepLabel, () => {
       this.rows.update(r => r.filter(x => x.uid !== row.uid));
       this.persist();
-      this.messages.add({ severity: 'info', summary: 'Deleted', detail: row.stepLabel, life: 3000 });
+      this.messages.add({ severity: 'info', summary: 'Deleted', detail: row.stepLabel });
     });
   }
 
@@ -146,11 +146,11 @@ export class AdminSignoffTypeRoutingComponent {
   saveEdit(row: TypeRow) {
     const current = this.rows().find(r => r.uid === row.uid);
     if (!current?.stepId) {
-      this.messages.add({ severity: 'warn', summary: 'Pick a routing', life: 3000 });
+      this.messages.add({ severity: 'warn', summary: 'Pick a routing' });
       return;
     }
     if (!current.types.every(t => !t.enableWhen || groupComplete(t.enableWhen))) {
-      this.messages.add({ severity: 'warn', summary: 'Enter or select a value for every clause', life: 3000 });
+      this.messages.add({ severity: 'warn', summary: 'Enter or select a value for every clause' });
       return;
     }
     /* an Enable when left with no clauses is dropped (always enabled) */
@@ -162,7 +162,7 @@ export class AdminSignoffTypeRoutingComponent {
     delete this.cloned[row.uid];
     this.editingUid.set(null);
     this.persist();
-    this.messages.add({ severity: 'success', summary: 'Saved', detail: current.stepLabel, life: 3000 });
+    this.messages.add({ severity: 'success', summary: 'Saved', detail: current.stepLabel });
   }
 
   cancelEdit(row: TypeRow) {

@@ -108,12 +108,12 @@ export class AdminSignoffFormFieldsComponent {
     const { key, ...row } = e.row;
     const result = saveSignoffFormField(e.isNew ? row : { key, ...row });
     if (!result.ok) {
-      this.toast.add({ severity: 'warn', summary: result.error, life: 3000 });
+      this.toast.add({ severity: 'warn', summary: result.error });
       return;
     }
     this.refresh();
     this.editing.set(null);
-    this.toast.add({ severity: 'success', summary: e.isNew ? 'Added' : 'Saved', detail: result.data.field.label, life: 3000 });
+    this.toast.add({ severity: 'success', summary: e.isNew ? 'Added' : 'Saved', detail: result.data.field.label });
   }
 
   private updateRow(change: (row: SignoffFormField) => SignoffFormField) {

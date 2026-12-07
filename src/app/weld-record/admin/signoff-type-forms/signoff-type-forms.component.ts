@@ -220,14 +220,14 @@ export class AdminSignoffTypeFormsComponent {
     const e = this.editing();
     if (!e) return;
     if (!e.typeId) {
-      this.toast.add({ severity: 'warn', summary: 'Pick a type', life: 3000 });
+      this.toast.add({ severity: 'warn', summary: 'Pick a type' });
       return;
     }
 
     /* commit any open condition editor first; checks with nothing to compare with are dropped */
     const fieldActivations = withoutIncompleteChecks(applyOpenCondition(e.fieldActivations, e));
     if (!allConditionsComplete(fieldActivations)) {
-      this.toast.add({ severity: 'warn', summary: 'Enter or select a value for every clause', life: 3000 });
+      this.toast.add({ severity: 'warn', summary: 'Enter or select a value for every clause' });
       return;
     }
 
@@ -241,7 +241,7 @@ export class AdminSignoffTypeFormsComponent {
 
     this.persist();
     this.editing.set(null);
-    this.toast.add({ severity: 'success', summary: 'Saved', detail: e.typeLabel, life: 3000 });
+    this.toast.add({ severity: 'success', summary: 'Saved', detail: e.typeLabel });
   }
 
   cancelEdit() {
@@ -262,13 +262,13 @@ export class AdminSignoffTypeFormsComponent {
       this.confirm.confirmDelete(`${row.typeLabel} (resets to defaults)`, () => {
         this.rows.update(r => r.map(x => x.uid === row.uid ? this.toRowFromDefaults(row.typeId, x.uid) : x));
         this.persist();
-        this.toast.add({ severity: 'info', summary: 'Reset to defaults', detail: row.typeLabel, life: 3000 });
+        this.toast.add({ severity: 'info', summary: 'Reset to defaults', detail: row.typeLabel });
       });
     } else {
       this.confirm.confirmDelete(row.typeLabel, () => {
         this.rows.update(r => r.filter(x => x.uid !== row.uid));
         this.persist();
-        this.toast.add({ severity: 'info', summary: 'Deleted', detail: row.typeLabel, life: 3000 });
+        this.toast.add({ severity: 'info', summary: 'Deleted', detail: row.typeLabel });
       });
     }
   }
@@ -283,7 +283,7 @@ export class AdminSignoffTypeFormsComponent {
     this.confirm.confirmDelete('all custom definitions', () => {
       resetStepFieldConfig(this.jointType);
       this.rows.set(this.buildRows());
-      this.toast.add({ severity: 'info', summary: 'Reset to defaults', life: 3000 });
+      this.toast.add({ severity: 'info', summary: 'Reset to defaults' });
     });
   }
 

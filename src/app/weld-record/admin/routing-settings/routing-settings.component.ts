@@ -181,7 +181,7 @@ export class AdminRoutingSettingsComponent {
     const next = t.status === 'active' ? 'inactive' : 'active';
     const setup = addedRoutingSetup(this.jointType, t);
     if (next === 'active' && setup.errors.length) {
-      this.messages.add({ severity: 'warn', summary: 'Complete routing setup', detail: setup.errors.join(' '), life: 6000 });
+      this.messages.add({ severity: 'warn', summary: 'Complete routing setup', detail: setup.errors.join(' ') });
       return;
     }
     updateStageTemplate(this.jointType, t.id, { status: next });
@@ -212,7 +212,7 @@ export class AdminRoutingSettingsComponent {
         this.rows.update(r => r.filter(x => x.id !== row.id));
         this.resequence();
         this.refreshStageOptions();
-        this.messages.add({ severity: 'info', summary: 'Routing deleted', life: 3000 });
+        this.messages.add({ severity: 'info', summary: 'Routing deleted' });
       }
     });
   }
@@ -224,7 +224,7 @@ export class AdminRoutingSettingsComponent {
 
   saveEdit(row: RoutingRow) {
     const error = routingNameError(row.routing, row.id, getTemplates(this.jointType));
-    if (error) { this.messages.add({ severity: 'warn', summary: error, life: 4000 }); return; }
+    if (error) { this.messages.add({ severity: 'warn', summary: error }); return; }
     row = { ...row, routing: row.routing.trim() };
     const stageId = row.id;
     const isNew = stageId.startsWith('new-');
@@ -232,14 +232,14 @@ export class AdminRoutingSettingsComponent {
     if (current?.classification === 'added' && current.lifecycle === 'ordinary' && current.status === 'active') {
       const setup = addedRoutingSetup(this.jointType, { ...current, label: row.routing, persona: row.persona });
       if (setup.errors.length) {
-        this.messages.add({ severity: 'warn', summary: 'Complete routing setup', detail: setup.errors.join(' '), life: 6000 });
+        this.messages.add({ severity: 'warn', summary: 'Complete routing setup', detail: setup.errors.join(' ') });
         return;
       }
     }
 
     const insertionErrors = insertionConfigurationErrors(getTemplates(this.jointType).map(t => t.id === stageId ? { ...t, rejectToStage: row.rejectToStage } : t));
     if (insertionErrors.length) {
-      this.messages.add({ severity: 'warn', summary: 'Invalid routing destination', detail: insertionErrors.join(' '), life: 6000 });
+      this.messages.add({ severity: 'warn', summary: 'Invalid routing destination', detail: insertionErrors.join(' ') });
       return;
     }
 
@@ -269,7 +269,7 @@ export class AdminRoutingSettingsComponent {
     delete this.clonedRows[row.id];
     this.editingId.set(null);
     this.refreshStageOptions();
-    this.messages.add({ severity: 'success', summary: 'Routing saved', detail: row.routing, life: 3000 });
+    this.messages.add({ severity: 'success', summary: 'Routing saved', detail: row.routing });
   }
 
   cancelEdit(row: RoutingRow) {
@@ -444,7 +444,7 @@ export class AdminRoutingSettingsComponent {
     updateStageTemplate(this.jointType, row.id, { includeWhen: hasClauses(when) ? when : undefined });
     this.rows.update(r => r.map(x => x.id === row.id ? { ...x, includedWhen: describeConditions(when, this.jointType) } : x));
     this.condRow.set(null);
-    this.messages.add({ severity: 'success', summary: 'Conditions saved', detail: row.routing, life: 3000 });
+    this.messages.add({ severity: 'success', summary: 'Conditions saved', detail: row.routing });
   }
 
   /* ── Reject rules dialog ── */
@@ -501,12 +501,12 @@ export class AdminRoutingSettingsComponent {
     if (mode === 'then') {
       this.rows.update(r => r.map(x => x.id === row.id ? { ...x, thenRules: this.thenRuleLines(row) } : x));
       this.ruleDialog.set(null);
-      this.messages.add({ severity: 'success', summary: 'Then go to rules saved', detail: row.routing, life: 3000 });
+      this.messages.add({ severity: 'success', summary: 'Then go to rules saved', detail: row.routing });
       return;
     }
     this.rows.update(r => r.map(x => x.id === row.id ? { ...x, rejectToStage, rejectRules: this.rejectRuleLines(row) } : x));
     this.ruleDialog.set(null);
-    this.messages.add({ severity: 'success', summary: 'Reject rules saved', detail: row.routing, life: 3000 });
+    this.messages.add({ severity: 'success', summary: 'Reject rules saved', detail: row.routing });
   }
 
   /* ── CSV export ── */

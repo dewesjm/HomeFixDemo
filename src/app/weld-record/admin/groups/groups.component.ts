@@ -72,7 +72,7 @@ export class AdminGroupsComponent {
   deleteRow(row: AdminGroup) {
     this.confirm.confirmDelete(row.name, () => {
       this.store.remove(row.id);
-      this.messages.add({ severity: 'info', summary: 'Deleted', life: 3000 });
+      this.messages.add({ severity: 'info', summary: 'Deleted' });
     });
   }
 
@@ -83,17 +83,17 @@ export class AdminGroupsComponent {
   saveEdit(row: AdminGroup) {
     const name = row.name.trim();
     if (!name) {
-      this.messages.add({ severity: 'warn', summary: 'Enter a group name.', life: 3000 });
+      this.messages.add({ severity: 'warn', summary: 'Enter a group name.' });
       return;
     }
     /* group names are unique, ignoring upper and lower case */
     if (this.store.groups().some(group => group.id !== row.id && group.name.trim().toLowerCase() === name.toLowerCase())) {
-      this.messages.add({ severity: 'warn', summary: 'Group already exists', life: 3000 });
+      this.messages.add({ severity: 'warn', summary: 'Group already exists' });
       return;
     }
     this.store.save({ ...row, name, description: row.description.trim() });
     this.draft.set(null);
-    this.messages.add({ severity: 'success', summary: 'Saved', detail: name, life: 3000 });
+    this.messages.add({ severity: 'success', summary: 'Saved', detail: name });
   }
 
   updateField(field: 'name' | 'description', value: string) {

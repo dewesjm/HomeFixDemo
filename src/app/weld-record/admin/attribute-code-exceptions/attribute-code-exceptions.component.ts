@@ -142,17 +142,17 @@ export class AdminAttributeCodeExceptionsComponent {
   saveEdit(row: ExceptionRow) {
     const current = this.rows().find(r => r.uid === row.uid);
     if (!current?.code || !current.routing) {
-      this.messages.add({ severity: 'warn', summary: 'Pick a code and a routing', life: 3000 });
+      this.messages.add({ severity: 'warn', summary: 'Pick a code and a routing' });
       return;
     }
     if (current.when && !groupComplete(current.when)) {
-      this.messages.add({ severity: 'warn', summary: 'Enter or select a value for every clause', life: 3000 });
+      this.messages.add({ severity: 'warn', summary: 'Enter or select a value for every clause' });
       return;
     }
     delete this.cloned[row.uid];
     this.editingUid.set(null);
     this.persist();
-    this.messages.add({ severity: 'success', summary: 'Saved', detail: `${current.code} - ${current.routingLabel}`, life: 3000 });
+    this.messages.add({ severity: 'success', summary: 'Saved', detail: `${current.code} - ${current.routingLabel}` });
   }
 
   cancelEdit(row: ExceptionRow) {
@@ -166,7 +166,7 @@ export class AdminAttributeCodeExceptionsComponent {
     this.confirm.confirmDelete(`${row.code} - ${row.routingLabel}`, () => {
       this.rows.update(r => r.filter(x => x.uid !== row.uid));
       this.persist();
-      this.messages.add({ severity: 'info', summary: 'Deleted', detail: `${row.code} - ${row.routingLabel}`, life: 3000 });
+      this.messages.add({ severity: 'info', summary: 'Deleted', detail: `${row.code} - ${row.routingLabel}` });
     });
   }
 

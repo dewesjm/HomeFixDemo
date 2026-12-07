@@ -78,20 +78,20 @@ export class AdminShipLocationsComponent {
   deleteRow(row: LocRow) {
     const n = this.useCount(row);
     if (n) {
-      this.messages.add({ severity: 'error', summary: 'In use', detail: `Used by ${n} joint${n === 1 ? '' : 's'}, so it can't be deleted.`, life: 4000 });
+      this.messages.add({ severity: 'error', summary: 'In use', detail: `Used by ${n} joint${n === 1 ? '' : 's'}, so it can't be deleted.` });
       return;
     }
     this.confirm.confirmDelete(`Hull ${row.hull}, Level/Deck ${row.deck}, Frame ${row.frame}`, () => {
       this.rows.update(r => r.filter(x => x.uid !== row.uid));
       this.persist();
-      this.messages.add({ severity: 'info', summary: 'Deleted', life: 3000 });
+      this.messages.add({ severity: 'info', summary: 'Deleted' });
     });
   }
 
   startEdit(row: LocRow) {
     const n = this.useCount(row);
     if (n) {
-      this.messages.add({ severity: 'error', summary: 'In use', detail: `Used by ${n} joint${n === 1 ? '' : 's'}, so it can't be changed.`, life: 4000 });
+      this.messages.add({ severity: 'error', summary: 'In use', detail: `Used by ${n} joint${n === 1 ? '' : 's'}, so it can't be changed.` });
       return;
     }
     this.cloned[row.uid] = { ...row };
@@ -103,19 +103,19 @@ export class AdminShipLocationsComponent {
     const usage = hullHasUsage(current.hull);
     if (!current.hull || !current.deck.trim() || !current.frame.trim() || !current.pscl || (usage && !current.usage.trim())) {
       const detail = usage ? 'Hull, Level/Deck, Frame, P/S/CL and Usage are all required.' : 'Hull, Level/Deck, Frame and P/S/CL are all required.';
-      this.messages.add({ severity: 'error', summary: 'Missing values', detail, life: 4000 });
+      this.messages.add({ severity: 'error', summary: 'Missing values', detail });
       return;
     }
     const trimmed: LocRow = { ...current, deck: current.deck.trim(), frame: current.frame.trim(), usage: usage ? current.usage.trim() : '' };
     if (this.rows().some(x => x.uid !== row.uid && keyOf(x) === keyOf(trimmed))) {
-      this.messages.add({ severity: 'error', summary: 'Duplicate', detail: 'That location is already on the list.', life: 4000 });
+      this.messages.add({ severity: 'error', summary: 'Duplicate', detail: 'That location is already on the list.' });
       return;
     }
     this.rows.update(r => r.map(x => x.uid === row.uid ? trimmed : x));
     this.persist();
     delete this.cloned[row.uid];
     this.editingId.set(null);
-    this.messages.add({ severity: 'success', summary: 'Saved', detail: this.locationName(trimmed), life: 3000 });
+    this.messages.add({ severity: 'success', summary: 'Saved', detail: this.locationName(trimmed) });
   }
 
   cancelEdit(row: LocRow) {
