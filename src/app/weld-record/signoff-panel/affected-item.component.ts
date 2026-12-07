@@ -18,7 +18,7 @@ import { lookupCatalogField } from '../catalogs/field-catalog';
       @for (it of affectedItemSlots; track it.key) {
         @if (ctx().job[it.key]) {
           <div class="flex flex-wrap items-center gap-x-4 gap-y-1">
-            <!-- item and MIC are fixed 25ch columns so rows line up -->
+            <!-- the item is a fixed 25ch column; the MIC column is at least 36ch, so rows line up, and grows so the whole MIC shows -->
             <label class="flex items-center gap-1.5 cursor-pointer w-[25ch] shrink-0">
               <input type="checkbox" class="checkbox checkbox-sm" [class.checkbox-error]="!!ctx().fieldError(st.id, 'affectedItem')"
                      [disabled]="!fieldsEditable()"
@@ -28,7 +28,7 @@ import { lookupCatalogField } from '../catalogs/field-catalog';
             </label>
             @let mic = micRule(it.rule);
             @if (isAffected(it.key) && mic.shown) {
-              <span class="w-[25ch] shrink-0 truncate" [title]="it.micLabel + ': ' + (micValue(it.mic) || '-')">{{ it.micLabel }}: <span class="mono">{{ micValue(it.mic) || '-' }}</span></span>
+              <span class="min-w-[36ch] shrink-0 whitespace-nowrap">{{ it.micLabel }}: <span class="mono">{{ micValue(it.mic) || '-' }}</span></span>
               <label class="flex items-center gap-1 cursor-pointer">
                 <input type="checkbox" class="checkbox checkbox-xs" [class.checkbox-error]="!!ctx().fieldError(st.id, 'affectedItem') && st.inputs[it.micVerified] !== 'yes'"
                        [disabled]="!fieldsEditable()"
