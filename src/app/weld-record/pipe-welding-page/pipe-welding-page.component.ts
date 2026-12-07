@@ -60,6 +60,7 @@ export class PipeWeldingPageComponent {
 
   banner = signal(bannerFor('pipe-welding'));
   readonly viewer = inject(ViewerService);
+  private confirm = inject(ConfirmService);
   roleOptions = computed(() => this.viewer.roles().map(role => ({
     label: role === 'View' ? 'View All' : role,
     value: role,
@@ -89,7 +90,7 @@ export class PipeWeldingPageComponent {
     table: this.table, fields: () => this.fields, standardLayout,
     loadViews: loadVariants, saveViews: saveVariants,
     loadDefault: loadDefaultVariant, saveDefault: saveDefaultVariant,
-    confirm: inject(ConfirmService), adaptDialog: this.adaptDlg,
+    confirm: this.confirm, adaptDialog: this.adaptDlg,
     ownLayout: () => ({ role: this.selectedRole() ?? '' }),
     onApply: (l, standard) => {
       this.setRole(standard ? null : l.role);
@@ -221,7 +222,19 @@ export class PipeWeldingPageComponent {
     });
   });
 
+  /* asks first, naming how many joints are released */
   releaseSelected() {
+    if (!this.canReleaseSelected()) return;
+    const count = this.selectedIds().size;
+    this.confirm.confirm({
+      header: 'Release to Welding',
+      message: `Release ${count} ${count === 1 ? 'joint' : 'joints'} to welding?`,
+      acceptLabel: 'Release',
+      accept: () => this.releaseConfirmed(),
+    });
+  }
+
+  private releaseConfirmed() {
     if (!this.canReleaseSelected()) return;
     const ids = this.selectedIds();
     for (const row of this.table.paged()) {

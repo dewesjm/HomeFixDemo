@@ -23,6 +23,12 @@ test('Release to Welding goes to whoever Fit-Up Release Persona and permission n
   const atRelease = page.getByRole('row').filter({ hasText: 'Fit-Up Release' }).first();
   await atRelease.getByRole('checkbox').check();
   await page.getByRole('button', { name: /Release to Welding/ }).click();
+  /* asks first, naming the number of joints; Cancel releases nothing */
+  await expect(page.getByText('Release 1 joint to welding?')).toBeVisible();
+  await page.getByRole('button', { name: 'Cancel' }).click();
+  await expect(page.getByText('Released to Welding')).toHaveCount(0);
+  await page.getByRole('button', { name: /Release to Welding/ }).click();
+  await page.getByRole('button', { name: 'Release', exact: true }).click();
   await expect(page.getByText('Released to Welding')).toBeVisible();
 
   /* the Foreman no longer sees Fit-Up Release joints in their queue */
@@ -46,6 +52,8 @@ for (const person of ['Developer', 'Alex (Administrator)']) {
     const atRelease = page.getByRole('row').filter({ hasText: 'Fit-Up Release' }).first();
     await atRelease.getByRole('checkbox').check();
     await page.getByRole('button', { name: /Release to Welding/ }).click();
+    await expect(page.getByText('Release 1 joint to welding?')).toBeVisible();
+    await page.getByRole('button', { name: 'Release', exact: true }).click();
     await expect(page.getByText('Released to Welding')).toBeVisible();
   });
 }
