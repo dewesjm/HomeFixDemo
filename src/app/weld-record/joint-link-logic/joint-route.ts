@@ -20,6 +20,12 @@ export function jointRoute(job: JointIdentity, type: DetailsJointType = 'pipe'):
   return ['/' + ROUTE_PREFIX[type], ...jointSegments(job)];
 }
 
+/* one joint's History: /history/jobs/<hull>/<drawing>/<joint> (or /history/structural/...), the same
+   hull + drawing + joint as its Joint Details link */
+export function jointHistoryRoute(job: JointIdentity & { jointType: DetailsJointType }): string[] {
+  return ['/history', ROUTE_PREFIX[job.jointType], ...jointSegments(job)];
+}
+
 export function findJointByRoute(hull: string | null, drawing: string | null, joint: string | null, type: DetailsJointType = 'pipe'): Job | undefined {
   return JOINTS[type]().find(j => j.hull === hull && j.drawing === drawing && j.joint === joint);
 }

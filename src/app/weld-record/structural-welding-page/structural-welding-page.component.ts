@@ -25,7 +25,7 @@ import { applyFilters } from '../../shared/filter-engine';
 import { SavedViewSearch } from '../../shared/saved-view-search';
 import { ViewerService } from '../access-logic/viewer.service';
 import { Router } from '@angular/router';
-import { jointRoute } from '../joint-link-logic/joint-route';
+import { jointHistoryRoute, jointRoute } from '../joint-link-logic/joint-route';
 import { WorkflowStore } from '../services/workflow-store.service';
 
 import { STRUCTURAL_JOINTS } from '../../data/structural-joints';
@@ -114,7 +114,7 @@ export class StructuralWeldingPageComponent {
 
   openDetails(row: SearchRow) { this.router.navigate(jointRoute(row, 'structural')); }
   openHistory(row: SearchRow) {
-    this.router.navigate(['/history'], { queryParams: { job: row.id, jointHistory: row.id } });
+    this.router.navigate(jointHistoryRoute(row));
   }
 
   cellText(row: SearchRow, f: SearchField): string {

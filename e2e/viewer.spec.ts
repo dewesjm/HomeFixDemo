@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { STORAGE } from '../src/app/data/storage-keys';
-import { FIT_JOINT, TACK_JOINT, jointUrl, fabricationInput, fillAndLeave, pipeWeldingRow, signAndConfirm, signoffPanel, typeSelect } from './support/joint-page';
+import { FIT_JOINT, TACK_JOINT, historyPath, jointUrl, fabricationInput, fillAndLeave, pipeWeldingRow, signAndConfirm, signoffPanel, typeSelect } from './support/joint-page';
 
 test('View as and saved group personas determine Pipe Welding queues', async ({ page }) => {
   await page.goto('/pipe-welding');
@@ -61,7 +61,7 @@ test('View can read joints and use each History permission independently', async
   await page.goto('/admin/groups');
   await expect(page).toHaveURL(/\/pipe-welding$/);
   await page.getByRole('button', { name: 'History' }).first().click();
-  await expect(page).toHaveURL(/jointHistory=/);
+  await expect(page).toHaveURL(/\/history\/jobs\//);
   await expect(page.getByRole('heading', { name: 'History' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Deprogress', exact: true })).toHaveCount(0);
   const scopedHistory = page.url();
@@ -81,7 +81,7 @@ test('View can read joints and use each History permission independently', async
   await expect(page.getByRole('heading', { name: 'History' })).toBeVisible();
   await expect(page.getByPlaceholder(/Search XREFID, drawing, joint or order/)).toHaveCount(0);
   await page.getByRole('button', { name: 'Clear', exact: true }).click();
-  await expect(page).toHaveURL(/jointHistory=/);
+  await expect(page).toHaveURL(/\/history\/jobs\//);
 });
 
 test('Fitter can sign Fit, then Deprogress and Correct it from joint History, with separate Weld Build-Up access', async ({ page }) => {
@@ -112,7 +112,7 @@ test('Fitter can sign Fit, then Deprogress and Correct it from joint History, wi
   await page.goto('/pipe-welding');
   await role.selectOption({ label: 'View All' });
   await (await pipeWeldingRow(page, FIT_JOINT)).getByRole('button', { name: 'History' }).click();
-  await expect(page).toHaveURL(/jointHistory=/);
+  await expect(page).toHaveURL(/\/history\/jobs\//);
   await expect(page.locator('main')).toContainText('Fit - Signed off');
   /* edit users Deprogress joints that aren't Sold, and Correct what they could sign */
   const fitRow = page.getByRole('row').filter({ hasText: 'Fit - Signed off' });
@@ -302,7 +302,7 @@ test('Joint details has a History icon button for this joint, shown with the Joi
   const historyButton = page.getByRole('button', { name: "Open this joint's History" });
   await expect(historyButton).toHaveAttribute('title', "This joint's History");
   await historyButton.click();
-  await expect(page).toHaveURL(new RegExp(`jointHistory=`));
+  await expect(page).toHaveURL(historyPath(FIT_JOINT));
   await expect(page.getByRole('heading', { name: 'History' })).toBeVisible();
 
   await viewGroup(['view', 'pipe:joint-details']);

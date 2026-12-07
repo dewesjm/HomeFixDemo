@@ -3,9 +3,9 @@ import { AdminRepairCodesComponent } from './weld-record/admin/repair-codes/repa
 import { AdminWeldColorsComponent } from './weld-record/admin/weld-colors/weld-colors.component';
 import { AdminServicesComponent } from './weld-record/admin/services/services.component';
 import { ViewerService } from './weld-record/access-logic/viewer.service';
-import { findJointByAnyId } from './weld-record/joint-link-logic/joint-route';
+import { DetailsJointType } from './weld-record/joint-link-logic/joint-route';
 import { inject } from '@angular/core';
-import { ActivatedRouteSnapshot, CanActivateFn, Router, Routes } from '@angular/router';
+import { CanActivateFn, Router, Routes } from '@angular/router';
 import { canDeactivateGuard } from './shared/can-deactivate.guard';
 import { featureToggles } from './data/feature-toggles';
 import { PipeWeldingClassicPageComponent } from './future/weld-record/pipe-welding-classic-page/pipe-welding-classic-page.component';
@@ -84,13 +84,13 @@ export const routes: Routes = [
   { path: 'assignments', component: MyAssignmentsPageComponent, title: 'EWR - My Assignments',
     canActivate: [requireWeldRecordAccess(viewer => viewer.canUseMyAssignments()), () => featureToggles().myAssignments || inject(Router).parseUrl('/pipe-welding')] },
   { path: 'history', component: HistoryPageComponent, title: 'EWR - History',
-    runGuardsAndResolvers: 'paramsOrQueryParamsChange',
-    canActivate: [(route: ActivatedRouteSnapshot) => {
-      const viewer = inject(ViewerService);
-      const jointHistory = route.queryParamMap.get('jointHistory');
-      return (jointHistory !== null ? viewer.canViewJointHistory(findJointByAnyId(jointHistory)?.jointType) : viewer.canViewHistoryPage())
-        || inject(Router).parseUrl('/pipe-welding');
-    }] },
+    canActivate: [requireWeldRecordAccess(viewer => viewer.canViewHistoryPage())] },
+  /* one joint's History, by hull + drawing + joint like its Joint Details link; needs Joint History for that type */
+  ...(['pipe', 'structural'] as DetailsJointType[]).map(jointType => ({
+    path: `history/${jointType === 'pipe' ? 'jobs' : 'structural'}/:hull/:drawing/:joint`, component: HistoryPageComponent,
+    title: 'EWR - History', data: { jointType },
+    canActivate: [requireWeldRecordAccess(viewer => viewer.canViewJointHistory(jointType))],
+  })),
   { path: 'makeup', component: MakeupPageComponent, title: 'EWR - Makeup', canActivate: [requireWeldRecordAccess(viewer => viewer.canViewMakeup())] },
   { path: 'admin/routing-settings', component: JointTypeSettingsPageComponent, data: { page: AdminRoutingSettingsComponent }, title: 'EWR - Routing Settings', canActivate: [requireAdminTablesAccess] },
   /* not in the menu: attribute codes are another system's; the table is kept for code -> description */

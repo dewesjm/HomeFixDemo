@@ -12,7 +12,7 @@ import { PersonSearchInputComponent } from '../../shared/person-search-input.com
 
 import { JOBS } from '../../data/jobs';
 import { STRUCTURAL_JOINTS } from '../../data/structural-joints';
-import { SEARCH_PAGE, findJointByAnyId } from '../joint-link-logic/joint-route';
+import { DetailsJointType, SEARCH_PAGE, findJointByAnyId, findJointByRoute } from '../joint-link-logic/joint-route';
 import { JointRoutingWritesService } from '../joint-service/joint-routing-writes.service';
 import { WorkflowStore } from '../services/workflow-store.service';
 import { HistoryRow, historyRows } from './rules/history-rows';
@@ -62,9 +62,14 @@ export class HistoryPageComponent {
   table = new HistoryTableState();
 
   constructor() {
+    /* one joint's History: /history/jobs|structural/<hull>/<drawing>/<joint> (an unknown joint lists nothing) */
+    const path = this.route.snapshot.paramMap;
+    if (path.has('hull')) {
+      const type = (this.route.snapshot.data['jointType'] ?? 'pipe') as DetailsJointType;
+      this.jointHistory.set(findJointByRoute(path.get('hull'), path.get('drawing'), path.get('joint'), type)?.id ?? '');
+    }
     /* seed filters from url for deep links (person by name or identifier) */
     this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe(pm => {
-      this.jointHistory.set(pm.get('jointHistory'));
       this.jobQuery.set(this.jointHistory() ?? pm.get('job') ?? '');
       this.hullQuery.set(pm.get('hull') ?? '');
       this.drawingQuery.set(pm.get('drawing') ?? '');
@@ -109,8 +114,7 @@ export class HistoryPageComponent {
 
   private saveFiltersToUrl() {
     this.router.navigate([], { relativeTo: this.route, replaceUrl: true, queryParams: {
-      ...(this.jointHistory() !== null ? { jointHistory: this.jointHistory() } : {}),
-      job: this.jobQuery() || null,
+      job: this.jointHistory() === null && this.jobQuery() || null,
       hull: this.hullQuery() || null,
       drawing: this.drawingQuery() || null,
       joint: this.jointQuery() || null,

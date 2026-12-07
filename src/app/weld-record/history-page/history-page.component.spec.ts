@@ -12,7 +12,7 @@ describe('History filter clearing', () => {
     const navigate = jasmine.createSpy('navigate');
     TestBed.configureTestingModule({
       providers: [
-        { provide: ActivatedRoute, useValue: { queryParamMap: of(convertToParamMap({ job: 'Q924Y', q: 'Signed', hull: 'D78' })) } },
+        { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({}), data: {} }, queryParamMap: of(convertToParamMap({ job: 'Q924Y', q: 'Signed', hull: 'D78' })) } },
         { provide: Router, useValue: { navigate } },
         { provide: WorkflowStore, useValue: { everyWorkflow: () => [] } },
         { provide: RoutingService, useValue: {} },
@@ -47,7 +47,7 @@ describe('History filter clearing', () => {
       TestBed.resetTestingModule();
       TestBed.configureTestingModule({
         providers: [
-          { provide: ActivatedRoute, useValue: { queryParamMap: of(convertToParamMap({ job })) } },
+          { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({}), data: {} }, queryParamMap: of(convertToParamMap({ job })) } },
           { provide: Router, useValue: { navigate: jasmine.createSpy('navigate') } },
           { provide: WorkflowStore, useValue: { everyWorkflow: () => [] } },
           { provide: RoutingService, useValue: {} },
@@ -62,17 +62,17 @@ describe('History filter clearing', () => {
   it("a structural joint's History lists only that joint's entries and goes back to Structural", () => {
     localStorage.clear();
     const navigate = jasmine.createSpy('navigate');
-    let params = {};
+    let path = {};
     TestBed.resetTestingModule();
     TestBed.configureTestingModule({
       providers: [
-        { provide: ActivatedRoute, useValue: { get queryParamMap() { return of(convertToParamMap(params)); } } },
+        { provide: ActivatedRoute, useValue: { get snapshot() { return { paramMap: convertToParamMap(path), data: { jointType: 'structural' } }; }, queryParamMap: of(convertToParamMap({})) } },
         { provide: Router, useValue: { navigate } },
       ],
     });
     const store = TestBed.inject(WorkflowStore);
     const joint = STRUCTURAL_JOINTS.find(j => store.workflowFor(j)().history.length)!;
-    params = { job: joint.id, jointHistory: joint.id };
+    path = { hull: joint.hull, drawing: joint.drawing, joint: joint.joint };
     const fixture = TestBed.createComponent(HistoryPageComponent);
     fixture.detectChanges();
     const page = fixture.componentInstance;
@@ -89,7 +89,7 @@ describe('History filter clearing', () => {
     TestBed.resetTestingModule();
     TestBed.configureTestingModule({
       providers: [
-        { provide: ActivatedRoute, useValue: { queryParamMap: of(convertToParamMap({})) } },
+        { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({}), data: {} }, queryParamMap: of(convertToParamMap({})) } },
         { provide: Router, useValue: { navigate: jasmine.createSpy('navigate') } },
       ],
     });

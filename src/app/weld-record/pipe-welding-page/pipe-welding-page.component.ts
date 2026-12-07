@@ -40,7 +40,7 @@ import { DEFAULT_DEMO_PERSON } from '../../data/demo-people';
 import { ViewerService } from '../access-logic/viewer.service';
 import { type Role } from '../../data/roles';
 import { formatDate } from '../../shared/date-format';
-import { jointRoute } from '../joint-link-logic/joint-route';
+import { jointHistoryRoute, jointRoute } from '../joint-link-logic/joint-route';
 
 const PAGE_SIZES = [10, 25, 50, 100];
 
@@ -232,7 +232,7 @@ export class PipeWeldingPageComponent {
   }
 
   openDetails(row: SearchRow) { this.router.navigate(jointRoute(row)); }
-  openHistory(row: SearchRow) { this.router.navigate(['/history'], { queryParams: { job: row.id, jointHistory: row.id } }); }
+  openHistory(row: SearchRow) { this.router.navigate(jointHistoryRoute(row)); }
 
   /* column header filter kind: list = multiselect, text = box; numbers and dates sort only */
   headerFilter(f: SearchField): 'text' | 'select' | 'none' {

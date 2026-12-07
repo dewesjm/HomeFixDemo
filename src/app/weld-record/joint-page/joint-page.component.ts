@@ -23,7 +23,7 @@ import { SignoffFormEditsService } from '../signoff-validation-logic/signoff-for
 import { SignoffFormErrorsService } from '../signoff-validation-logic/signoff-form-errors.service';
 
 import { Job } from '../../data/jobs';
-import { DetailsJointType, SEARCH_PAGE, findJointByRoute } from '../joint-link-logic/joint-route';
+import { DetailsJointType, SEARCH_PAGE, findJointByRoute, jointHistoryRoute } from '../joint-link-logic/joint-route';
 import { JointRoutingWritesService } from '../joint-service/joint-routing-writes.service';
 import { SignoffService } from '../services/signoff.service';
 import { ReferenceService } from '../services/reference.service';
@@ -462,7 +462,7 @@ export class JointPageComponent implements OnDestroy {
 
   /* History filtered to this joint, as the search pages' History button opens it */
   openHistory(job: Job) {
-    this.router.navigate(['/history'], { queryParams: { job: job.id, jointHistory: job.id } });
+    this.router.navigate(jointHistoryRoute(job));
   }
 
   back() {

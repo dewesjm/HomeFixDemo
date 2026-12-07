@@ -79,11 +79,14 @@ export async function pipeWeldingRow(page: Page, j: SeededJoint): Promise<Locato
   return row;
 }
 
+/* one pipe joint's History address: by hull, drawing and joint, never XREFID */
+export const historyPath = (j: SeededJoint) => new RegExp(`/history/jobs/${[j.hull, j.drawing, j.joint].map(encodeURIComponent).join('/')}$`);
+
 /* opens the joint's History from its Pipe Welding row, every entry expanded */
 export async function openHistory(page: Page, j: SeededJoint) {
   const row = await pipeWeldingRow(page, j);
   await row.getByRole('button', { name: 'History' }).click();
-  await expect(page).toHaveURL(/\/history\?job=/);
+  await expect(page).toHaveURL(historyPath(j));
   await page.getByRole('button', { name: 'Expand all' }).click();
 }
 
