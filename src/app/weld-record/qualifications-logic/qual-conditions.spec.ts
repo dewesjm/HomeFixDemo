@@ -70,7 +70,7 @@ describe('qual conditions', () => {
     const typesFor = (text: string) => qualConditions().filter(r => conditionWhenText(r) === text).map(conditionTypeText);
     const every = signoffTypeChoices().map(o => o.label);
     expect(typesFor('User is SELF')).toEqual(['']);
-    for (const text of ['Controlled Material is Yes', 'SS is SS OR SS is HI', 'Either material is titanium is Yes']) expect(typesFor(text)).toEqual(every);
+    for (const text of ['Controlled Material is Yes', 'SS is H OR SS is S', 'Either material is titanium is Yes']) expect(typesFor(text)).toEqual(every);
     expect(typesFor('Always')).toEqual(['VT']);
   });
 

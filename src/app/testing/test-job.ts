@@ -15,7 +15,7 @@ export function testJob(overrides: Partial<Job> = {}): Job {
     rtRoot: '', rtFinal: '', ndtRoot: 'VT', ndtEach: '', ndtFinal: 'VT', ut: '',
     order: '200000001', workPackage: 'WP-TEST', workPermit: '', waff: '',
     serialNumber: '100000001A', refitNumber: '00', repairNumber: '00',
-    ss: 'NS', sfff: '', dssAaa: 'N', er1: '', er2: '', er3: '', er4: '',
+    ss: 'NS', sfff: 'N', dssAaa: 'N', er1: '', er2: '', er3: '', er4: '',
     attributeCode1: '', attributeCode2: '', attributeCode3: '', attributeCode4: '',
     estimatedHours: 4,
     ...overrides,

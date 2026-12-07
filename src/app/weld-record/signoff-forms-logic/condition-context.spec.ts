@@ -5,11 +5,11 @@ import { conditionText } from './field-rules';
 import { allStepAnswerFields } from '../catalogs/field-choices';
 
 describe('formReader', () => {
-  const job: Job = { ...JOBS[0], ss: 'HI', ndtEach: 'mt', nInd: '1' };
+  const job: Job = { ...JOBS[0], ss: 'H', ndtEach: 'mt', nInd: '1' };
   const ctx = formReader(buildStages(job)[0], job, []);
 
   it('reads Joint Details fields as Routing Settings shows them', () => {
-    expect(ctx('ss')).toBe('HI');
+    expect(ctx('ss')).toBe('H');
     expect(ctx('ndtEach')).toBe('MT');
     expect(ctx('nInd')).toBe('1');
   });

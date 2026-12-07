@@ -12,7 +12,7 @@ import { Job, JOBS } from '../../data/jobs';
 /* N Ind 3, no attribute codes: pre-fit, fit, tack, fitup-insp, ... root-weld, ... */
 function freshJob(): Job {
   return { ...JOBS[0], id: 'replay-test', _fresh: true, nInd: '3', ndt: '', ndtRoot: '', ndtEach: '', ndtFinal: '', rtRoot: '', rtFinal: '', ut: '',
-    jointDesign: 'C-18', sfff: '', dssAaa: '', ss: 'SS', attributeCode1: '', attributeCode2: '', attributeCode3: '', attributeCode4: '', refitNumber: '', repairNumber: '' };
+    jointDesign: 'C-18', sfff: '', dssAaa: '', ss: 'S', attributeCode1: '', attributeCode2: '', attributeCode3: '', attributeCode4: '', refitNumber: '', repairNumber: '' };
 }
 
 describe('replayRouting', () => {

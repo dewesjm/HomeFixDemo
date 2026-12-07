@@ -8,7 +8,7 @@ import { conditionSections } from '../qualifications-logic/qual-conditions';
 describe('Condition editor', () => {
   const SECTIONS: EditorSection[] = [
     { name: 'Joint Details', fields: [
-      { key: 'ss', label: 'SS', options: [{ value: 'NS', label: 'NS' }, { value: 'SS', label: 'SS' }, { value: 'HI', label: 'HI' }] },
+      { key: 'ss', label: 'SS', options: [{ value: 'NS', label: 'NS' }, { value: 'S', label: 'S' }, { value: 'H', label: 'H' }] },
       { key: 'drawing', label: 'Drawing' },
       { key: 'old', label: 'Old field', hidden: true },
     ] },
@@ -30,12 +30,12 @@ describe('Condition editor', () => {
     Array.from(host.querySelector<HTMLSelectElement>(`[aria-label="${label}"]`)!.options).map(o => o.textContent?.trim());
 
   it('offers every comparison, and one value from a droplist for a field with a set list', async () => {
-    const { host, emitted } = await create(one({ field: 'ss', op: 'is', value: 'SS' }));
+    const { host, emitted } = await create(one({ field: 'ss', op: 'is', value: 'S' }));
     expect(options(host, 'Comparison')).toEqual(['is', 'is not', 'contains', 'does not contain', 'is blank', 'is not blank']);
-    expect(options(host, 'Value')).toEqual(['Select a value…', 'NS', 'SS', 'HI']);
+    expect(options(host, 'Value')).toEqual(['Select a value…', 'NS', 'S', 'H']);
     const value = host.querySelector<HTMLSelectElement>('select[aria-label="Value"]')!;
-    value.value = 'HI'; value.dispatchEvent(new Event('change'));
-    expect(emitted()!.items[0]).toEqual({ field: 'ss', op: 'is', value: 'HI' });
+    value.value = 'H'; value.dispatchEvent(new Event('change'));
+    expect(emitted()!.items[0]).toEqual({ field: 'ss', op: 'is', value: 'H' });
   });
 
   it('takes typed text for contains and for a field with no set list; none for is blank', async () => {
@@ -56,7 +56,7 @@ describe('Condition editor', () => {
   });
 
   it('adds clauses and nested groups of the opposite kind, and removes them', async () => {
-    const { f, emitted } = await create(one({ field: 'ss', op: 'is', value: 'SS' }));
+    const { f, emitted } = await create(one({ field: 'ss', op: 'is', value: 'S' }));
     f.componentInstance.addGroup();
     expect(emitted()!.items[1]).toEqual({ op: 'any', items: [{ field: 'ss', op: 'is' }] });
     f.componentInstance.addClause();
@@ -71,7 +71,7 @@ describe('Condition editor', () => {
   });
 
   it('hides a hidden field unless the clause already uses it', async () => {
-    expect(options((await create(one({ field: 'ss', op: 'is', value: 'SS' }))).host, 'Field')).not.toContain('Old field');
+    expect(options((await create(one({ field: 'ss', op: 'is', value: 'S' }))).host, 'Field')).not.toContain('Old field');
     expect(options((await create(one({ field: 'old', op: 'is', value: 'x' }))).host, 'Field')).toContain('Old field');
   });
 
@@ -79,12 +79,12 @@ describe('Condition editor', () => {
     const { host } = await create(one({ field: 'user', op: 'is', value: 'SELF' }));
     expect(host.querySelector('[aria-label="Comparison"]')).toBeNull();
     expect(options(host, 'Value')).toEqual(['SELF', 'Ann']);
-    const two = await create({ op: 'all', items: [{ field: 'ss', op: 'is', value: 'SS' }, { field: 'drawing', op: 'is', value: 'A' }] });
+    const two = await create({ op: 'all', items: [{ field: 'ss', op: 'is', value: 'S' }, { field: 'drawing', op: 'is', value: 'A' }] });
     expect(options(two.host, 'Field')).not.toContain('User');
   });
 
   it('Qualifications offers fields on the Qualification Check forms only', async () => {
-    const offered = options((await create(one({ field: 'ss', op: 'is', value: 'SS' }), conditionSections())).host, 'Field');
+    const offered = options((await create(one({ field: 'ss', op: 'is', value: 'S' }), conditionSections())).host, 'Field');
     expect(offered).toContain('Weld Color');
     expect(offered).not.toContain('Filler Metal MIC');
     expect(offered).not.toContain('Joining Item MIC verified');

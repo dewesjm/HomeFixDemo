@@ -19,7 +19,7 @@ import { useFixedClock } from '../../testing/test-job';
    layer, final, review-o04, sold */
 function weldingJob(overrides: Partial<Job> = {}): Job {
   const job = { ...JOBS[0], id: 'deprogress-test', _fresh: true, refitNumber: '', repairNumber: '' };
-  Object.assign(job, { nInd: '3', ndt: '', ndtRoot: '', ndtEach: '', ndtFinal: '', rtRoot: '', rtFinal: '', ut: '', jointDesign: 'C-18', sfff: '', dssAaa: '', ss: 'SS', attributeCode1: '', attributeCode2: '', attributeCode3: '', attributeCode4: '', ...overrides });
+  Object.assign(job, { nInd: '3', ndt: '', ndtRoot: '', ndtEach: '', ndtFinal: '', rtRoot: '', rtFinal: '', ut: '', jointDesign: 'C-18', sfff: '', dssAaa: '', ss: 'S', attributeCode1: '', attributeCode2: '', attributeCode3: '', attributeCode4: '', ...overrides });
   return job;
 }
 

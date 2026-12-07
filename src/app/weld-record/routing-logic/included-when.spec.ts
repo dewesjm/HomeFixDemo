@@ -20,7 +20,7 @@ const recalculate = (stages: WorkflowStage[], job: Job, fab: Record<string, stri
 /* the step list buildStages() produced before the rules moved to Admin > Routing Settings */
 function oldStepIds(job: Job, ids: string[]): string[] {
 
-  const hasO63 = !(job.sfff || job.dssAaa === 'F' || ['SS', 'HI'].includes(job.ss));
+  const hasO63 = !(job.sfff === 'Y' || job.dssAaa === 'F' || ['H', 'S'].includes(job.ss));
   return ids.filter(id => {
     const m = /^(root|layer|final)-ndt-(\w+)$/.exec(id);
     if (m) {

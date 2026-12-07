@@ -61,8 +61,8 @@ export interface Job {
   serialNumber: string;
   refitNumber: string;
   repairNumber: string;
-  ss: string;               /* NS (no), SS or HI */
-  sfff: string;
+  ss: string;               /* H, S or NS (no) */
+  sfff: string;             /* Y (yes) or N (no) */
   dssAaa: string;           /* F (yes) or N (no) */
   er1: string;
   er2: string;
@@ -121,10 +121,14 @@ const NDT_POOL = ['Visual only', 'VT + UT', 'VT + RT', 'VT + MT', 'VT + PT', 'VT
 const PWHT_POOL = ['None', 'Required - 600°C/2hr', 'Required - 620°C/1hr', 'Pending review'];
 export const N_IND_POOL = ['1', '2', '3'];
 
-/* SS: NS means no, SS and HI both mean yes */
-export const SS_VALUES = ['NS', 'SS', 'HI'];
-/* seeded SS: every 8th joint is SS or HI (alternating), the rest NS */
-export const ssFor = (i: number) => i % 8 !== 0 ? 'NS' : i % 16 === 0 ? 'SS' : 'HI';
+/* SS: NS means no, H and S both mean yes */
+export const SS_VALUES = ['NS', 'S', 'H'];
+/* seeded SS: every 8th joint is S or H (alternating), the rest NS */
+export const ssFor = (i: number) => i % 8 !== 0 ? 'NS' : i % 16 === 0 ? 'S' : 'H';
+
+/* SFCC: Y means yes, N means no; seeded Y on every 9th joint */
+export const SFFF_VALUES = ['N', 'Y'];
+export const sfffFor = (i: number) => i % 9 === 0 ? 'Y' : 'N';
 
 /* DSS-SOC: F means yes, N means no; seeded F on every 10th joint */
 export const DSS_VALUES = ['N', 'F'];
@@ -282,7 +286,7 @@ export function generateJobs(count = 480, { seed, idOffset, jointType }: JobSeed
       refitNumber: '00',
       repairNumber: '00',
       ss: ssFor(i),
-      sfff: i % 9 === 0 ? 'Yes' : '',
+      sfff: sfffFor(i),
       dssAaa: dssFor(i),
       er1: i % 3 === 0 ? `ER-${6000 + i}` : '',
       er2: i % 4 === 0 ? `ER-${7000 + i}` : '',

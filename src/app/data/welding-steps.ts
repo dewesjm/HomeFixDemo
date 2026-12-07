@@ -73,9 +73,9 @@ export const BUILT_IN_CONDITIONS: Record<string, ConditionGroup> = {
   'layer-ndt-mtpt': mtptRule('ndtEach'),
   'final-ndt-mtpt': mtptRule('ndtFinal'),
   'final-ndt-utrt': utrtRule('ndtFinal', 'rtFinal'),
-  /* O04 when any of SFCC, DSS-SOC or SS is positive (SS is SS or HI, DSS-SOC is F); O63 when none is */
-  'review-o63': all(is('sfff', 'No'), is('dssAaa', 'N'), is('ss', 'NS')),
-  'review-o04': any(is('sfff', 'Yes'), is('dssAaa', 'F'), is('ss', 'SS', 'HI')),
+  /* O04 when any of SFCC, DSS-SOC or SS is positive (SFCC is Y, DSS-SOC is F, SS is H or S); O63 when none is */
+  'review-o63': all(is('sfff', 'N'), is('dssAaa', 'N'), is('ss', 'NS')),
+  'review-o04': any(is('sfff', 'Y'), is('dssAaa', 'F'), is('ss', 'H', 'S')),
 };
 
 /* the step's rule (if it has one) AND "N Ind. is <values>" */

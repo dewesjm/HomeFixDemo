@@ -15,7 +15,7 @@
 /* lists and lookups the rows below read their values or choices from */
 import { PROGRESSION_ATTRIBUTE_CODES } from '../../data/attribute-codes';
 import { getJointDesign, jointDesignOptions } from '../../data/joint-designs';
-import { Job, MCL_POOL, SS_VALUES, DSS_VALUES, N_IND_POOL, NDT_EACH_VALUES, NDT_REQUIREMENT_VALUES, PIPE_SIZES, PLATE_THICKNESSES, WALL_THICKNESSES, WELD_TYPES } from '../../data/jobs';
+import { Job, MCL_POOL, SS_VALUES, SFFF_VALUES, DSS_VALUES, N_IND_POOL, NDT_EACH_VALUES, NDT_REQUIREMENT_VALUES, PIPE_SIZES, PLATE_THICKNESSES, WALL_THICKNESSES, WELD_TYPES } from '../../data/jobs';
 import { hasMaterialFlag, MaterialFlag } from '../../data/material-classification';
 import { requiresTraceability } from '../../data/mcl-traceability';
 import { NDT_LABELS } from '../../data/ndt-labels';
@@ -117,10 +117,10 @@ const text = (key: keyof Job, label: string, values: string[] = []): RuleRow =>
 const JOINT_DETAILS: RuleEntry[] = inSection('Joint Details', [
   /* Nuclear indicator */
   { key: 'nInd', label: 'N Ind.', values: N_IND_POOL, get: j => j.nInd },
-  /* SS is NS (no), SS or HI; a blank SS reads as NS */
+  /* SS is H, S or NS (no); a blank SS reads as NS */
   { key: 'ss', label: 'SS', values: SS_VALUES, get: j => j.ss || 'NS' },
-  /* stored as true/false on the joint, tested as Yes/No */
-  { key: 'sfff', label: 'SFCC', values: YES_NO, get: j => yesNo(!!j.sfff) },
+  /* SFCC is Y (yes) or N (no); a blank reads as N */
+  { key: 'sfff', label: 'SFCC', values: SFFF_VALUES, get: j => j.sfff || 'N' },
   /* DSS-SOC is F (yes) or N (no); a blank reads as N */
   { key: 'dssAaa', label: 'DSS-SOC', values: DSS_VALUES, get: j => j.dssAaa || 'N' },
   { key: 'weldType', label: 'Weld Type', values: WELD_TYPES, get: j => j.weldType },

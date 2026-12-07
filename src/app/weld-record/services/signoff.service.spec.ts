@@ -32,7 +32,7 @@ function routing(id: string) {
    SS is SS (O04 Records Review); no attribute codes, so none of their exceptions apply. */
 function weldingJob(overrides: Partial<Job> = {}): Job {
   const job = { ...JOBS[0], id: 'signoff-test', _fresh: true, nInd: '1', refitNumber: '', repairNumber: '' };
-  Object.assign(job, { nInd: '3', ndt: '', ndtRoot: '', ndtEach: '', ndtFinal: '', rtRoot: '', rtFinal: '', ut: '', jointDesign: 'C-18', sfff: '', dssAaa: '', ss: 'SS', attributeCode1: '', attributeCode2: '', attributeCode3: '', attributeCode4: '', ...overrides });
+  Object.assign(job, { nInd: '3', ndt: '', ndtRoot: '', ndtEach: '', ndtFinal: '', rtRoot: '', rtFinal: '', ut: '', jointDesign: 'C-18', sfff: '', dssAaa: '', ss: 'S', attributeCode1: '', attributeCode2: '', attributeCode3: '', attributeCode4: '', ...overrides });
   return job;
 }
 
