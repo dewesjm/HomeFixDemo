@@ -15,11 +15,8 @@ import { fabricationFieldsShown } from '../fabrication-logic/fabrication-form';
 import { fabricationEditable } from '../routing-logic/current-routing';
 import { SignoffService } from '../services/signoff.service';
 import { WorkflowStore } from '../services/workflow-store.service';
-import { isUserEditable } from '../signoff-forms-logic/field-locks';
-import { fieldsShown, visibleSignoffFields } from '../signoff-forms-logic/shown-fields';
-import { isRoutingLockedField } from '../signoff-forms-logic/stage-rules';
 import { formatError } from '../signoff-validation-logic/field-format';
-import { correctionCheckErrors } from '../signoff-validation-logic/correction-checks';
+import { CorrectionEdits, correctableFields, correctedStage, correctionCheckErrors } from '../signoff-validation-logic/correction-checks';
 import { findJoint, jointFailure, type JointKey, type JointResult } from '../joint-link-logic/joint-lookup';
 
 type Correction = { inputs?: Record<string, string>; signoffInputs?: Record<string, string> };
@@ -47,18 +44,23 @@ export class JointRecordEditsService {
     if (!isRecord(changes) || Object.keys(changes).some(key => key !== 'inputs' && key !== 'signoffInputs')) {
       return jointFailure('Use inputs and signoffInputs to group the fields to correct.', 'Invalid changes');
     }
-    const allowed = {
-      inputs: fieldsShown(stage, job, wf.stages, wf.fabricationData).filter(field => isUserEditable(stage, field)),
-      signoffInputs: visibleSignoffFields(stage, job, wf.fabricationData, wf.stages).filter(field => !field.disabled),
-    };
-    const patch: Correction = {};
+    /* the fields are those the step shows with the changes in place, so a field one change shows can be corrected too */
     for (const group of ['inputs', 'signoffInputs'] as const) {
       const values = changes[group];
+      if (values !== undefined && (!isRecord(values) || Object.values(values).some(value => typeof value !== 'string'))) {
+        return jointFailure('Each field group must be an object of string values.', 'Invalid changes');
+      }
+    }
+    const typed = changes as Partial<CorrectionEdits>;
+    const corrected = correctedStage(stage, wf.stages, typed);
+    const allowed = correctableFields(corrected.stage, job, corrected.stages, wf.fabricationData);
+    const patch: Correction = {};
+    for (const group of ['inputs', 'signoffInputs'] as const) {
+      const values = typed[group];
       if (values === undefined) continue;
-      if (!isRecord(values)) return jointFailure('Each field group must be an object.', 'Invalid changes');
       const edits: [string, string][] = [];
       for (const [field, value] of Object.entries(values)) {
-        if (typeof value !== 'string' || isRoutingLockedField(routingId, field) || !allowed[group].some(f => f.key === field)) {
+        if (!allowed[group].some(f => f.key === field)) {
           return jointFailure(`Cannot correct ${field} in ${group}. Use editable fields and string values.`, 'Invalid field');
         }
         const format = formatError(allowed[group].find(f => f.key === field)!, value);

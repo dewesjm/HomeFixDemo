@@ -14,10 +14,6 @@ async function openCorrect(page: Page, routing: string): Promise<Locator> {
   return dialog;
 }
 
-/* a locked Correct window value (shown as text, not a field) with its label and Locked note */
-const lockedField = (dialog: Locator, label: string) =>
-  dialog.locator('div.w-full').filter({ has: dialog.page().getByText(label, { exact: true }) });
-
 const referencesPanel = (scope: Locator) => scope.locator('section').filter({ has: scope.page().getByRole('heading', { name: 'References' }) });
 
 async function addReference(scope: Locator, name: string) {
@@ -32,12 +28,12 @@ test('Correct changes a recorded Weld Color with a reason, leaves the routing al
   await openHistory(page, ROOT_RT_JOINT);
   const dialog = await openCorrect(page, 'Root NDT 5X/VT');
   const save = dialog.getByRole('button', { name: 'Save correction' });
-  const color = dialog.getByLabel('Weld Color', { exact: true });
+  const color = dialog.getByRole('combobox', { name: 'Weld Color*', exact: true });
   await expect(color.locator('option:checked')).toHaveText('Shiny Silver');
   await expect(save).toBeDisabled();
 
-  /* each Correct label is linked to its field */
-  await dialog.locator('label', { hasText: 'Weld Color' }).click();
+  /* each label is linked to its field, as on the signoff form */
+  await dialog.locator('label', { hasText: /^Weld Color/ }).locator('span').first().click();
   await expect(color).toBeFocused();
 
   await color.selectOption({ label: 'Straw' });
@@ -69,18 +65,27 @@ test('Correct changes a recorded Weld Color with a reason, leaves the routing al
   await expect(history).toContainText('Wrong color picked');
   await expect(history).toContainText('Shiny Silver → Straw');
   const again = await openCorrect(page, 'Root NDT 5X/VT');
-  await expect(again.getByLabel('Weld Color', { exact: true }).locator('option:checked')).toHaveText('Straw');
+  await expect(again.getByRole('combobox', { name: 'Weld Color*', exact: true }).locator('option:checked')).toHaveText('Straw');
 });
 
-test('Correct shows a value that drove routing as locked: Fit-Up Insp\'s Release to welding', async ({ page }) => {
+test('Correct draws the signoff form: a value that drove routing (Fit-Up Insp: Release to welding) shows disabled, still ticked', async ({ page }) => {
   await openHistory(page, ROOT_RT_JOINT);
   const dialog = await openCorrect(page, 'Fit-Up Insp');
-  const release = lockedField(dialog, 'Release to welding upon inspection');
-  await expect(release).toContainText('yes');
-  await expect(release).toContainText('Locked - this value drove routing when the routing was signed.');
-  await expect(release.locator('input, select')).toHaveCount(0);
+  const release = dialog.getByRole('checkbox', { name: /Release to welding upon inspection/ });
+  await expect(release).toBeChecked();
+  await expect(release).toBeDisabled();
+  /* the form's verify grid, as at signoff */
+  await expect(dialog.getByText('Verify fitting values')).toBeVisible();
   await dialog.getByRole('button', { name: 'Cancel' }).click();
   await expect(dialog).toHaveCount(0);
+});
+
+test('Correct leaves an NDT routing\'s Type and Inspection Results as signed, disabled', async ({ page }) => {
+  await openHistory(page, ROOT_RT_JOINT);
+  const dialog = await openCorrect(page, 'Root NDT 5X/VT');
+  await expect(dialog.getByRole('combobox', { name: /^Type/ })).toBeDisabled();
+  for (const radio of await dialog.getByRole('radio', { name: 'SAT', exact: true }).all()) await expect(radio).toBeDisabled();
+  await dialog.getByRole('button', { name: 'Cancel' }).click();
 });
 
 test('References: added and removed on the RT form, kept through signoff and reload, and listed in Correct', async ({ page }) => {

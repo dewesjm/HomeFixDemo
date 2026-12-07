@@ -77,6 +77,7 @@ export class AffectedItemComponent {
   }
 
   fieldsEditable(): boolean {
-    return this.ctx().inputsEditable(this.stage(), this.ctx().selectedRouting()) && !this.rule('affectedItem').disabled;
+    return this.ctx().inputsEditable(this.stage(), this.ctx().selectedRouting()) && !this.rule('affectedItem').disabled
+      && !this.ctx().fixed(this.stage(), 'affectedItem');
   }
 }

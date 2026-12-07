@@ -14,6 +14,7 @@ describe('Defer Tack control', () => {
     const field = visibleSignoffFields(fit, job, {}).find(f => f.key === 'deferTack')!;
     const ctx = { editable: () => true, qualLocked: () => false, fieldError: () => undefined,
       signoffCheckboxChange: (s: WorkflowStage, f: FormField, checked: boolean) => { s.signoffInputs[f.key] = checked ? 'yes' : ''; },
+      fixed: () => false,
     } as unknown as SignoffContext;
     const fixture = TestBed.createComponent(DefinitionFieldComponent);
     fixture.componentRef.setInput('ctx', ctx);

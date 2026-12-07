@@ -1,11 +1,11 @@
 /* A step's form, drawn from its Signoff Type Form: its fields in definition order, on the lines
    and under the headings and boxes the definition sets (layoutSections()), each field at most the
-   width the definition gives it. Type, Inspecting, Comments, References, Inspection Results and Pre-Fit/Fit's
+   width the definition gives it. In Correct, References is left out (the window has its own). Type, Inspecting, Comments, References, Inspection Results and Pre-Fit/Fit's
    sign-off fields go where the Layout list places them too, each as its Show when says; Comments,
    Inspection Results and the sign-off fields only while the step is required. The verify-grid rows are drawn
    together as one grid where the first of them is listed. A routing without a Type form has no fields. */
 import { FormField } from '../catalogs/field-catalog';
-import { Component, input } from '@angular/core';
+import { Component, forwardRef, input } from '@angular/core';
 import { DECISION_KEY, FieldActivation, TYPE_KEY } from '../../data/signoff-type-forms';
 import { getActivationForStep } from '../signoff-forms-logic/signoff-type-form-rules';
 import { LayoutSection, layoutSections } from '../signoff-forms-logic/definition-layout';
@@ -35,7 +35,8 @@ type Cell = { kind: 'stage'; field: FormField } | { kind: 'signoff'; field: Form
 @Component({
   selector: 'app-definition-form',
   standalone: true,
-  imports: [AffectedItemComponent, DefinitionFieldComponent, ReferencesPanelComponent, SignoffHistoryComponent, SignoffTypeComponent,
+  /* forwardRef: Correct window -> sign-off form -> Signoff History -> History table -> Correct window import each other */
+  imports: [AffectedItemComponent, DefinitionFieldComponent, ReferencesPanelComponent, forwardRef(() => SignoffHistoryComponent), SignoffTypeComponent,
     StageDecisionComponent, VerifyGridComponent],
   host: { class: 'block' },
   template: `
@@ -120,7 +121,7 @@ export class DefinitionFormComponent {
     if (shown('signoffHistory')) cells.set('signoffHistory', { kind: 'history' });
     if (st.required && shown(DECISION_KEY)) cells.set(DECISION_KEY, { kind: 'decision' });
     if (showsType(st)) cells.set(TYPE_KEY, { kind: 'type' });
-    if (shown('references')) cells.set('references', { kind: 'references' });
+    if (shown('references') && !this.ctx().correcting) cells.set('references', { kind: 'references' });
     const wf = this.ctx().wf();
     const inspecting = shownInspecting(st, this.ctx().job, wf.stages, wf.fabricationData);
     if (inspecting) cells.set(INSPECTING_KEY, { kind: 'inspecting', value: inspecting });

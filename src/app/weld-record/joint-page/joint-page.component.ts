@@ -278,6 +278,8 @@ export class JointPageComponent implements OnDestroy {
       jobComplete: () => this.jobComplete(),
       rejectedCount: () => this.rejectedCount(),
       resultOptions: STAGE_RESULT_OPTIONS,
+      correcting: false,
+      fixed: () => false,
       canSign: (s) => this.canSign(s),
       canSignType: (s, type) => this.viewer.canSignRouting(s, type),
       showRestrictedWorkflowActions: () => this.viewer.showRestrictedWorkflowActions(),

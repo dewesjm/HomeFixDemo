@@ -1,6 +1,7 @@
 <!-- History table (paired with history-table.component.ts) -->
 @let t = table();
 @let all = !oneJoint();
+@let acts = actions();
 
 <!-- the joint's identifier cells; detail rows show them dimmed -->
 <ng-template #ids let-r let-dim="dim">
@@ -38,8 +39,10 @@
         <th appSortHeader class="min-w-20" [table]="t" field="joint" label="Joint" filter="text"></th>
         <th appSortHeader style="min-width: 10ch" [table]="t" field="order" label="Order" filter="text"></th>
       }
-      <th class="min-w-11">Deprogress</th>
-      <th class="min-w-11">Correct</th>
+      @if (acts) {
+        <th class="min-w-11">Deprogress</th>
+        <th class="min-w-11">Correct</th>
+      }
       @if (all) { <th class="min-w-6"></th> }
     </tr>
   </thead>
@@ -61,6 +64,7 @@
         <td>{{ r.whoDepartment }}</td>
         <td class="hist-new">{{ r.to || '-' }}</td>
         @if (all) { <ng-container *ngTemplateOutlet="ids; context: { $implicit: r, dim: false }" /> }
+        @if (acts) {
         <td>
           @if (isDeprogressable(r)) {
             <button type="button" class="btn btn-ghost btn-xs" [disabled]="!canDeprogress(r)" (click)="confirmDeprogress(r)" title="Reverse to previous routing">
@@ -75,6 +79,7 @@
             </button>
           }
         </td>
+        }
         @if (all) {
           <td>
             @if (viewer.canViewJoint(r.jointType)) {
@@ -96,7 +101,7 @@
               <ng-container *ngTemplateOutlet="who; context: { $implicit: r }" />
               <td class="hist-new">{{ r.reason }}</td>
               @if (all) { <ng-container *ngTemplateOutlet="ids; context: { $implicit: r, dim: true }" /> }
-              <td></td><td></td>@if (all) { <td></td> }
+              @if (acts) { <td></td><td></td> }@if (all) { <td></td> }
             </tr>
           }
           @for (c of r.changes; track c.key) {
@@ -108,7 +113,7 @@
               <ng-container *ngTemplateOutlet="who; context: { $implicit: r }" />
               <td><span class="hist-old">{{ c.from || '(left blank)' }}</span> → <span class="hist-new">{{ c.to || '(left blank)' }}</span></td>
               @if (all) { <ng-container *ngTemplateOutlet="ids; context: { $implicit: r, dim: true }" /> }
-              <td></td><td></td>@if (all) { <td></td> }
+              @if (acts) { <td></td><td></td> }@if (all) { <td></td> }
             </tr>
           }
         }
@@ -121,7 +126,7 @@
             <ng-container *ngTemplateOutlet="who; context: { $implicit: r }" />
             <td [class.hist-new]="i.value" [class.hist-old]="!i.value">{{ i.value || '(left blank)' }}</td>
             @if (all) { <ng-container *ngTemplateOutlet="ids; context: { $implicit: r, dim: true }" /> }
-            <td></td><td></td>@if (all) { <td></td> }
+            @if (acts) { <td></td><td></td> }@if (all) { <td></td> }
           </tr>
         }
         <!-- Fabrication fields changed since the joint's previous sign-off -->
@@ -134,7 +139,7 @@
             <ng-container *ngTemplateOutlet="who; context: { $implicit: r }" />
             <td><span class="hist-old">{{ c.from || '(left blank)' }}</span> → <span class="hist-new">{{ c.to || '(left blank)' }}</span></td>
             @if (all) { <ng-container *ngTemplateOutlet="ids; context: { $implicit: r, dim: true }" /> }
-            <td></td><td></td>@if (all) { <td></td> }
+            @if (acts) { <td></td><td></td> }@if (all) { <td></td> }
           </tr>
         }
         @if (r.fabInputs?.length) {
@@ -147,7 +152,7 @@
                 Fabrication {{ r.section === 'Refit' ? 'before the Cut' : 'at this sign-off' }} ({{ r.fabInputs!.length }} fields)
               </button>
             </td>
-            <td></td><td></td>@if (all) { <td></td> }
+            @if (acts) { <td></td><td></td> }@if (all) { <td></td> }
           </tr>
           @if (t.fabExpanded().has(r.key)) {
             @for (i of r.fabInputs; track $index) {
@@ -159,7 +164,7 @@
                 <ng-container *ngTemplateOutlet="who; context: { $implicit: r }" />
                 <td [class.hist-new]="i.value" [class.hist-old]="!i.value">{{ i.value || '(left blank)' }}</td>
                 @if (all) { <ng-container *ngTemplateOutlet="ids; context: { $implicit: r, dim: true }" /> }
-                <td></td><td></td>@if (all) { <td></td> }
+                @if (acts) { <td></td><td></td> }@if (all) { <td></td> }
               </tr>
             }
           }
@@ -167,10 +172,10 @@
       }
     } @empty {
       <tr>
-        <td [attr.colspan]="all ? 17 : 10" class="empty">{{ emptyText() }}</td>
+        <td [attr.colspan]="(all ? 17 : 10) - (acts ? 0 : 2)" class="empty">{{ emptyText() }}</td>
       </tr>
     }
   </tbody>
 </table>
 
-<app-correct-stage-dialog [target]="correctTarget()" (closed)="closeCorrect()" />
+@if (acts) { <app-correct-stage-dialog [target]="correctTarget()" (closed)="closeCorrect()" /> }

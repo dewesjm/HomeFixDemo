@@ -41,9 +41,11 @@ export class DefinitionFieldComponent {
     return this.signoff() ? '' : this.ctx().fieldWarning(this.stage(), this.field().key);
   }
 
-  /* disabled by its rules, or an engineering override value saved on an earlier visit */
+  /* disabled by its rules, an engineering override value saved on an earlier visit, or a value the
+     page doesn't let change (Correct) */
   disabled(): boolean {
     const st = this.stage(), f = this.field();
+    if (this.ctx().fixed(st, f.key)) return true;
     if (this.signoff()) return !this.ctx().editable(st) || this.ctx().qualLocked(st) || !!f.disabled;
     return !this.ctx().inputsEditable(st, this.ctx().selectedRouting()) || !!f.disabled
       || isFieldLocked(st, f) || this.ctx().engineeringLocked(st, f.key)

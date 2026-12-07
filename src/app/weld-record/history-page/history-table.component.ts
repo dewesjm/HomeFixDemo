@@ -2,7 +2,7 @@ import { ViewerService } from '../access-logic/viewer.service';
 /* The History table: one row per History entry, expandable to the fields recorded, with Deprogress
    and Correct. Used by the History screen (every joint) and Records Review (one joint). The parent
    owns the HistoryTableState (rows, search, paging, expanded rows); this owns the row actions. */
-import { Component, computed, inject, input, output, signal } from '@angular/core';
+import { Component, computed, forwardRef, inject, input, output, signal } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { Router } from '@angular/router';
 import { LucideRotateCcw, LucideArrowUpRight, LucideChevronRight, LucideChevronDown, LucidePencil } from '@lucide/angular';
@@ -22,7 +22,8 @@ import { isSold } from '../routing-logic/current-routing';
 @Component({
   selector: 'app-history-table',
   standalone: true,
-  imports: [AppDateTimePipe, NgTemplateOutlet, SortHeaderComponent, CorrectStageDialogComponent,
+  /* forwardRef: Correct window -> sign-off form -> Signoff History -> History table -> Correct window import each other */
+  imports: [AppDateTimePipe, NgTemplateOutlet, SortHeaderComponent, forwardRef(() => CorrectStageDialogComponent),
     LucideRotateCcw, LucideArrowUpRight, LucideChevronRight, LucideChevronDown, LucidePencil],
   /* the History screen's table area: scrolls sideways, sits directly above the pager (.table-page-wrap > .flex-1) */
   host: { class: 'block overflow-x-auto min-w-0 flex-1' },
@@ -41,6 +42,8 @@ export class HistoryTableComponent {
   readonly jointTypeOptions = JOINT_TYPES.map(t => ({ label: JOINT_TYPE_LABELS[t], value: JOINT_TYPE_LABELS[t] }));
   /* one joint's history: leaves out the Joint Type, XREFID, Hull, Drawing, Joint and Order columns and the open-joint button */
   oneJoint = input(false);
+  /* false: leaves out the Deprogress and Correct columns (Signoff History inside the Correct window) */
+  actions = input(true);
   emptyText = input('No activity matches your filters. Each sign-off records every editable field and its value at that moment.');
   /* Deprogress confirmed with a reason; the parent carries it out */
   deprogress = output<{ row: HistoryRow; reason: string }>();

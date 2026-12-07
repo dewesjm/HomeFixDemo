@@ -6,6 +6,7 @@ import { FormsModule } from '@angular/forms';
 import { WorkflowStage } from '../model/workflow-types';
 import { SignoffContext } from './signoff-context';
 import { lookupCatalogField } from '../catalogs/field-catalog';
+import { TYPE_KEY } from '../../data/signoff-type-forms';
 import { typesForAccessibleAnswer } from '../attribute-codes-logic/exception-effects';
 
 @Component({
@@ -38,7 +39,7 @@ export class SignoffTypeComponent {
   /* its name from Admin > Signoff Form Fields */
   label = () => lookupCatalogField('type')?.label ?? 'Type';
   stage = input.required<WorkflowStage>();
-  canChoose = () => this.options().some(option => this.ctx().canChooseType(this.stage(), option.value));
+  canChoose = () => !this.ctx().fixed(this.stage(), TYPE_KEY) && this.options().some(option => this.ctx().canChooseType(this.stage(), option.value));
   /* only the Types this viewer may sign on this routing; someone who can sign none still sees the
      routing's current Type (the droplist is then disabled) */
   options = () => {

@@ -1,5 +1,6 @@
-/* What the joint page hands the Signoff panel and its parts: the joint, its workflow, and the
-   page's rules and actions for the current step */
+/* What a page hands the sign-off form and its parts: the joint, its workflow, and the page's rules
+   and actions for the step. The joint page hands the live step; History > Correct hands a copy of a
+   signed step (history-page/rules/correction-context.ts). */
 import { FormField } from '../catalogs/field-catalog';
 import { Job } from '../../data/jobs';
 import { Reference, WorkflowStage, StageResult, STAGE_RESULT_OPTIONS } from '../model/workflow-types';
@@ -16,6 +17,9 @@ export interface SignoffContext {
   jobComplete: () => boolean;
   rejectedCount: () => number;
   resultOptions: typeof STAGE_RESULT_OPTIONS;
+  /* History > Correct: the form leaves out References (the Correct window has its own) and Signoff
+     History offers no Deprogress or Correct */
+  correcting: boolean;
 
   // Methods
   canSign: (stage: WorkflowStage) => boolean;
@@ -32,6 +36,9 @@ export interface SignoffContext {
   inputsEditable: (stage: WorkflowStage, idx: number) => boolean;
   /* a failed Qualification Check locks the form (qual-check-lock.ts); the Type stays pickable */
   qualLocked: (stage: WorkflowStage) => boolean;
+  /* a value the form shows but can't change here, by key (Type, Inspection Results (DECISION_KEY),
+     Affected Item or a field): in Correct, everything that isn't correctable; never on the joint page */
+  fixed: (stage: WorkflowStage, key: string) => boolean;
   visibleFields: (stage: WorkflowStage) => FormField[];
   visibleSignoffFields: (stage: WorkflowStage) => FormField[];
   fieldError: (stageId: string, fieldKey: string) => string | undefined;

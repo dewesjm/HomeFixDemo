@@ -56,6 +56,7 @@ describe('Admin Repair Codes', () => {
     const ctx = { fieldError: () => undefined, fieldWarning: () => '', inputsEditable: () => true, engineeringEntryOnly: () => false,
       selectedRouting: () => stage.id, engineeringLocked: () => false,
       stageSelectChange: (_stage: unknown, _field: unknown, value: string) => { stage.inputs['repairType'] = value; },
+      fixed: () => false,
     } as unknown as SignoffContext;
     const fixture = TestBed.createComponent(DefinitionFieldComponent);
     fixture.componentRef.setInput('ctx', ctx); fixture.componentRef.setInput('stage', stage); fixture.componentRef.setInput('field', field);

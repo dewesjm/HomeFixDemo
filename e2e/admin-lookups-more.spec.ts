@@ -345,7 +345,7 @@ async function correctColors(page: Page): Promise<string[]> {
   await row.first().getByRole('button', { name: 'Correct' }).click();
   const dialog = page.getByRole('dialog');
   await expect(dialog.getByRole('heading', { name: 'Correct sign-off - Root NDT 5X/VT' })).toBeVisible();
-  return optionTexts(dialog.getByLabel('Weld Color', { exact: true }));
+  return optionTexts(dialog.getByRole('combobox', { name: 'Weld Color*', exact: true }));
 }
 
 test('Weld Colors: blank and duplicate colors refused; a new color is offered for a VT Weld Color (in Correct); Delete removes it', async ({ page }) => {

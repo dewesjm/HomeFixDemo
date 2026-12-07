@@ -1,117 +1,35 @@
 <dialog #dlg class="modal">
   @if (target(); as t) {
-    @if (stage(); as st) {
-      <div class="modal-box max-w-2xl">
-        <h3 class="text-lg font-semibold">Correct sign-off - {{ st.label }}</h3>
-        <p class="section-sub">
-          Fixes the values already recorded for this sign-off. It does not deprogress the routing or change where the joint is.
-        </p>
+    @if (draft(); as d) {
+      @if (ctx(); as c) {
+        <div class="modal-box w-11/12 max-w-5xl">
+          <h3 class="text-lg font-semibold">Correct sign-off - {{ d.label }}</h3>
+          <p class="section-sub">
+            Fixes the values already recorded for this sign-off. It does not deprogress the routing or change where the joint is.
+          </p>
 
-        <!-- each label is linked to its field (correct-<key>; correct-signoff-<key> for signoff fields) -->
-        <div class="flex flex-col gap-3 my-3">
-          @for (f of fields(); track f.key) {
-            <div class="w-full">
-              @if (isLocked(f.key)) {
-                <div class="meta mb-1">{{ f.label }}</div>
-                <div class="input input-bordered input-disabled w-full flex items-center opacity-70">
-                  {{ value(f.key) || '(blank)' }}
-                </div>
-                <div class="meta text-error mt-1">
-                  Locked - this value drove routing when the routing was signed.
-                </div>
-              } @else if (f.type === 'checkbox') {
-                <label class="flex items-center gap-2 cursor-pointer">
-                  <input type="checkbox" class="checkbox checkbox-sm"
-                         [checked]="value(f.key) === 'yes'"
-                         (change)="toggleCheckbox(f.key, $any($event.target).checked)" />
-                  <span>{{ f.label }}</span>
-                </label>
-              } @else if (f.type === 'select') {
-                <label class="meta mb-1 block" [for]="'correct-' + f.key">{{ f.label }}</label>
-                <select [id]="'correct-' + f.key" class="select select-bordered w-full" [ngModel]="value(f.key)" (ngModelChange)="setValue(f.key, $event)">
-                  @if (!value(f.key)) { <option [ngValue]="''">Select</option> }
-                  @for (o of f.options || []; track o.value) { <option [ngValue]="o.value">{{ o.label }}</option> }
-                </select>
-              } @else if (f.type === 'radio') {
-                <div class="meta mb-1" [id]="'correct-' + f.key + '-label'">{{ f.label }}</div>
-                <div class="flex gap-4" role="radiogroup" [attr.aria-labelledby]="'correct-' + f.key + '-label'">
-                  @for (o of f.options || []; track o.value) {
-                    <label class="flex items-center gap-2 cursor-pointer">
-                      <input type="radio" class="radio radio-sm" [name]="'correct-' + st.id + '-' + f.key"
-                             [checked]="value(f.key) === o.value" (change)="setValue(f.key, o.value)" />
-                      <span>{{ o.label }}</span>
-                    </label>
-                  }
-                </div>
-              } @else if (isPersonField(f.key)) {
-                <label class="meta mb-1 block" [for]="'correct-' + f.key">{{ f.label }}</label>
-                <app-person-search-input [inputId]="'correct-' + f.key" [value]="value(f.key)" (commit)="setValue(f.key, $event)" />
-              } @else {
-                <label class="meta mb-1 block" [for]="'correct-' + f.key">{{ f.label }}{{ f.unit ? ' (' + f.unit + ')' : '' }}</label>
-                <input [id]="'correct-' + f.key" [type]="f.type === 'number' ? 'number' : 'text'" class="input input-bordered w-full"
-                       [class.input-error]="!!fieldProblem(f)"
-                       [attr.maxlength]="f.type === 'text' ? (f.maxLength ?? null) : null"
-                       [attr.step]="f.type === 'number' ? numberStep(f.decimals) : null"
-                       [attr.inputmode]="f.textFormat === 'numberOrNc' ? 'decimal' : null"
-                       [ngModel]="value(f.key)" (ngModelChange)="setValue(f.key, $event)" />
-                @if (fieldProblem(f); as err) { <div class="field-error">{{ err }}</div> }
-              }
-            </div>
-          }
-          @for (f of signoffFields(); track f.key) {
-            <div class="w-full">
-              @if (isLocked(f.key)) {
-                <div class="meta mb-1">{{ f.label }}</div>
-                <div class="input input-bordered input-disabled w-full flex items-center opacity-70">
-                  {{ value(f.key, true) || '(blank)' }}
-                </div>
-                <div class="meta text-error mt-1">
-                  Locked - this value drove routing when the routing was signed.
-                </div>
-              } @else if (f.type === 'checkbox') {
-                <label class="flex items-center gap-2 cursor-pointer">
-                  <input type="checkbox" class="checkbox checkbox-sm"
-                         [checked]="value(f.key, true) === 'yes'"
-                         (change)="toggleCheckbox(f.key, $any($event.target).checked)" />
-                  <span>{{ f.label }}</span>
-                </label>
-              } @else if (f.type === 'select') {
-                <label class="meta mb-1 block" [for]="'correct-signoff-' + f.key">{{ f.label }}</label>
-                <select [id]="'correct-signoff-' + f.key" class="select select-bordered w-full" [ngModel]="value(f.key, true)" (ngModelChange)="setValue(f.key, $event)">
-                  @if (!value(f.key, true)) { <option [ngValue]="''">Select</option> }
-                  @for (o of f.options || []; track o.value) { <option [ngValue]="o.value">{{ o.label }}</option> }
-                </select>
-              } @else {
-                <label class="meta mb-1 block" [for]="'correct-signoff-' + f.key">{{ f.label }}</label>
-                <input [id]="'correct-signoff-' + f.key" type="text" class="input input-bordered w-full"
-                       [class.input-error]="!!fieldProblem(f, true)"
-                       [attr.maxlength]="f.maxLength ?? null"
-                       [ngModel]="value(f.key, true)" (ngModelChange)="setValue(f.key, $event)" />
-                @if (fieldProblem(f, true); as err) { <div class="field-error">{{ err }}</div> }
-              }
-            </div>
-          }
-          @if (!fields().length && !signoffFields().length) {
-            <div class="meta">This stage has no correctable fields.</div>
-          }
+          <!-- the step's sign-off form, laid out as when it was signed; what can't be corrected is disabled -->
+          <div class="my-3">
+            <app-definition-form [ctx]="c" [stage]="d" />
+          </div>
+
+          <app-references-panel [references]="references()" (add)="addReferences($event)" (remove)="removeReference($event)" />
+
+          <div class="mt-4">
+            <label class="meta mb-1 block" for="correct-reason">Reason for correction<span class="text-error">*</span></label>
+            <textarea id="correct-reason" class="textarea textarea-bordered w-full" rows="2" placeholder="Why this is being corrected…"
+                      [ngModel]="reason()" (ngModelChange)="reason.set($event)"></textarea>
+          </div>
+
+          <div class="modal-action">
+            <button type="button" class="btn btn-ghost" (click)="close()">Cancel</button>
+            <button type="button" class="btn btn-primary" [disabled]="!canSave()" (click)="save()">Save correction</button>
+          </div>
         </div>
-
-        <app-references-panel [references]="references()" (add)="addReferences($event)" (remove)="removeReference($event)" />
-
-        <div class="mt-4">
-          <label class="meta mb-1 block" for="correct-reason">Reason for correction<span class="text-error">*</span></label>
-          <textarea id="correct-reason" class="textarea textarea-bordered w-full" rows="2" placeholder="Why this is being corrected…"
-                    [ngModel]="reason()" (ngModelChange)="reason.set($event)"></textarea>
-        </div>
-
-        <div class="modal-action">
-          <button type="button" class="btn btn-ghost" (click)="close()">Cancel</button>
-          <button type="button" class="btn btn-primary" [disabled]="!canSave()" (click)="save()">Save correction</button>
-        </div>
-      </div>
-      <form method="dialog" class="modal-backdrop">
-        <button type="button" (click)="close()">close</button>
-      </form>
+        <form method="dialog" class="modal-backdrop">
+          <button type="button" (click)="close()">close</button>
+        </form>
+      }
     }
   }
 </dialog>

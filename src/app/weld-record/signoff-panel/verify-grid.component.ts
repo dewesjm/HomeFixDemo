@@ -33,7 +33,7 @@ import { fitupVerifyValue, reviewVerifyValue } from './rules/verify-values';
               <td class="py-1 px-5 text-center bg-base-200/40">
                 <input type="checkbox" class="checkbox checkbox-sm"
                        [class.checkbox-error]="!!ctx().fieldError(st.id, f.key)"
-                       [disabled]="!ctx().inputsEditable(st, ctx().selectedRouting())"
+                       [disabled]="!ctx().inputsEditable(st, ctx().selectedRouting()) || ctx().fixed(st, f.key)"
                        [checked]="st.inputs[f.key] === 'yes'"
                        (change)="check(f, $any($event.target).checked)" />
               </td>

@@ -1,6 +1,6 @@
 /* Signoff History on a step whose definition lists it (Records Review): the joint's History with the
-   History screen's sort and column filters, every entry, no pager */
-import { Component, computed, effect, input } from '@angular/core';
+   History screen's sort and column filters, every entry, no pager; in Correct, without Deprogress and Correct */
+import { Component, computed, effect, forwardRef, input } from '@angular/core';
 import { HistoryTableComponent } from '../history-page/history-table.component';
 import { HistoryTableState } from '../history-page/history-table-state';
 import { SignoffContext } from './signoff-context';
@@ -9,7 +9,8 @@ import { lookupCatalogField } from '../catalogs/field-catalog';
 @Component({
   selector: 'app-signoff-history',
   standalone: true,
-  imports: [HistoryTableComponent],
+  /* forwardRef: Correct window -> sign-off form -> Signoff History -> History table -> Correct window import each other */
+  imports: [forwardRef(() => HistoryTableComponent)],
   host: { class: 'block' },
   template: `
     <div class="flex items-center justify-between mb-1">
@@ -20,7 +21,7 @@ import { lookupCatalogField } from '../catalogs/field-catalog';
         </button>
       }
     </div>
-    <app-history-table [table]="table" [oneJoint]="true" [emptyText]="emptyText()"
+    <app-history-table [table]="table" [oneJoint]="true" [actions]="!ctx().correcting" [emptyText]="emptyText()"
                        (deprogress)="ctx().deprogress($event.reason)" />
   `
 })
