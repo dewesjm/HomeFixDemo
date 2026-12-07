@@ -89,15 +89,15 @@ describe('ViewerService', () => {
     expect(viewer.canDeprogressAny('pipe')).toBeFalse();
   });
   it('gives the former fallback actions to Developer and Administrators only, by permission', () => {
-    const check = () => [viewer.canUseMyAssignments(), viewer.canUseClassicPipeWelding(), viewer.canEditReferences('pipe'),
+    const check = () => [viewer.canUseMyAssignments(), viewer.canEditReferences('pipe'),
       viewer.canUseForemanOverride('pipe'), viewer.canReleaseEngineeringHold('pipe'), viewer.canMaintainAdminTables()];
     for (const id of ['developer', 'administrator']) {
       viewer.select(id);
-      expect(check()).withContext(id).toEqual([true, true, true, true, true, true]);
+      expect(check()).withContext(id).toEqual([true, true, true, true, true]);
     }
     for (const id of ['view', 'fitter', 'welder', 'foreman', 'inspector', 'nqc-inspector', 'o63', 'o04']) {
       viewer.select(id);
-      expect(check()).withContext(id).toEqual([false, false, false, false, false, false]);
+      expect(check()).withContext(id).toEqual([false, false, false, false, false]);
     }
   });
 

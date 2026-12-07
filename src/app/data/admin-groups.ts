@@ -51,7 +51,6 @@ export const API_ACCESS_PERMISSION = 'api-access';
 export const MANAGE_GROUPS_PERMISSION = 'admin-groups';
 export const MAINTAIN_ADMIN_TABLES_PERMISSION = 'admin-tables';
 export const MY_ASSIGNMENTS_PERMISSION = 'my-assignments';
-export const CLASSIC_PIPE_WELDING_PERMISSION = 'classic-pipe-welding';
 export const EDIT_REFERENCES_PERMISSION = 'edit-references';
 export const FOREMAN_OVERRIDE_PERMISSION = 'foreman-override';
 
@@ -62,7 +61,6 @@ const PERMISSIONS: Permission[] = [
   { key: MANAGE_MAKEUP_PERMISSION, label: 'Manage Makeup', category: 'Access' },
   { key: VIEW_MAKEUP_PERMISSION, label: 'View Makeup', category: 'Access' },
   { key: MY_ASSIGNMENTS_PERMISSION, label: 'My Assignments', category: 'Access' },
-  { key: CLASSIC_PIPE_WELDING_PERMISSION, label: 'Classic Pipe Welding', category: 'Access' },
   { key: JOINT_DETAILS_PERMISSION, label: 'View Joint Details', category: JOINT_CATEGORY },
   { key: JOINT_HISTORY_PERMISSION, label: 'Joint History button', category: JOINT_CATEGORY },
   { key: ROUTING_OVERRIDE_PERMISSION, label: 'Routing Override', category: 'Routing' },

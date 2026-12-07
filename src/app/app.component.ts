@@ -124,8 +124,7 @@ export class AppComponent {
         : this.viewer.canMaintainAdminTables();
       if ((!adminAccess && adminPage.startsWith('/admin/')) ||
           (!this.viewer.canViewMakeup() && /^\/makeup(?:[/?#]|$)/.test(url)) ||
-          (!this.viewer.canUseMyAssignments() && /^\/assignments(?:[/?#]|$)/.test(url)) ||
-          (!this.viewer.canUseClassicPipeWelding() && /^\/pipe-welding-classic(?:[/?#]|$)/.test(url))) {
+          (!this.viewer.canUseMyAssignments() && /^\/assignments(?:[/?#]|$)/.test(url))) {
         void this.router.navigateByUrl('/pipe-welding');
       }
     });

@@ -8,7 +8,6 @@ import { inject } from '@angular/core';
 import { CanActivateFn, Router, Routes } from '@angular/router';
 import { canDeactivateGuard } from './shared/can-deactivate.guard';
 import { featureToggles } from './data/feature-toggles';
-import { PipeWeldingClassicPageComponent } from './future/weld-record/pipe-welding-classic-page/pipe-welding-classic-page.component';
 import { HistoryPageComponent } from './weld-record/history-page/history-page.component';
 import { PipeWeldingPageComponent } from './weld-record/pipe-welding-page/pipe-welding-page.component';
 import { NonNumberedJointsPageComponent } from './weld-record/non-numbered-joints-page/non-numbered-joints-page.component';
@@ -75,10 +74,6 @@ export const routes: Routes = [
   /* switched off unless Admin > Feature Toggles > Non-Numbered Joints page is on */
   { path: 'non-numbered-joints', component: NonNumberedJointsPageComponent, title: 'EWR - Non-Numbered Joints',
     canActivate: [() => featureToggles().nonNumberedJoints || inject(Router).parseUrl('/pipe-welding')] },
-  /* the old Pipe Welding table, switched off unless Admin > Feature Toggles > Classic Pipe Welding page
-     is on; kept so it can be turned back on without a rewrite */
-  { path: 'pipe-welding-classic', component: PipeWeldingClassicPageComponent, title: 'EWR - Pipe Welding (Classic)',
-    canActivate: [requireWeldRecordAccess(viewer => viewer.canUseClassicPipeWelding()), () => featureToggles().classicPipeWelding || inject(Router).parseUrl('/pipe-welding')] },
   /* switched off unless Admin > Feature Toggles > My Assignments page is on; kept so it can be turned
      back on without a rewrite */
   { path: 'assignments', component: MyAssignmentsPageComponent, title: 'EWR - My Assignments',

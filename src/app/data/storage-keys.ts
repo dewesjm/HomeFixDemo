@@ -27,7 +27,6 @@ export const STORAGE = {
   adminGroupHistory: 'welding:admin-group-history:v1',
   viewer: 'welding:viewer:v1',
   theme: 'welding:theme-override',
-  searchState: 'welding:search-state:v1',
   advancedSearchState: 'welding:advanced-search-state:v2',
   advancedSearchDefault: 'welding:advanced-search-default:v1',
   filterVariants: 'welding:filter-variants:v1',
