@@ -90,7 +90,7 @@ describe('Import grid', () => {
   it('Use Sample fills the grid: counts, the valid count on Save All, row numbers and error reasons', async () => {
     button('.import-empty', 'Use Sample').click();
     await render();
-    expect(counts()).toEqual(['3 rows', '1 errors', '0 saved']);
+    expect(counts()).toEqual(['3 rows', '1 error', '0 saved']);
     expect(buttons('.import-actions')).toEqual(['Save All (2 valid)']);
     expect(host.querySelector('.import-empty')).toBeNull();
     expect(Array.from(host.querySelectorAll('td.name')).map(text)).toEqual(['A', '', 'C']);
@@ -132,7 +132,7 @@ describe('Import grid', () => {
     await render();
     button('.import-actions', 'Save All').click();
     await render();
-    expect(counts()).toEqual(['3 rows', '1 errors', '1 saved']);
+    expect(counts()).toEqual(['3 rows', '1 error', '1 saved']);
     expect(buttons('.import-actions')).toEqual(['Save All (1 valid)', 'Done']);
 
     /* the refused row is tried again */

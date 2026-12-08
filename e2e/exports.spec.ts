@@ -79,7 +79,7 @@ test('Weld Planning: Export writes the joints the search leaves, inch marks inta
   await page.locator('input[type=file]').setInputFiles({
     name: 'filled.xlsx', mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', buffer: filled,
   });
-  await expect(page.getByText('1 rows', { exact: true })).toBeVisible();
+  await expect(page.getByText('1 row', { exact: true })).toBeVisible();
   await expect(page.getByText('0 errors', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: /^Save All \(1 valid\)/ }).click();
   await expect(page.getByText('1 saved', { exact: true })).toBeVisible();

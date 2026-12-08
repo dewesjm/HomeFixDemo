@@ -27,9 +27,9 @@ import { BulkImport } from './bulk-import';
         <span class="c-muted">Processing...</span>
       }
       @if (importer().rows().length > 0) {
-        <span class="c-muted">{{ importer().rows().length }} rows</span>
+        <span class="c-muted">{{ importer().rows().length }} {{ importer().rows().length === 1 ? 'row' : 'rows' }}</span>
         <span [class.c-red]="importer().errorCount() > 0" [class.c-green]="importer().errorCount() === 0">
-          {{ importer().errorCount() }} errors
+          {{ importer().errorCount() }} {{ importer().errorCount() === 1 ? 'error' : 'errors' }}
         </span>
         <span class="c-green">{{ importer().savedCount() }} saved</span>
       }

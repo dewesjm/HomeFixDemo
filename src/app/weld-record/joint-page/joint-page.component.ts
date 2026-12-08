@@ -402,7 +402,7 @@ export class JointPageComponent implements OnDestroy {
     }
     this.confirm.confirm({
       header: 'Confirm sign-off',
-      message: `By signing, I certify that all recorded values are accurate and the work has been performed in accordance with applicable standards.`,
+      message: `The person designated to sign for an action verifies, based on personal observation or certified records, and certifies his signature that the action has actually been performed in accordance with the specified requirements`,
       acceptLabel: 'Continue',
       rejectLabel: 'Cancel',
       securityKey: true,
