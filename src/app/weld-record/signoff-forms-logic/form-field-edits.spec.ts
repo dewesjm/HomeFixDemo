@@ -85,17 +85,17 @@ describe('Signoff Form Fields: what admin may change', () => {
     expect(problem({ label: 'X', type: 'text', optionsFrom: 'Admin > Weld Colors' })).toBe('optionsFrom can only be set on a select or radio field');
   });
 
-  it('saves a Narrowed by only on half of a paired table, by a field with the other half', () => {
-    expect(field('penetrantType').narrowedBy).toBe('penetrantManufacturer');
-    expect(saved({ ...field('penetrantType'), narrowedBy: undefined }).field.narrowedBy).toBeUndefined();
-    expect(problem({ ...field('penetrantManufacturer'), narrowedBy: 'penetrantType' })).toBe('Penetrant Type is already narrowed by Penetrant Manufacturer');
-    expect(problem({ ...field('penetrantType'), narrowedBy: 'weldColor' })).toBe("Weld Color doesn't take its options from Admin > Penetrant Types: Manufacturer");
-    expect(problem({ ...field('weldColor'), narrowedBy: 'penetrantType' })).toContain('Narrowed by needs an Options from that is half of a pair');
-    expect(problem({ ...field('penetrantType'), narrowedBy: 'nothing' })).toBe('No field has the key nothing');
-    expect(problem({ ...field('penetrantType'), narrowedBy: 3 })).toBe('narrowedBy must be a field key, or left out');
-    /* the field narrowing another can't leave the pair */
+  it('saves a Filtered by only on half of a paired table, by a field with the other half', () => {
+    expect(field('penetrantType').filteredBy).toBe('penetrantManufacturer');
+    expect(saved({ ...field('penetrantType'), filteredBy: undefined }).field.filteredBy).toBeUndefined();
+    expect(problem({ ...field('penetrantManufacturer'), filteredBy: 'penetrantType' })).toBe('Penetrant Type is already filtered by Penetrant Manufacturer');
+    expect(problem({ ...field('penetrantType'), filteredBy: 'weldColor' })).toBe("Weld Color doesn't take its options from Admin > Penetrant Types: Manufacturer");
+    expect(problem({ ...field('weldColor'), filteredBy: 'penetrantType' })).toContain('Filtered by needs an Options from that is half of a pair');
+    expect(problem({ ...field('penetrantType'), filteredBy: 'nothing' })).toBe('No field has the key nothing');
+    expect(problem({ ...field('penetrantType'), filteredBy: 3 })).toBe('filteredBy must be a field key, or left out');
+    /* the field filtering another can't leave the pair */
     const { optionsFrom: _f, ...typed } = field('penetrantManufacturer');
-    expect(problem({ ...typed, options: [{ label: 'Acme' }] })).toBe('Penetrant Type is narrowed by this field: change its Narrowed by first');
+    expect(problem({ ...typed, options: [{ label: 'Acme' }] })).toBe('Penetrant Type is filtered by this field: change its Filtered by first');
   });
 
   it('lets any Text field take Number or NC, PH/IP included', () => {

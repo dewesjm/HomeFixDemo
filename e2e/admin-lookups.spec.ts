@@ -140,7 +140,7 @@ test('Penetrant Types: a new pair fills the PT form\'s Penetrant Type and Manufa
   expect(await optionTexts(maker)).not.toContain('Acme Labs');
 });
 
-test('Penetrant Type is narrowed by Penetrant Manufacturer: only paired types, a type the new maker lacks is cleared; Not narrowed offers every type', async ({ page }) => {
+test('Penetrant Type is filtered by Penetrant Manufacturer: only paired types, a type the new maker lacks is cleared; Not filtered offers every type', async ({ page }) => {
   await ptForm(page);
   const type = signoffPanel(page).getByRole('combobox', { name: /^Penetrant Type\*?$/ });
   const maker = signoffPanel(page).getByRole('combobox', { name: /^Penetrant Manufacturer\*?$/ });
@@ -158,13 +158,13 @@ test('Penetrant Type is narrowed by Penetrant Manufacturer: only paired types, a
 
   await page.goto('/admin/signoff-form-fields');
   const row = rowWith(page, 'Penetrant Type');
-  await expect(row).toContainText('Admin > Penetrant Types: Type, narrowed by Penetrant Manufacturer');
+  await expect(row).toContainText('Admin > Penetrant Types: Type, filtered by Penetrant Manufacturer');
   await row.getByRole('button', { name: 'Edit Penetrant Type' }).click();
   const dialog = page.getByRole('dialog');
-  await dialog.getByRole('combobox', { name: 'Narrowed by' }).selectOption('Not narrowed');
+  await dialog.getByRole('combobox', { name: 'Filtered by' }).selectOption('Not filtered');
   await dialog.getByRole('button', { name: 'Save' }).click();
   await expect(toast(page)).toContainText('Saved');
-  await expect(row).not.toContainText('narrowed by');
+  await expect(row).not.toContainText('filtered by');
 
   await ptForm(page);
   await maker.selectOption('Sherwin-Williams');

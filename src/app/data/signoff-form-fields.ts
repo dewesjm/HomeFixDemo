@@ -33,10 +33,10 @@ export interface SignoffFormField {
      (weld-record/catalogs/option-sources.ts, e.g. "Admin > Repair Codes", "EWACC > Filler Metal Size");
      unset = the choices typed into this list */
   optionsFrom?: string;
-  /* "Narrowed by" in admin: the key of another field whose Options from is the paired half of this
+  /* "Filtered by" in admin: the key of another field whose Options from is the paired half of this
      field's source (catalogs/option-sources.ts pairedWith); the form then offers only the values paired
-     with that field's value, every value while it's blank (signoff-forms-logic/narrowed-by.ts) */
-  narrowedBy?: string;
+     with that field's value, every value while it's blank (signoff-forms-logic/filtered-by.ts) */
+  filteredBy?: string;
   /* Read-only on every form (Admin > Signoff Form Fields): shown but never typed into, e.g. a value
      Prepopulated from the joint */
   disabled?: boolean;
@@ -123,7 +123,7 @@ const DEFAULT_SIGNOFF_FORM_FIELDS: SignoffFormField[] = [
   { key: 'idAccessible', label: 'Inner surface of the weld / ID is accessible', type: 'select',
     options: [{ label: 'Yes', value: 'yes' }, { label: 'No', value: 'no' }] },
   { key: 'penetrantManufacturer', label: 'Penetrant Manufacturer', type: 'select', optionsFrom: 'Admin > Penetrant Types: Manufacturer' },
-  { key: 'penetrantType', label: 'Penetrant Type', type: 'select', optionsFrom: 'Admin > Penetrant Types: Type', narrowedBy: 'penetrantManufacturer' },
+  { key: 'penetrantType', label: 'Penetrant Type', type: 'select', optionsFrom: 'Admin > Penetrant Types: Type', filteredBy: 'penetrantManufacturer' },
 
   /* ── NDT 5X/VT ── */
   { key: 'weldColor', label: 'Weld Color', type: 'select', optionsFrom: 'Admin > Weld Colors' },

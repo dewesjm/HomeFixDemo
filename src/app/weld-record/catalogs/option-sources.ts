@@ -22,7 +22,7 @@ export interface OptionSource {
   all?: () => FieldOption[];
   /* an EWACC source: the field on the EWACC service whose values the droplist offers */
   ewaccField?: string;
-  /* one half of a paired table: a field with this source can be "Narrowed by" a field whose Options
+  /* one half of a paired table: a field with this source can be "Filtered by" a field whose Options
      from is `source`, and then offers only the values paired with that field's value */
   pairedWith?: { source: string; values: (other: string) => string[] };
 }

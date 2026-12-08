@@ -16,7 +16,7 @@ import { formReader } from '../signoff-forms-logic/condition-context';
 import { fieldActivation } from '../signoff-forms-logic/signoff-type-form-rules';
 import { effectiveShowIf } from '../signoff-forms-logic/field-rules';
 import { definedFields } from '../signoff-forms-logic/shown-fields';
-import { narrowedValues } from '../signoff-forms-logic/narrowed-by';
+import { filteredValues } from '../signoff-forms-logic/filtered-by';
 import { inspectionProcedureOptions } from '../../data/inspection-procedures';
 import { defectCodeOptions } from '../../data/defect-codes';
 import {
@@ -71,12 +71,12 @@ function withSavedValue(offered: Option[], saved: string, all: Option[] = []): O
 
 /* A field with its runtime options and label. A droplist whose Options from is an EWACC field offers
    only what EWACC sent for it (one value or several), unless a Foreman Override opens the full list;
-   so does one a Prepopulated from EWACC rule fills. A field with a Narrowed by offers only the values
-   paired with its narrowing field's value (narrowed-by.ts). */
+   so does one a Prepopulated from EWACC rule fills. A field with a Filtered by offers only the values
+   paired with its filtering field's value (filtered-by.ts). */
 export function stageFieldOptions(f: FormField, stage: WorkflowStage, ctx: StageFormContext): FormField {
   let field = baseFieldOptions(f, stage, ctx);
   if (field.type !== 'select' && field.type !== 'radio') return field;
-  const allowed = narrowedValues(f, stage.inputs);
+  const allowed = filteredValues(f, stage.inputs);
   if (allowed) field = { ...field, options: withSavedValue((field.options ?? []).filter(o => allowed.has(o.value)), stage.inputs[f.key] ?? '', field.options) };
   const choices = ctx.offListUnlocked ? undefined : ewaccChoices(stage, f);
   if (!choices) return field;

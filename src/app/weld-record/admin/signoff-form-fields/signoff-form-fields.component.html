@@ -23,7 +23,7 @@
       <tr>
         <td>{{ row.label }}</td>
         <td>{{ row.typeLabel }}</td>
-        <td>{{ row.optionsFrom || '-' }}@if (row.narrowedBy) {, narrowed by {{ row.narrowedBy }}}</td>
+        <td>{{ row.optionsFrom || '-' }}@if (row.filteredBy) {, filtered by {{ row.filteredBy }}}</td>
         <td>{{ row.format || '-' }}</td>
         <td>{{ row.readOnly }}</td>
         <td>{{ row.active }}</td>
@@ -40,7 +40,7 @@
 </table>
 </div>
 
-<!-- Edit / Add dialog: label, Options from (and Narrowed by), format, typed choices and Read-only; type is fixed once saved (a new
+<!-- Edit / Add dialog: label, Options from (and Filtered by), format, typed choices and Read-only; type is fixed once saved (a new
      field picks its Type here), and any saved field can be made Inactive. What built-in rules read the
      field is shown instead of locking it. -->
 @if (editing(); as e) {
@@ -99,13 +99,13 @@
               <div class="text-sm py-1">{{ r.optionsFrom }}</div>
             </div>
           }
-          @let narrowing = narrowingChoices(r);
-          @if (hasOptionsFrom(r) && (narrowing.length || r.narrowedBy)) {
+          @let filtering = filteringChoices(r);
+          @if (hasOptionsFrom(r) && (filtering.length || r.filteredBy)) {
             <label class="form-control sm:col-span-2">
-              <span class="label-text">Narrowed by</span>
-              <select class="select select-bordered select-sm" [ngModel]="r.narrowedBy ?? null" (ngModelChange)="setNarrowedBy($event)">
-                <option [ngValue]="null">Not narrowed</option>
-                @for (c of narrowing; track c.key) { <option [ngValue]="c.key">{{ c.label }}</option> }
+              <span class="label-text">Filtered by</span>
+              <select class="select select-bordered select-sm" [ngModel]="r.filteredBy ?? null" (ngModelChange)="setFilteredBy($event)">
+                <option [ngValue]="null">Not filtered</option>
+                @for (c of filtering; track c.key) { <option [ngValue]="c.key">{{ c.label }}</option> }
               </select>
             </label>
           }
