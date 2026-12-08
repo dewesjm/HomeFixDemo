@@ -8,6 +8,9 @@ import { all, any, is, isNot } from '../weld-record/conditions-logic/condition-b
 import { RouteToRule } from '../weld-record/routing-logic/route-to-rules';
 import { ENGINEERING_HOLD_TARGET } from '../weld-record/routing-logic/on-signoff/rule-targets';
 
+/* the starting Rejected when of every routing that inspects: its Inspection Results is UNSAT */
+const unsatRejects = (): ConditionGroup => all(is('self.result', 'unsat'));
+
 export type NdtPhase = 'root' | 'layer' | 'final';
 type NdtKind = 'utrt' | 'mtpt' | 'vt5x';
 
@@ -25,8 +28,8 @@ export function ndtStage(phase: NdtPhase, kind: NdtKind): StageTemplate {
     label: `${phase[0].toUpperCase()}${phase.slice(1)} NDT ${NDT_KINDS[kind].label}`,
     required: true,
     persona: 'Inspector',
+    rejectedWhen: unsatRejects(),
     rejectToStage: 'repair',
-    decisionLabel: 'Inspection Results',
   };
 }
 
@@ -34,7 +37,7 @@ export const BUILT_IN_STEPS: StageTemplate[] = [
   { id: 'pre-fit', label: 'Pre-Fit', description: 'Pre-Fit is a required step where NQC validates the consumable insert or backing ring being utilized prior to fitting. Only applies on Nuclear Joints, where a consumable insert or backing ring is required', required: true, persona: 'NQC Inspector' },
   { id: 'fit', label: 'Fit', required: true, persona: 'Fitting|Welding' },
   { id: 'tack', label: 'Tack', displayName: 'Tack', required: true, persona: 'Welding' },
-  { id: 'fitup-insp', label: 'Fit-Up Insp', required: true, persona: 'Foreman|Inspector', decisionLabel: 'Inspection Results', rejectToStage: 'fit' },
+  { id: 'fitup-insp', label: 'Fit-Up Insp', required: true, persona: 'Foreman|Inspector', rejectedWhen: unsatRejects(), rejectToStage: 'fit' },
   { id: 'fitup-release', label: 'Fit-Up Release', displayName: 'Fit-Up Release', required: false, persona: 'Foreman' },
   { id: 'deferred-tack', label: 'Deferred Tack', displayName: 'Tack', required: false, persona: 'Welding' },
   { id: 'root-weld', label: 'Root', required: true, persona: 'Welding' },
@@ -43,8 +46,8 @@ export const BUILT_IN_STEPS: StageTemplate[] = [
   ...PHASE_NDT_KINDS.layer.map(kind => ndtStage('layer', kind)),
   { id: 'final-weld', label: 'Final Weld', required: true, persona: 'Welding' },
   ...PHASE_NDT_KINDS.final.map(kind => ndtStage('final', kind)),
-  { id: 'review-o63', label: 'O63 Records Review', required: true, persona: 'O63 Records', rejectToStage: 'review-o63', decisionLabel: 'Inspection Results' },
-  { id: 'review-o04', label: 'O04 Records Review', required: true, persona: 'O04 Records', rejectToStage: 'review-o04', decisionLabel: 'Inspection Results' },
+  { id: 'review-o63', label: 'O63 Records Review', required: true, persona: 'O63 Records', rejectedWhen: unsatRejects(), rejectToStage: 'review-o63' },
+  { id: 'review-o04', label: 'O04 Records Review', required: true, persona: 'O04 Records', rejectedWhen: unsatRejects(), rejectToStage: 'review-o04' },
   { id: 'sold', label: 'Sold', required: true, persona: 'View' },
 ];
 
@@ -130,7 +133,6 @@ export const DEFAULT_THEN_RULES: Record<string, RouteToRule[]> = {
 const REPAIR_STAGE: StageTemplate = {
   classification: 'added', lifecycle: 'repair', status: 'active', id: 'repair', label: 'Repair', required: true, persona: 'Foreman',
   description: 'Repair is inserted whenever an NDT is recorded as UNSAT. Repair codes are configurable and are utilized to route the joint further',
-  decisionLabel: 'Inspection Results',
 };
 
 const ENGINEERING_HOLD_STAGE: StageTemplate = {
@@ -149,14 +151,14 @@ export const ADDED_STAGE_TEMPLATES: StageTemplate[] = [
   { classification: 'added', lifecycle: 'excavation', status: 'active', id: 'excavation-ndt', label: 'Excavation NDT', required: true, persona: 'Inspector',
     description: 'Excavation NDT is a request to repair, validating that the joint has been prepared and is ready for the actual repair (weld repair, cut, etc.) to proceed. Requires NQC for nuclear joints',
     includeWhen: all(is('nInd', '3')),
-    rejectToStage: 'own-repair', thenRules: [
+    rejectedWhen: unsatRejects(), rejectToStage: 'own-repair', thenRules: [
       { when: all(is('self.originalInspectionType', 'pt'), is('self.performedInspectionType', '5x')), to: 'rejecting-vt5x' },
       { when: all(), to: 'rejecting-ndt' },
     ] },
   { classification: 'added', lifecycle: 'excavation', status: 'active', id: 'nqc-excavation-ndt', label: 'NQC Excavation NDT', displayName: 'Excavation NDT', required: true, persona: 'NQC Inspector',
     description: 'Excavation NDT is a request to repair, validating that the joint has been prepared and is ready for the actual repair (weld repair, cut, etc.) to proceed. Requires NQC for nuclear joints',
     includeWhen: any(is('nInd', '1', '2')),
-    rejectToStage: 'own-repair', thenRules: [
+    rejectedWhen: unsatRejects(), rejectToStage: 'own-repair', thenRules: [
       { when: all(is('self.originalInspectionType', 'pt'), is('self.performedInspectionType', '5x')), to: 'rejecting-nqc-vt5x' },
       { when: all(), to: 'rejecting-ndt' },
     ] },

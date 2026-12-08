@@ -2,7 +2,7 @@
 export const STORAGE = {
   appVersion: 'welding:app-version',
   workflows: 'welding:workflows:v8',
-  offlineJointPrefix: 'welding:offline-joint:v1:',
+  offlineJointPrefix: 'welding:offline-joint:v2:',
   stageTemplates: 'welding:stage-templates:v8',
   signoffTypeRouting: 'welding:signoff-type-routing:v2',
   signoffTypes: 'welding:signoff-types:v7',
@@ -10,7 +10,7 @@ export const STORAGE = {
   structuralStageTemplates: 'welding:structural:stage-templates:v2',
   structuralSignoffTypeRouting: 'welding:structural:signoff-type-routing:v2',
   structuralSignoffTypes: 'welding:structural:signoff-types:v2',
-  structuralStepFieldConfig: 'welding:structural:step-field-config:v11',
+  structuralStepFieldConfig: 'welding:structural:step-field-config:v12',
   penetrants: 'welding:penetrants:v1',
   inspectionProcedures: 'welding:inspection-procedures:v1',
   defectCodes: 'welding:defect-codes:v1',
@@ -53,7 +53,7 @@ export const STORAGE = {
   makeupHistory: 'welding:makeup-history:v1',
   qualConditions: 'welding:qual-conditions:v10',
   featureToggles: 'welding:feature-toggles:v1',
-  stepFieldConfig: 'welding:step-field-config:v30',
+  stepFieldConfig: 'welding:step-field-config:v31',
   signoffFormFields: 'welding:signoff-form-fields:v3',
   attributeCodeExceptions: 'welding:attribute-code-exceptions:v2',
 } as const;

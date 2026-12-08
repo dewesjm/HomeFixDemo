@@ -14,7 +14,8 @@ import { openBefore } from '../routing-logic/replay-routing';
 import { signAlso } from '../routing-logic/on-signoff/type-routing';
 import { routeSignoff } from '../routing-logic/on-signoff/signoff-routing';
 import { fabricationSnapshot } from '../fabrication-logic/fabrication-fields';
-import { hasDecision, isRoutingLockedField } from '../signoff-forms-logic/stage-rules';
+import { isRoutingLockedField } from '../signoff-forms-logic/stage-rules';
+import { outcomeText, readsRejection } from '../routing-logic/rejection';
 import { labelFor, snapshotInputs, displayValue } from '../signoff-forms-logic/stage-display';
 import { fieldsShown, shownInspecting, visibleSignoffFields } from '../signoff-forms-logic/shown-fields';
 import { isUserEditable } from '../signoff-forms-logic/field-locks';
@@ -82,11 +83,10 @@ export class SignoffService {
 
   /* Demo routing preview: runs the real sign-off on a copy (nothing is saved) and returns the
      stage the joint would be at afterward (undefined when it'd be complete) and which special
-     routing rules applied. `result` tries a SAT/UNSAT the user hasn't picked yet. */
-  previewSignoff(wf: JobWorkflow, job: Job, stageId: string, result?: WorkflowStage['result'], engineeringHold = false): { target: WorkflowStage | undefined; reasons: string[]; blocked?: string } {
-    const tried = result === undefined ? wf : { ...wf, stages: wf.stages.map(s => s.id === stageId ? { ...s, result } : s) };
+     routing rules applied. `outcome` tries accepted or rejected in place of what the answers decide. */
+  previewSignoff(wf: JobWorkflow, job: Job, stageId: string, outcome?: WorkflowStage['outcome'], engineeringHold = false): { target: WorkflowStage | undefined; reasons: string[]; blocked?: string } {
     try {
-      const r = this.applySignoff(tried, job, stageId, undefined, engineeringHold);
+      const r = this.applySignoff(wf, job, stageId, undefined, engineeringHold, undefined, outcome ?? undefined);
       return { target: activeStage(r.wf.stages), reasons: r.reasons };
     } catch (error) {
       if (!(error instanceof RoutingConfigurationError)) throw error;
@@ -95,12 +95,12 @@ export class SignoffService {
   }
 
   /* the sign-off itself, without saving: the new workflow plus what signStage() reports/stamps on the job */
-  private applySignoff(wf: JobWorkflow, job: Job, stageId: string, inputs?: SignoffInput[], engineeringHold = false, attribution?: SignoffAttribution) {
+  private applySignoff(wf: JobWorkflow, job: Job, stageId: string, inputs?: SignoffInput[], engineeringHold = false, attribution?: SignoffAttribution,
+      tryOutcome?: WorkflowStage['outcome']) {
     const now = new Date().toISOString();
-    const { stages, fabricationData, recordedId, signed: st, routedBack, refitNumber, repairNumber, reasons, route } =
-      routeSignoff(wf, job, stageId, engineeringHold, undefined, now);
+    const { stages, fabricationData, recordedId, signed: st, rejected, routedBack, refitNumber, repairNumber, reasons, route } =
+      routeSignoff(wf, job, stageId, engineeringHold, undefined, now, tryOutcome);
     const signedLabel = st.label;
-    const decision = (st.result ?? '').toUpperCase();
 
     const who = attribution?.signerName ?? (st.signoffInputs['inspectorName'] || wf.technician);
     const signer = attribution ? { attribution, whoId: attribution.signerId } : {};
@@ -111,7 +111,7 @@ export class SignoffService {
       who,
       ...signer,
       action: `${signedActionLabel(st)} - Signed off`,
-      to: hasDecision(st) ? decision : '',
+      to: outcomeText(st, rejected),
       inputs,
       stageId: recordedId
     });
@@ -135,7 +135,7 @@ export class SignoffService {
     }
     const source = wf.stages.find(s => s.id === stageId)!;
     const also: { stageId: string; type: string }[] = [];
-    if (!engineeringHold && !routedBack && signed.stages.find(s => s.id === recordedId)?.signed) {
+    if (!engineeringHold && !routedBack && !rejected && signed.stages.find(s => s.id === recordedId)?.signed) {
       for (const extra of additionalSignoffs(source, signed.stages, job, signed.fabricationData)) {
         /* an additional signoff needs the same permission and persona as signing that routing directly */
         if (!this.viewer.canSignRouting(extra.stage, extra.type)) throw new RoutingConfigurationError(
@@ -143,7 +143,7 @@ export class SignoffService {
         const stages = signAlso(signed.stages, extra.stage.id, extra.type, st.signedAt, attribution);
         const target = stages.find(s => s.id === extra.stage.id)!;
         signed = this.store.withHistory(signed, { ...signed, stages }, {
-          section: 'Sign-off', who, ...signer, stageId: target.id, action: `${target.label} - Signed off`, to: 'SAT',
+          section: 'Sign-off', who, ...signer, stageId: target.id, action: `${target.label} - Signed off`, to: outcomeText(target, false),
           reason: `Also signed with ${signedLabel}`,
           inputs: snapshotInputs(target, fieldsShown(target, job, signed.stages, signed.fabricationData), visibleSignoffFields(target, job, signed.fabricationData, signed.stages),
             shownInspecting(target, job, signed.stages, signed.fabricationData)),
@@ -162,18 +162,19 @@ export class SignoffService {
   }
 
   /* Correct a signed stage's already-recorded field values without deprogressing it (History —
-     distinct from Deprogress, which undoes the sign-off itself and everything it triggered). Only `inputs`/`signoffInputs` are touched, never `result`/`inspectionType`/
-     `signoffType`/Decision -- those drive routing directly and are never offered here. Individual
-     field keys that fed a routing decision at the original signoff (see ROUTING_LOCKED_FIELD_KEYS)
-     are rejected even if the caller passes one -- the dialog already disables them, this is
+     distinct from Deprogress, which undoes the sign-off itself and everything it triggered). Only `inputs`/`signoffInputs` are touched, never `outcome`/`inspectionType`/
+     `signoffType` -- those drive routing directly and are never offered here. Individual
+     field keys that fed a routing decision at the original signoff (see ROUTING_LOCKED_FIELD_KEYS, and the
+     fields the routing's Rejected when reads) are refused even if the caller passes one -- the dialog already disables them, this is
      defense in depth against a stale form. */
   correctStage(job: Job, stageId: string, patch: { inputs?: Record<string, string>; signoffInputs?: Record<string, string> }, reason: string) {
     this.store.update(job, wf => {
       const st = wf.stages.find(s => s.id === stageId);
       if (!st || !st.signed) return wf;
 
-      const inputPatch = Object.fromEntries(Object.entries(patch.inputs ?? {}).filter(([k]) => !isRoutingLockedField(stageId, k)));
-      const signoffPatch = Object.fromEntries(Object.entries(patch.signoffInputs ?? {}).filter(([k]) => !isRoutingLockedField(stageId, k)));
+      const open = ([k]: [string, string]) => !isRoutingLockedField(stageId, k) && !readsRejection(st, k);
+      const inputPatch = Object.fromEntries(Object.entries(patch.inputs ?? {}).filter(open));
+      const signoffPatch = Object.fromEntries(Object.entries(patch.signoffInputs ?? {}).filter(open));
 
       const changes = [
         ...Object.entries(inputPatch), ...Object.entries(signoffPatch)

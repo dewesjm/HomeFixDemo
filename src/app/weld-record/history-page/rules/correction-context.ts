@@ -4,7 +4,7 @@
    routes or records: the Correct window saves the draft's changes through correctRouting. */
 import { FormField } from '../../catalogs/field-catalog';
 import { Job } from '../../../data/jobs';
-import { JobWorkflow, Reference, STAGE_RESULT_OPTIONS, WorkflowStage } from '../../model/workflow-types';
+import { JobWorkflow, Reference, WorkflowStage } from '../../model/workflow-types';
 import { SignoffContext } from '../../signoff-panel/signoff-context';
 import { visibleSignoffFields } from '../../signoff-forms-logic/shown-fields';
 import { visibleStageFields } from '../../signoff-validation-logic/stage-form';
@@ -76,7 +76,6 @@ export function correctionContext(src: CorrectionSource, references: () => Refer
     selectedRouting: () => -1,
     jobComplete: () => false,
     rejectedCount: () => 0,
-    resultOptions: STAGE_RESULT_OPTIONS,
     correcting: true,
     canSign: () => false,
     canSignType: () => false,
@@ -115,7 +114,6 @@ export function correctionContext(src: CorrectionSource, references: () => Refer
     toggleAffectedItem: none,
     onConsumableInsertChange: (_s, v) => setValue('inputs', 'consumableInsertOnly', v),
     setType: none,
-    setStageResult: none,
     signStage: none,
     signBlockers: () => [],
     addReferences: none,

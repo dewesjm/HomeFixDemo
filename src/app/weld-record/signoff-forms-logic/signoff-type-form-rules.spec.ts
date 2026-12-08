@@ -1,14 +1,14 @@
-import { COMMENTS_KEY, DECISION_KEY, DEFAULT_TYPE_DEFINITIONS, TYPE_KEY } from '../../data/signoff-type-forms';
+import { COMMENTS_KEY, DEFAULT_TYPE_DEFINITIONS, TYPE_KEY } from '../../data/signoff-type-forms';
 import { definitionFields, definitionId, getActivationForStep, hasStepActivation } from './signoff-type-form-rules';
 describe('signoff section fields (Type, Inspection Results, Comments)', () => {
   it('Inspection Results is one of the definition fields', () => {
-    expect(definitionFields([{ key: 'a' }, { key: DECISION_KEY }])).toEqual([{ key: 'a' }, { key: DECISION_KEY }]);
+    expect(definitionFields([{ key: 'a' }, { key: 'result' }])).toEqual([{ key: 'a' }, { key: 'result' }]);
   });
 
   it('are seeded: Type on every Type, Inspection Results only on Types with a reject target, Comments on every Type but Sold', () => {
     const keys = (id: string) => DEFAULT_TYPE_DEFINITIONS.find(a => a.typeId === id)!.fields.map(f => f.key);
-    for (const id of ['vt', '5x', 'mt', 'pt', 'ut', 'rt', 'fitup-insp', 'review-o63']) expect(keys(id)).withContext(id).toContain(DECISION_KEY);
-    expect(keys('root')).not.toContain(DECISION_KEY);
+    for (const id of ['vt', '5x', 'mt', 'pt', 'ut', 'rt', 'fitup-insp', 'review-o63']) expect(keys(id)).withContext(id).toContain('result');
+    expect(keys('root')).not.toContain('result');
     expect(keys('root')[0]).toBe(TYPE_KEY);
     for (const id of ['pre-fit', 'fitup-insp', 'review-o63', 'review-o04']) expect(keys(id)[0]).withContext(id).toBe(TYPE_KEY);
     expect(keys('weld-buildup')[0]).toBe(TYPE_KEY);

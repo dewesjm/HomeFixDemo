@@ -1,4 +1,4 @@
-import { isRoutingLockedField, isDefinitionLockedField, definitionFieldNote, hasDecision, unsatWithoutRejectTarget, showsType, inspectionTypeRequired, typeChange } from './stage-rules';
+import { isRoutingLockedField, isDefinitionLockedField, definitionFieldNote, showsType, inspectionTypeRequired, typeChange } from './stage-rules';
 import { resetStepFieldConfig, setStepFieldConfig, DEFAULT_TYPE_DEFINITIONS } from '../../data/signoff-type-forms';
 import { formInputFields } from './form-fields';
 import { stageFromTemplate, nextRepairStage, excavationNdtStage } from '../routing-logic/inserted-routing/added-routings';
@@ -26,20 +26,6 @@ describe('stage rules', () => {
 describe('signoff section rules', () => {
   const ndtTypes = [{ label: 'UT', value: 'ut' }, { label: 'RT', value: 'rt' }];
   afterEach(() => resetStepFieldConfig('pipe'));
-
-  it('Inspection Results comes only from the Type form', () => {
-    expect(hasDecision({ jointType: 'pipe', id: 'root-ndt-utrt', signoffType: 'rt', rejectToStage: 'repair' })).toBe(true);
-    expect(hasDecision({ jointType: 'pipe', id: 'root-ndt-utrt', signoffType: 'standard', rejectToStage: 'repair' })).toBe(false);
-    expect(hasDecision({ jointType: 'pipe', id: 'root-weld', signoffType: 'root', rejectToStage: 'fit' })).toBe(false);
-    expect(hasDecision({ jointType: 'pipe', id: 'added-step', signoffType: '', rejectToStage: 'fit' })).toBe(false);
-    expect(hasDecision({ jointType: 'pipe', id: 'added-step', signoffType: '', rejectToStage: '' })).toBe(false);
-  });
-
-  it('UNSAT with no reject target cannot be signed', () => {
-    expect(unsatWithoutRejectTarget({ result: 'unsat', rejectToStage: '' })).toBe(true);
-    expect(unsatWithoutRejectTarget({ result: 'sat', rejectToStage: '' })).toBe(false);
-    expect(unsatWithoutRejectTarget({ result: 'unsat', rejectToStage: 'repair' })).toBe(false);
-  });
 
   it("Type shows while the picked Type's definition lists it, and always before one is picked", () => {
     const rt = { jointType: 'pipe' as const, id: 'root-ndt-utrt', typeOptions: ndtTypes, signoffType: 'rt' };

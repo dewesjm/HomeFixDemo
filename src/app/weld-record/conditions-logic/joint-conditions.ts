@@ -1,5 +1,5 @@
 /* Joint conditions: how the condition groups (condition-group.ts) of Routing Settings (Included when,
-   Reject routes to, Then go to, Persona), Signoff Type to Routing (Enable when, Type Exceptions) and
+   Rejected when, Reject routes to, Then go to, Persona), Signoff Type to Routing (Enable when, Type Exceptions) and
    Attribute Code Exceptions read a joint. No clauses = always matches.
    Joint Details clauses are decided each time the joint's routing is calculated; a routing whose rules
    leave it out isn't on the joint at all. Routing-answer clauses (any routing's own fields, e.g. Fit's

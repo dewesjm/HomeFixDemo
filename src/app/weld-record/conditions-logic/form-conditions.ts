@@ -1,7 +1,7 @@
 /* Form conditions: how the condition groups (condition-group.ts) of Signoff Type Forms (Show when,
    Disabled when, Required when, Prepopulated from, Checks) and Additional Signoffs
    read a step. A clause's field key says where its value comes from:
-   - 'self.<key>': this form's field; Type is 'self.inspectionType', Inspection Results 'self.result'
+   - 'self.<key>': this form's field; Type is 'self.inspectionType'
    - 'self.routingId': the routing's id; 'self.engineeringEntry', 'self.rejectedPhaseHasUtrt',
      'self.rejectedPhaseHasNqcUtrt': 'yes' or blank (stage-property-keys.ts)
    - 'step.<routing id>.<key>': another routing's field on this joint

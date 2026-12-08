@@ -25,8 +25,6 @@
         <button type="button" class="btn btn-ghost btn-xs text-error" title="Remove heading" (click)="removeHeading(i)">
           <svg lucideX class="size-4"></svg>
         </button>
-      } @else if (isDecision(a)) {
-        <span class="text-sm flex-1">{{ itemLabel(a) }}<span class="text-xs block">On its own line.</span></span>
       } @else if (isBlockItem(a)) {
         <span class="text-sm flex-1">{{ itemLabel(a) }}<span class="text-xs block">{{ blockNote(a) }}</span></span>
       } @else {

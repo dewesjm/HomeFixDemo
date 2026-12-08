@@ -154,6 +154,21 @@ test('Fabrication editable off locks the joint\'s Fabrication fields at that rou
   await expect(fabricationPanel(page).locator('input:disabled, select:disabled')).toHaveCount(total);
 });
 
+test('Rejected when starts as Inspection Results is UNSAT; cleared in the reject dialog, the routing is never rejected', async ({ page }) => {
+  await page.goto(SETTINGS);
+  const reject = cells(routingRow(page, 'Root NDT 5X/VT')).nth(5);
+  await expect(reject).toContainText('Rejected when: This routing: Inspection Results is UNSAT');
+  await reject.getByRole('button', { name: /Edit when this routing is rejected/ }).click();
+  const dialog = page.locator('dialog.modal-open').filter({ hasText: 'Reject rules: Root NDT 5X/VT' });
+  await dialog.getByRole('button', { name: 'Remove clause' }).first().click();
+  await expect(dialog).toContainText('Never rejected');
+  await dialog.getByRole('button', { name: 'Save reject rules' }).click();
+  await expect(toast(page)).toContainText('Reject rules saved');
+  await expect(reject).toContainText('Never rejected');
+  await page.reload();
+  await expect(cells(routingRow(page, 'Root NDT 5X/VT')).nth(5)).toContainText('Never rejected');
+});
+
 test('the arrows swap a routing with its neighbor; the order survives a reload', async ({ page }) => {
   await page.goto(SETTINGS);
   await expect(order(routingRow(page, 'Tack'))).toHaveText('3');

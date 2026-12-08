@@ -7,13 +7,9 @@ import type { JointType } from '../../data/jobs';
 import type { StageTemplate, StageOption } from './stage-template';
 import type { AttributeStageRules } from '../attribute-codes-logic/exception-effects';
 
-/* accept/reject, required to sign */
-export type StageResult = 'sat' | 'unsat';
-
-export const STAGE_RESULT_OPTIONS: { label: string; value: StageResult }[] = [
-  { label: 'SAT', value: 'sat' },
-  { label: 'UNSAT', value: 'unsat' }
-];
+/* how a signoff ended: rejected when its routing's Rejected when matched (routing-logic/rejection.ts),
+   accepted otherwise */
+export type StageOutcome = 'accepted' | 'rejected';
 
 export interface WorkflowStage {
   /* the joint's type: which joint type's settings tables (Routing Settings, Signoff Types, Signoff Type
@@ -37,13 +33,12 @@ export interface WorkflowStage {
   id: string;
   label: string;
   displayName?: string;  /* override label shown on routing table */
-  decisionLabel?: string; /* override 'Decision' label */
   required: boolean;
   inputs: Record<string, string>; /* recorded values, keyed by catalog field key */
   /* Values recorded by fields stored with the signoff, including Comments. */
   signoffInputs: Record<string, string>;
   // --- per-stage sign-off ---
-  result: StageResult | null;     /* required before signing, kept special */
+  outcome: StageOutcome | null;   /* set when signed; null while unsigned */
   rejectToStage: string;          /* stage id to route back to on reject (empty = no routing) */
   signoffType: string;            /* the Type picked at signoff (a typeOptions value), 'standard' when the step has none */
   inspectionType: string;         /* admin-managed sub-type (e.g. MT/PT on NDT MT/PT stage) */

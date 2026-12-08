@@ -47,10 +47,8 @@ export interface FieldActivation {
 /* heading items' keys start with this, so they never match a catalog field */
 export const HEADING_KEY_PREFIX = 'heading:';
 
-/* the signoff section's fields, placed in the form by the Layout list like any field: Type,
-   Inspection Results (SAT/UNSAT) and Comments */
+/* the signoff section's fields, placed in the form by the Layout list like any field: Type and Comments */
 export const TYPE_KEY = 'type';
-export const DECISION_KEY = 'decision';
 export const COMMENTS_KEY = 'comments';
 
 
@@ -129,7 +127,7 @@ export function numberLines(items: SameLineItem[]): FieldActivation[] {
 const same = (key: string, width?: number): SameLineItem => ({ key, sameLine: true, ...(width ? { width } : {}) });
 const heading = (id: string, text: string): FieldActivation => ({ key: HEADING_KEY_PREFIX + id, heading: text });
 const box = (id: string, text = ''): FieldActivation => ({ key: HEADING_KEY_PREFIX + id, heading: text, newBox: true });
-const DECISION: FieldActivation = { key: DECISION_KEY };
+const INSPECTION_RESULTS: FieldActivation = { key: 'result' };
 /* the signer's quals checked against the joint's condition quals (Admin > Qualifications) */
 const QUAL_CHECK: FieldActivation = { key: 'qualificationCheck' };
 const TYPE: FieldActivation = { key: TYPE_KEY };
@@ -195,12 +193,12 @@ function ndtType(typeId: string, fields: FieldActivation[]): TypeDefinition {
   return { typeId, fields: [TYPE, INSPECTING, QUAL_CHECK, ...NDT_COMMON_FIELDS, ...fields, COMMENTS] };
 }
 const NDT_TYPES: TypeDefinition[] = [
-  ndtType('vt', [{ key: 'weldColor' }, DECISION]),
-  ndtType('5x', [DECISION]),
-  ndtType('mt', [{ key: 'idAccessible' }, DECISION]),
-  ndtType('pt', [{ key: 'idAccessible' }, { key: 'penetrantManufacturer' }, same('penetrantType'), DECISION]),
-  ndtType('ut', [DECISION, { key: 'references' }]),
-  ndtType('rt', [{ key: 'degreeRt', minimum: 'jointRtDegree' }, same('rtFileNumber'), DECISION, { key: 'defectCode', width: 320 }, { key: 'references' }]),
+  ndtType('vt', [{ key: 'weldColor' }, INSPECTION_RESULTS]),
+  ndtType('5x', [INSPECTION_RESULTS]),
+  ndtType('mt', [{ key: 'idAccessible' }, INSPECTION_RESULTS]),
+  ndtType('pt', [{ key: 'idAccessible' }, { key: 'penetrantManufacturer' }, same('penetrantType'), INSPECTION_RESULTS]),
+  ndtType('ut', [INSPECTION_RESULTS, { key: 'references' }]),
+  ndtType('rt', [{ key: 'degreeRt', minimum: 'jointRtDegree' }, same('rtFileNumber'), INSPECTION_RESULTS, { key: 'defectCode', width: 320 }, { key: 'references' }]),
 ];
 
 const RECORDS_REVIEW_FIELDS: FieldActivation[] = [
@@ -220,7 +218,7 @@ const TACK_FIELDS = WELD_FIELDS.map(f => FILLER_KEYS.has(f.key) ? { ...f, showIf
 const FITUP_INSP_FIELDS: FieldActivation[] = [
   { key: 'verifyMic1' }, { key: 'verifyMic2' }, { key: 'verifyDrawingRev' },
   { key: 'verifyActualThickness' }, { key: 'verifyRevisedJointDesign' },
-  { key: 'releaseToWelding' }, DECISION, COMMENTS,
+  { key: 'releaseToWelding' }, INSPECTION_RESULTS, COMMENTS,
 ];
 
 /* Affected Item and its two MIC verified rows, drawn together by the affected-item component */
@@ -274,8 +272,8 @@ const STARTING_RULES: Record<string, Partial<FieldActivation>> = {
     all(is('nInd', '2'), is(selfKey(REJECTED_PHASE_NQC_UTRT_KEY), 'yes')),
     all(is('nInd', '3'), is(selfKey(REJECTED_PHASE_UTRT_KEY), 'yes')),
   ) },
-  /* the signoff section */
-  decision: REQ,
+  /* inspections */
+  result: REQ,
   /* Fit-Up Insp verify rows: shown when the Fabrication value they check applies */
   verifyMic1: { ...REQ, showIf: jointIs('part1Traceability', 'Yes') },
   verifyMic2: { ...REQ, showIf: jointIs('part2Traceability', 'Yes') },
@@ -302,8 +300,8 @@ export const DEFAULT_TYPE_DEFINITIONS: TypeDefinition[] = ([
   weldType('interim'),
   weldType('final-weld'),
   { typeId: 'repair', fields: [TYPE, { key: 'repairType' }, { key: 'allowableThicknessExceededN1' }, { key: 'allowableThicknessExceededN23' }, { key: 'references' }, COMMENTS] },
-  { typeId: 'review-o63', fields: [TYPE, ...RECORDS_REVIEW_FIELDS, SIGNOFF_HISTORY, DECISION, COMMENTS], verifyAgainst: 'record' },
-  { typeId: 'review-o04', fields: [TYPE, ...RECORDS_REVIEW_FIELDS, SIGNOFF_HISTORY, DECISION, COMMENTS], verifyAgainst: 'record' },
+  { typeId: 'review-o63', fields: [TYPE, ...RECORDS_REVIEW_FIELDS, SIGNOFF_HISTORY, INSPECTION_RESULTS, COMMENTS], verifyAgainst: 'record' },
+  { typeId: 'review-o04', fields: [TYPE, ...RECORDS_REVIEW_FIELDS, SIGNOFF_HISTORY, INSPECTION_RESULTS, COMMENTS], verifyAgainst: 'record' },
   { typeId: 'sold', fields: [TYPE] },
 ] satisfies TypeDefinition[]).map(finishForm);
 
@@ -321,7 +319,7 @@ const STRUCTURAL_TYPE_DEFINITIONS: TypeDefinition[] = [
   ...DEFAULT_TYPE_DEFINITIONS
     .filter(d => !['pre-fit', 'tack', 'fitup-release', 'interim'].includes(d.typeId))
     .map(d => without(d, STRUCTURAL_LEFT_OUT[d.typeId])),
-  finishForm(ndtType(ET_TYPE, [DECISION, { key: 'references' }])),
+  finishForm(ndtType(ET_TYPE, [INSPECTION_RESULTS, { key: 'references' }])),
 ];
 export function defaultTypeDefinitions(jointType: JointType): TypeDefinition[] {
   return jointType === 'pipe' ? DEFAULT_TYPE_DEFINITIONS : STRUCTURAL_TYPE_DEFINITIONS;

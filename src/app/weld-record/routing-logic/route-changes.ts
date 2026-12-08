@@ -16,7 +16,7 @@ const REPAIR_BOOKKEEPING_KEYS = ['originPhase', 'originStageId', 'originInspecti
 /* a stage with nothing entered and not signed (a Repair keeps its bookkeeping) */
 function blankStage(s: WorkflowStage): WorkflowStage {
   const inputs = Object.fromEntries(REPAIR_BOOKKEEPING_KEYS.filter(k => (isRepairStageId(s.id) || isExcavationNdtStageId(s.id)) && s.inputs[k]).map(k => [k, s.inputs[k]]));
-  return { ...s, inputs, signoffInputs: {}, result: null, signed: false, signedAt: null, ...typeValues(initialInspectionType(s)) };
+  return { ...s, inputs, signoffInputs: {}, outcome: null, signed: false, signedAt: null, ...typeValues(initialInspectionType(s)) };
 }
 
 /* Set the current routing back to `targetId`: every stage from there on comes up as on a new joint
@@ -71,7 +71,7 @@ export function discardUnsignedEdits(
     return {
       ...s,
       inputs: { ...snap.inputs }, signoffInputs: { ...snap.signoffInputs },
-      signoffType: snap.signoffType, result: snap.result, inspectionType: snap.inspectionType,
+      signoffType: snap.signoffType, outcome: snap.outcome, inspectionType: snap.inspectionType,
     };
   });
   return { ...wf, fabricationData, stages };

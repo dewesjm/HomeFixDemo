@@ -38,7 +38,8 @@ export interface RoutingRow {
   signedAt: string | null;
   attribution?: SignoffAttribution;
   signoffType: string;
-  result: string | null;
+  /* accepted or rejected once signed (its routing's Rejected when), null while unsigned */
+  outcome: string | null;
   current: boolean;
 }
 
@@ -137,7 +138,7 @@ export class JointService {
         routings: stages.map(s => ({
           id: s.id, label: s.displayName || s.label, required: s.required, signed: s.signed, signedAt: s.signedAt,
           attribution: s.attribution,
-          signoffType: s.signoffType, result: s.result, current: s.id === currentId,
+          signoffType: s.signoffType, outcome: s.outcome, current: s.id === currentId,
         })),
       },
     };

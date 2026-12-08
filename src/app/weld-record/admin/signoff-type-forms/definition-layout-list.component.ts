@@ -1,11 +1,10 @@
 /* Admin > Signoff Type Forms's Layout list: the line number of each of a definition's ticked
-   fields and headings (optionally starting a box), which also places Inspection Results, and the
-   fields' widths. The list is kept sorted by line number; the arrows reorder within a line. Edits are
+   fields and headings (optionally starting a box), and the fields' widths. The list is kept sorted by line number; the arrows reorder within a line. Edits are
    emitted as the new list. */
 import { Component, input, output } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { LucideArrowDown, LucideArrowUp, LucidePlus, LucideX } from '@lucide/angular';
-import { DECISION_KEY, FieldActivation, HEADING_KEY_PREFIX } from '../../../data/signoff-type-forms';
+import { FieldActivation, HEADING_KEY_PREFIX } from '../../../data/signoff-type-forms';
 import { isHeadingItem } from '../../signoff-forms-logic/signoff-type-form-rules';
 import { isVerifyRow, lookupCatalogField } from '../../catalogs/field-catalog';
 import { definitionFieldNote } from '../../signoff-forms-logic/stage-rules';
@@ -26,10 +25,6 @@ export class DefinitionLayoutListComponent {
   itemsChange = output<FieldActivation[]>();
 
   readonly isHeading = isHeadingItem;
-
-  isDecision(a: FieldActivation): boolean {
-    return a.key === DECISION_KEY;
-  }
 
   /* drawn as a block the width of the form: a verify-grid row (the grid goes where its first shown
      row is), Signoff History or References; no width, and always on a line of its own */

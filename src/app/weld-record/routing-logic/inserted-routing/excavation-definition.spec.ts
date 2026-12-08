@@ -23,7 +23,7 @@ describe('Configured regular and NQC Excavation', () => {
   const current = () => activeStage(wf().stages)!;
   function patch(id: string, inputs: Record<string, string>, result: 'sat' | 'unsat' = 'sat', type = '') {
     store.update(job, w => ({ ...w, stages: w.stages.map(s => s.id === id
-      ? { ...s, inputs: { ...s.inputs, ...inputs }, result, ...(type ? { signoffType: type, inspectionType: type } : {}) } : s) }));
+      ? { ...s, inputs: { ...s.inputs, ...inputs, result }, ...(type ? { signoffType: type, inspectionType: type } : {}) } : s) }));
   }
   function rejectOriginal() {
     const source = (job.nInd === '3' ? '' : 'nqc-') + 'root-ndt-mtpt';

@@ -22,7 +22,7 @@ describe('Signoff Form Fields edits', () => {
   it('asks for a choice on a new droplist, and lets any saved field be made Inactive', () => {
     expect(fieldProblem(newField('Shift', 'Radio'))).toBe('Add at least one choice');
     expect(fieldProblem({ ...newField('Shift', 'Radio'), options: [{ label: 'Day', value: 'day' }] })).toBe('');
-    expect(fieldProblem(field('decision'))).toBe('');
+    expect(fieldProblem(field('result'))).toBe('');
     expect(canSetActive(field('weldProcess'))).toBe(true);
     expect(canSetActive(newField('Shift', 'Text'))).toBe(false);
     expect(canSetActive({ ...newField('Shift', 'Text'), key: 'customShift' })).toBe(true);

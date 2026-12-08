@@ -68,7 +68,7 @@ function applyEvent(job: Job, r: Replay, e: RoutingEvent): Replay {
     case 'move': {
       const hold = e.holdRelease;
       const stages = !hold ? r.stages : r.stages.map((s): WorkflowStage => !isEngineeringHoldId(s.id) || s.signed ? s : {
-        ...s, signed: true, signedAt: hold.when, result: 'sat', inputs: { ...s.inputs, comments: hold.comments, routeTo: e.targetId },
+        ...s, signed: true, signedAt: hold.when, outcome: 'accepted', inputs: { ...s.inputs, comments: hold.comments, routeTo: e.targetId },
       });
       const moved = moveRouting(workflow(job, { stages, fabricationData: r.fabricationData }), job, e.targetId);
       return { ...r, stages: moved.wf.stages, fabricationData: moved.wf.fabricationData };

@@ -12,15 +12,16 @@ import { fieldsCheckedAgainst, stageCheckError } from './field-checks';
 import { fieldsShown, visibleSignoffFields } from '../signoff-forms-logic/shown-fields';
 import { isUserEditable } from '../signoff-forms-logic/field-locks';
 import { isRoutingLockedField } from '../signoff-forms-logic/stage-rules';
+import { readsRejection } from '../routing-logic/rejection';
 
 export interface CorrectionEdits { inputs: Record<string, string>; signoffInputs: Record<string, string> }
 
 /* The fields a correction may change on the step as it reads now (pass the step as corrected, so a
    field another correction shows counts): shown, typed or chosen by the user, and not one that drove
-   routing when the step was signed */
+   routing when the step was signed (a routing-read field, or one its Rejected when reads) */
 export function correctableFields(stage: WorkflowStage, job: Job, stages: WorkflowStage[], fab: Record<string, string>):
     { inputs: FormField[]; signoffInputs: FormField[] } {
-  const open = (f: FormField) => !isRoutingLockedField(stage.id, f.key);
+  const open = (f: FormField) => !isRoutingLockedField(stage.id, f.key) && !readsRejection(stage, f.key);
   return {
     inputs: fieldsShown(stage, job, stages, fab).filter(f => isUserEditable(stage, f) && open(f)),
     signoffInputs: visibleSignoffFields(stage, job, fab, stages).filter(f => !f.disabled && open(f)),

@@ -161,7 +161,7 @@ describe('Engineering Hold from a reject rule (PT failure on a GTAW weld)', () =
     Object.assign(job, { ndt: '', ndtRoot: 'PT', ndtEach: '', ndtFinal: '', jointDesign: '', sfff: '', dssAaa: '', ss: '' });
     store.update(job, wf => ({ ...wf, stages: wf.stages.map(s =>
       s.id === 'root-weld' ? { ...s, inputs: { ...s.inputs, weldProcess: process } }
-      : s.id === 'nqc-root-ndt-mtpt' ? { ...s, inspectionType: 'pt', result: 'unsat' } : s) }));
+      : s.id === 'nqc-root-ndt-mtpt' ? { ...s, inspectionType: 'pt', inputs: { ...s.inputs, result: 'unsat' } } : s) }));
     signoff.signStage(job, 'root-weld');
     signoff.signStage(job, 'nqc-root-ndt-mtpt');
     return job;
@@ -173,7 +173,7 @@ describe('Engineering Hold from a reject rule (PT failure on a GTAW weld)', () =
     expect(activeStageId(stages)).toBe('engineering-hold');
     expect(stages.some(s => s.id === 'repair')).toBeFalse();
     expect(stages.find(s => s.id === 'engineering-hold')!.inputs['holdReason'])
-      .toBe('Root NDT MT/PT was UNSAT (Type is PT AND Root: Weld Process is GTAW)');
+      .toBe('Root NDT MT/PT was rejected (Type is PT AND Root: Weld Process is GTAW)');
   });
 
   it('any other weld process still adds a Repair', () => {

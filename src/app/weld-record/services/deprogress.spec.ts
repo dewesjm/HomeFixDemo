@@ -45,7 +45,7 @@ describe('Deprogress', () => {
   const stage = (job: Job, id: string) => wf(job).stages.find(s => s.id === id)!;
   const current = (job: Job) => activeStageId(wf(job).stages);
   const patch = (job: Job, id: string, p: Partial<WorkflowStage>) =>
-    store.update(job, w => ({ ...w, stages: w.stages.map(s => s.id === id ? { ...s, ...p } : s) }));
+    store.update(job, w => ({ ...w, stages: w.stages.map(s => s.id === id ? { ...s, ...p, inputs: { ...s.inputs, ...p.inputs } } : s) }));
   /* where History offers Deprogress: the stage id of that row */
   const offeredOn = (job: Job, w: JobWorkflow = wf(job)) => {
     const rows = historyRows(w, job);
@@ -57,7 +57,7 @@ describe('Deprogress', () => {
     later();
     const id = current(job)!;
     const type = id === 'root-layer' ? 'final-weld' : stage(job, id).typeOptions?.[0]?.value;
-    if (type) patch(job, id, { result: 'sat', ...typeValues(type) });
+    if (type) patch(job, id, { inputs: { result: 'sat' }, ...typeValues(type) });
     signoff.signStage(job, id);
     return id;
   };
@@ -65,7 +65,7 @@ describe('Deprogress', () => {
   const failNdt = (job: Job, id: string) => {
     later();
     const type = stage(job, id).typeOptions?.[0]?.value ?? '';
-    patch(job, id, { result: 'unsat', inspectionType: type, signoffType: type });
+    patch(job, id, { inputs: { result: 'unsat' }, inspectionType: type, signoffType: type });
     signoff.signStage(job, id);
   };
   const signRepair = (job: Job, id: string, repairType: string) => {
@@ -188,7 +188,7 @@ describe('Deprogress', () => {
     expect(stage(job, 'repair').signed).toBeFalse();
     expect(stage(job, 'repair').inputs['repairType']).toBeUndefined();
     expect(stage(job, 'root-ndt-utrt').signed).toBeTrue();
-    expect(stage(job, 'root-ndt-utrt').result).toBe('unsat');
+    expect(stage(job, 'root-ndt-utrt').outcome).toBe('rejected');
     expect(job.repairNumber).toBe('01');
 
     /* and once more takes the UNSAT and its Repair away */

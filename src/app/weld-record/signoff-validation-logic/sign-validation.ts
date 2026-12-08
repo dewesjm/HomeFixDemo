@@ -1,17 +1,16 @@
 /* What stops a step from being signed. Every problem shows somewhere: a red message on a field of the
    sign-off form (after a sign attempt or on blur), or, with no field, a line beside Signoff. Field
-   errors are keyed `${stageId}:${fieldKey}`; Decision and Type use synthetic keys (__decision,
-   __inspectionType). */
+   errors are keyed `${stageId}:${fieldKey}`; Type uses a synthetic key (__inspectionType). */
 import { FormField, isVerifyRow } from '../catalogs/field-catalog';
 import { attributeAccessError } from '../attribute-codes-logic/attribute-validation';
 import { Job } from '../../data/jobs';
 import { WorkflowStage } from '../model/workflow-types';
 import { checksFabrication } from '../fabrication-logic/fabrication-steps';
 import { rtDegreeRequired, rtDegrees } from '../signoff-forms-logic/rt-degree-minimum';
-import { unsatWithoutRejectTarget, inspectionTypeRequired } from '../signoff-forms-logic/stage-rules';
-import { DECISION_KEY } from '../../data/signoff-type-forms';
+import { inspectionTypeRequired } from '../signoff-forms-logic/stage-rules';
+import { isRejected, rejectionFieldKeys } from '../routing-logic/rejection';
 import { standardRequiredMessage } from '../signoff-forms-logic/field-rules';
-import { DrawnFieldRule, drawnFieldRule, visibleSignoffFields } from '../signoff-forms-logic/shown-fields';
+import { DrawnFieldRule, drawnFieldRule, visibleSignoffFields, withoutHiddenAnswers } from '../signoff-forms-logic/shown-fields';
 import { formReader } from '../signoff-forms-logic/condition-context';
 import { formatError } from './field-format';
 import { fieldsCheckedAgainst, stageCheckError } from './field-checks';
@@ -33,7 +32,14 @@ export interface SignContext {
 const drawnRule = (stage: WorkflowStage, ctx: SignContext, key: string): DrawnFieldRule =>
   drawnFieldRule(stage, formReader(stage, ctx.job, ctx.stages ?? [], ctx.fab), key);
 
-const UNSAT_NO_TARGET = 'UNSAT needs a Reject routes to target in Admin > Routing Settings';
+const REJECTED_NO_TARGET = 'This signoff is rejected, and rejecting needs a Reject routes to target in Admin > Routing Settings';
+
+/* signing now would be a rejection (answers hidden on the form don't count), and the routing has no Reject routes to */
+function rejectedWithoutTarget(stage: WorkflowStage, ctx: SignContext): boolean {
+  if (!ctx.job || stage.rejectToStage) return false;
+  const stages = ctx.stages ?? [];
+  return isRejected(withoutHiddenAnswers(stage, ctx.job, stages, ctx.fab), ctx.job, stages, ctx.fab);
+}
 
 /* RT NDT: Degree of RT Performed must be at least the required degree (rt-degree-minimum.ts), compared
    as plain numbers of degrees; NA or blank counts as none. '' when it is enough. */
@@ -83,9 +89,6 @@ export function signProblems(stage: WorkflowStage, ctx: SignContext): SignProble
 
   const accessError = attributeAccessError(stage);
   if (accessError) onField('idAccessible', accessError);
-  const decision = drawnRule(stage, ctx, DECISION_KEY);
-  if (decision.required && !stage.result) onField('__decision', decision.requiredMessage || 'Choose SAT or UNSAT');
-  if (decision.shown && unsatWithoutRejectTarget(stage)) onField('__decision', UNSAT_NO_TARGET);
   if (inspectionTypeRequired(stage) && !stage.inspectionType) onField('__inspectionType', 'Select the type of work performed');
 
   /* Fabrication: its fields are red on the Fabrication panel all the time; a step that checks it
@@ -104,6 +107,13 @@ export function signProblems(stage: WorkflowStage, ctx: SignContext): SignProble
     if (problem) onField(f.key, problem);
   }
   for (const f of unverified) onField(f.key, requiredError(f));
+
+  /* a rejection with nowhere to go: on the shown fields its Rejected when reads, else beside Signoff */
+  if (rejectedWithoutTarget(stage, ctx)) {
+    const on = rejectionFieldKeys(stage).filter(k => ctx.visibleFields.some(f => f.key === k));
+    if (on.length) on.forEach(k => onField(k, REJECTED_NO_TARGET));
+    else out.push({ message: REJECTED_NO_TARGET });
+  }
 
   /* Weld Build-Up's Affected Item, while it's shown: at least one while required, and each picked
      member's MIC verified row checked while its rule makes it required */

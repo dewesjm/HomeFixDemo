@@ -25,7 +25,7 @@ import { SortHeaderComponent } from '../../../shared/sort-header.component';
 import { downloadCsv } from '../../../shared/export-csv';
 import {
   defaultTypeDefinitions, TypeDefinition, FieldActivation, getStepFieldConfig, setStepFieldConfig, resetStepFieldConfig,
-  DECISION_KEY, type VerifyAgainst,
+  type VerifyAgainst,
 } from '../../../data/signoff-type-forms';
 import { getActivationForStep, definitionFields } from '../../signoff-forms-logic/signoff-type-form-rules';
 import { activeFormFields, catalogFieldOptionsFrom, catalogFieldTypeLabel, isVerifyRow, lookupCatalogField } from '../../catalogs/field-catalog';
@@ -510,17 +510,13 @@ export class AdminSignoffTypeFormsComponent {
     this.editing.update(e => e ? { ...e, condGroup: group } : e);
   }
 
-  /* what a condition's "This form" section offers: Inspection Results (stored on the step itself),
-     then the definition's own fields other than the one being edited; fields drawn their own way
+  /* what a condition's "This form" section offers: the definition's own fields other than the one being edited; fields drawn their own way
      aren't in the step's values, so they're left out. Type is offered only on Excavation NDT, whose one
      definition serves every inspection kind. */
   condStepFields = computed((): EditorField[] => {
     const e = this.editing();
     if (!e) return [];
-    const own = ownTypedFields(e.fieldActivations, this.jointType, e.typeId, e.condKey).map(formEditorField);
-    const result = e.fieldActivations.some(a => a.key === DECISION_KEY)
-      ? [formEditorField({ key: 'result', label: 'Inspection Results (SAT/UNSAT)', type: 'radio', options: [{ value: 'sat', label: 'SAT' }, { value: 'unsat', label: 'UNSAT' }] })] : [];
-    return [...result, ...own];
+    return ownTypedFields(e.fieldActivations, this.jointType, e.typeId, e.condKey).map(formEditorField);
   });
 
   /* ── Verify grid ── */

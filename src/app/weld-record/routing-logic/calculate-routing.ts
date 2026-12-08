@@ -3,14 +3,14 @@
    Routing Override, Deprogress and Fabrication change. See docs/ROUTING.md "How routing works".
    - Signed routings stay exactly as recorded.
    - Every unsigned numbered routing gets its name, persona, Types, attribute-code rules, required flag,
-     Reject routes to and decision label from the current settings. An unsigned Type no longer offered
+     and Reject routes to from the current settings. An unsigned Type no longer offered
      goes back to the routing's default. One the joint has passed (before its last signoff, or before
      where the routing was set by hand) keeps its required flag, so it never becomes current again.
    - A routing the settings no longer put on the joint is dropped while unsigned.
    - A routing the settings now put on the joint is added at its place; one before the current routing
      is passed (not required), since the joint is already past it.
    - An open (unsigned) Repair, Excavation NDT, Engineering Hold or inserted routing gets its name,
-     persona, Types, Reject routes to and decision label (an inserted one also its rules) from the current
+     persona, Types and Reject routes to (an inserted one also its rules) from the current
      settings (inserted-routing/open-added-settings.ts). Its context and required flag stay as saved.
      A signed one keeps what it was signed with. */
 import { Job } from '../../data/jobs';
@@ -63,7 +63,6 @@ function settingsFor(t: StageTemplate, s: Pick<WorkflowStage, 'id' | 'inputs'>, 
     role: routingPersona(t, job),
     required: requiredNow(t, job, stages, fab),
     rejectToStage: t.rejectToStage ?? '',
-    decisionLabel: t.decisionLabel ?? '',
     typeOptions: typeOptions ?? t.typeOptions,
     attributeRules,
   };
@@ -83,12 +82,12 @@ function recalculatedAdded(s: WorkflowStage, job: Job, stages: WorkflowStage[]):
   const next = openAddedSettings(s, job, stages);
   if (!next) return s;
   const unchanged = s.label === next.label && (s.displayName ?? '') === (next.displayName ?? '') && s.role === next.role
-    && (s.rejectToStage ?? '') === next.rejectToStage && (s.decisionLabel ?? '') === (next.decisionLabel ?? '')
+    && (s.rejectToStage ?? '') === next.rejectToStage
     && same(s.typeOptions, next.typeOptions) && (!next.definition || same(s.insertion?.definition, next.definition));
   if (unchanged) return s;
   return {
     ...s, label: next.label, displayName: next.displayName, role: next.role, rejectToStage: next.rejectToStage,
-    decisionLabel: next.decisionLabel, typeOptions: next.typeOptions,
+    typeOptions: next.typeOptions,
     ...(next.definition && s.insertion ? { insertion: { ...s.insertion, definition: next.definition } } : {}),
     ...typeAfter(s, next),
   };
@@ -99,13 +98,13 @@ function recalculated(s: WorkflowStage, t: StageTemplate, job: Job, stages: Work
   const settings = settingsFor(t, s, job, stages, fab);
   const next = passed ? { ...settings, required: s.required } : settings;
   const unchanged = s.label === next.label && s.role === next.role && s.required === next.required
-    && s.rejectToStage === next.rejectToStage && (s.decisionLabel ?? '') === next.decisionLabel
+    && s.rejectToStage === next.rejectToStage
     && same(s.typeOptions, next.typeOptions) && same(s.attributeRules, next.attributeRules);
   if (unchanged) return s;
   const { attributeRules: _old, ...rest } = s;
   return {
     ...rest, label: next.label, role: next.role, required: next.required, rejectToStage: next.rejectToStage,
-    decisionLabel: next.decisionLabel, typeOptions: next.typeOptions,
+    typeOptions: next.typeOptions,
     ...(next.attributeRules ? { attributeRules: next.attributeRules } : {}),
     ...typeAfter(s, next),
   };
@@ -123,10 +122,9 @@ function addedStage(t: StageTemplate, job: Job, stages: WorkflowStage[], fab: Fa
     role: next.role,
     inputs,
     signoffInputs: {},
-    result: null,
+    outcome: null,
     rejectToStage: next.rejectToStage,
     ...typeValues(initialInspectionType(next)),
-    decisionLabel: next.decisionLabel,
     typeOptions: next.typeOptions,
     ...(next.attributeRules ? { attributeRules: next.attributeRules } : {}),
     signed: false,

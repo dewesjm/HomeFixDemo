@@ -54,7 +54,7 @@ test('NDT Root 5X: answering Yes signs Root NDT 5X/VT as 5X SAT with Root, so th
   await expect(history).toContainText('Root - Signed off');
   const inspection = history.locator('tr').filter({ hasText: 'Root NDT 5X/VT - Signed off' });
   await expect(inspection).toHaveCount(1);
-  await expect(inspection).toContainText('SAT');
+  await expect(inspection).toContainText('Accepted');
 
   await page.reload();
   await openJoint(page, ROOT_5X_JOINT);

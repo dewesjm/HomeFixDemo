@@ -1,5 +1,5 @@
 import { layoutSections, withNewField } from './definition-layout';
-import { DECISION_KEY, HEADING_KEY_PREFIX, numberLines } from '../../data/signoff-type-forms';
+import { HEADING_KEY_PREFIX, numberLines } from '../../data/signoff-type-forms';
 import { getActivationForStep } from './signoff-type-form-rules';
 
 const all = () => true;
@@ -17,9 +17,9 @@ describe('layoutSections', () => {
     expect(sections[0].parts).toEqual([{ kind: 'line', keys: ['a'] }, { kind: 'heading', text: 'Sub' }, { kind: 'line', keys: ['b'] }]);
   });
 
-  it('keeps Inspection Results and verify rows on a line of their own whatever their number', () => {
-    const sections = layoutSections([{ key: 'a', line: 1 }, { key: DECISION_KEY, line: 1 }, { key: 'b', line: 1 }], all);
-    expect(sections[0].parts).toEqual([{ kind: 'line', keys: ['a'] }, { kind: 'line', keys: [DECISION_KEY] }, { kind: 'line', keys: ['b'] }]);
+  it('keeps verify rows on a line of their own whatever their number', () => {
+    const sections = layoutSections([{ key: 'a', line: 1 }, { key: 'verifyDrawing', line: 1 }, { key: 'b', line: 1 }], all);
+    expect(sections[0].parts).toEqual([{ kind: 'line', keys: ['a'] }, { kind: 'line', keys: ['verifyDrawing'] }, { kind: 'line', keys: ['b'] }]);
   });
 
   it('starts a box at a box heading and keeps plain headings inside it', () => {
@@ -69,7 +69,7 @@ describe('layoutSections', () => {
     const keys = layoutSections(getActivationForStep({ jointType: 'pipe', typeId: 'rt' }).fields, all)
       .flatMap(s => s.parts.flatMap(p => p.kind === 'line' ? p.keys : []));
     expect(keys[0]).toBe('type');
-    expect(keys.slice(keys.indexOf(DECISION_KEY))).toEqual([DECISION_KEY, 'defectCode', 'references', 'comments']);
+    expect(keys.slice(keys.indexOf('result'))).toEqual(['result', 'defectCode', 'references', 'comments']);
   });
 });
 
@@ -87,10 +87,5 @@ describe('numberLines', () => {
 describe('withNewField', () => {
   it('puts a new field on a new line at the end', () => {
     expect(withNewField([{ key: 'a', line: 1 }, { key: 'b', line: 2 }], 'c')).toEqual([{ key: 'a', line: 1 }, { key: 'b', line: 2 }, { key: 'c', line: 3 }]);
-  });
-
-  it('takes the line of Inspection Results when that is last on its own line, moving it down one', () => {
-    expect(withNewField([{ key: 'a', line: 1 }, { key: DECISION_KEY, line: 2 }], 'c'))
-      .toEqual([{ key: 'a', line: 1 }, { key: 'c', line: 2 }, { key: DECISION_KEY, line: 3 }]);
   });
 });

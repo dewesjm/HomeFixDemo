@@ -39,15 +39,15 @@ describe('joint-form sign-validation', () => {
     expect(generalSignProblems(tack, ctxFor(j, tack, {}, { location: 'x' }))).toEqual([]);
   });
 
-  it('Fit-Up Insp needs SAT/UNSAT and every value verified, each on its field', () => {
+  it('Fit-Up Insp needs Inspection Results and every value verified, each on its field', () => {
     const j = job();
     const insp = stageOf(j, 'fitup-insp');
     const fields = signProblems(insp, ctxFor(j, insp, FULL_FAB)).map(p => p.field);
-    expect(fields).toContain('__decision');
+    expect(fields).toContain('result');
     expect(fields).toContain('verifyDrawingRev');
     expect(fields).toContain('verifyActualThickness');
     expect(generalSignProblems(insp, ctxFor(j, insp, FULL_FAB))).toEqual([]);
-    const verified = { ...insp, result: 'sat' as const, inputs: Object.fromEntries(formInputFields(insp).map(f => [f.key, 'yes'])) };
+    const verified = { ...insp, inputs: { ...Object.fromEntries(formInputFields(insp).map(f => [f.key, 'yes'])), result: 'sat' } };
     expect(signProblems(verified, ctxFor(j, verified, FULL_FAB))).toEqual([]);
   });
 
@@ -61,7 +61,7 @@ describe('joint-form sign-validation', () => {
 
   it('a verify grid needs only its shown, required rows checked', () => {
     const j = job();
-    const insp = { ...stageOf(j, 'fitup-insp'), result: 'sat' as const, inputs: { verifyDrawingRev: 'yes', verifyActualThickness: 'yes' } };
+    const insp = { ...stageOf(j, 'fitup-insp'), inputs: { result: 'sat', verifyDrawingRev: 'yes', verifyActualThickness: 'yes' } };
     expect(signProblems(insp, ctxFor(j, insp, FULL_FAB))).toEqual([]);
     const review = stageOf(j, 'review-o63');
     expect(signProblems(review, ctxFor(j, review)).some(p => isVerifyRow(p.field ?? ''))).toBeFalse();
@@ -77,7 +77,7 @@ describe('joint-form sign-validation', () => {
     ]);
     const t = stageOf(j, 'tack');
     expect(stageFieldErrors(t, ctxFor(j, t))['tack:repairType']).toBe('Repair Code is required');
-    const i = { ...stageOf(j, 'fitup-insp'), result: 'sat' as const, inputs: { verifyDrawingRev: 'yes', verifyActualThickness: 'yes' } };
+    const i = { ...stageOf(j, 'fitup-insp'), inputs: { result: 'sat', verifyDrawingRev: 'yes', verifyActualThickness: 'yes' } };
     expect(generalSignProblems(i, ctxFor(j, i, FULL_FAB))).toEqual([]);
     expect(stageFieldErrors(i, ctxFor(j, i))['fitup-insp:repairType']).toBe('Repair Code is required');
     resetStepFieldConfig('pipe');
@@ -114,7 +114,7 @@ describe('joint-form sign-validation', () => {
     expect(errors['tack:actualPhMax']).toBe('Actual PH Max is below Actual PH Min');
     expect(errors['tack:comments']).toBeUndefined();
     const insp = stageOf(j, 'fitup-insp');
-    expect(stageFieldErrors(insp, ctxFor(j, insp))['fitup-insp:__decision']).toBe('Choose SAT or UNSAT');
+    expect(stageFieldErrors(insp, ctxFor(j, insp))['fitup-insp:result']).toBe('Inspection Results is required');
   });
 
   it('a required field with its own error message shows that message, empty or on blur', () => {
@@ -172,7 +172,7 @@ describe('joint-form sign-validation', () => {
   });
 
   it('every field problem is on a field the sign-off form draws, so none is invisible', () => {
-    const drawnByComponents = ['__decision', '__inspectionType', 'affectedItem', 'references'];
+    const drawnByComponents = ['__inspectionType', 'affectedItem', 'references'];
     for (const j of JOBS.slice(0, 25)) {
       const stages = buildStages(j);
       for (const st of stages) {

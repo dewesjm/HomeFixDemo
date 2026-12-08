@@ -133,6 +133,7 @@
           } @else {
             <div class="flex items-start gap-1">
               <div class="flex-1">
+                <div class="mb-2">{{ row.rejectedWhen ? 'Rejected when: ' + row.rejectedWhen : 'Never rejected' }}</div>
                 @if (row.rejectRules.length) {
                   @for (line of row.rejectRules; track $index) { <div>{{ line }}</div> }
                   <div>Otherwise: {{ getRejectLabel(row.rejectToStage) }}</div>
@@ -140,7 +141,7 @@
                   {{ getRejectLabel(row.rejectToStage) }}
                 }
               </div>
-              <button type="button" class="btn btn-outline btn-xs" appTooltip="Edit reject rules (route an UNSAT elsewhere based on its answers)"
+              <button type="button" class="btn btn-outline btn-xs" appTooltip="Edit when this routing is rejected and where a rejection goes"
                       (click)="openRejectRules(row)">
                 <svg lucideGitBranch class="size-4"></svg> Edit
               </button>

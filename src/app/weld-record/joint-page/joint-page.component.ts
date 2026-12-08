@@ -32,7 +32,7 @@ import { qualCheckLocked } from '../qualifications-logic/qual-check-lock';
 import { DeviationService } from '../services/deviation.service';
 import { WeldAssignmentService } from '../services/weld-assignment.service';
 import { WorkflowStore } from '../services/workflow-store.service';
-import { WorkflowStage, STAGE_RESULT_OPTIONS } from '../model/workflow-types';
+import { WorkflowStage } from '../model/workflow-types';
 import { SignoffInput } from '../model/history';
 import {
   isStageLocked,
@@ -158,7 +158,7 @@ export class JointPageComponent implements OnDestroy {
   /* id of stage awaiting sign-off, null when done */
   activeStage = computed(() => (this.wf ? activeStageId(this.wf().stages) : null));
   rejectedCount = computed(() =>
-    this.wf ? this.wf().stages.filter(s => s.signed && s.result === 'unsat').length : 0);
+    this.wf ? this.wf().stages.filter(s => s.signed && s.outcome === 'rejected').length : 0);
 
   /* the joint's History rows, as the History screen shows them (Records Review) */
   history = computed<HistoryRow[]>(() => (this.wf ? historyRows(this.wf(), this.job) : []));
@@ -277,7 +277,6 @@ export class JointPageComponent implements OnDestroy {
       selectedRouting: () => this.selectedRouting(),
       jobComplete: () => this.jobComplete(),
       rejectedCount: () => this.rejectedCount(),
-      resultOptions: STAGE_RESULT_OPTIONS,
       correcting: false,
       fixed: () => false,
       canSign: (s) => this.canSign(s),
@@ -321,7 +320,6 @@ export class JointPageComponent implements OnDestroy {
       setType: (s, v) => {
         if (this.canSelectType(s, this.selectedRouting()) && this.viewer.canSignRouting(s, v)) edits.setType(s, v);
       },
-      setStageResult: (s, r) => edits.setStageResult(s, r),
       signStage: (s) => this.signStage(s),
       signBlockers: (s) => this.signBlockers(s),
       deprogress: (reason) => this.deprogress(reason),

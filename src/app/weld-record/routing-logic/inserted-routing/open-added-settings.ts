@@ -17,7 +17,6 @@ export interface AddedSettings {
   displayName?: string;
   role: string;
   rejectToStage: string;
-  decisionLabel?: string;
   typeOptions?: StageTemplate['typeOptions'];
   definition?: StageTemplate;   /* an inserted routing's definition, which its rules are read from */
 }
@@ -36,7 +35,7 @@ export function openAddedSettings(s: WorkflowStage, job: Job, stages: WorkflowSt
     if (!signs(role) || !typeOptions?.length) return undefined;
     return {
       label: `${definition.displayName || definition.label} ${s.insertion.sequence}`, displayName: definition.displayName, role,
-      rejectToStage: definition.rejectToStage ?? '', decisionLabel: definition.decisionLabel, typeOptions, definition: structuredClone(definition),
+      rejectToStage: definition.rejectToStage ?? '', typeOptions, definition: structuredClone(definition),
     };
   }
   if (isRepairStageId(s.id)) {
@@ -45,7 +44,7 @@ export function openAddedSettings(s: WorkflowStage, job: Job, stages: WorkflowSt
     const role = routingPersona(t, job);
     return signs(role) ? {
       label: roundLabel(t.displayName || t.label, s.id), displayName: t.displayName, role,
-      rejectToStage: t.rejectToStage ?? '', decisionLabel: t.decisionLabel, typeOptions: signoffTypeOptions(jt, s.id, job),
+      rejectToStage: t.rejectToStage ?? '', typeOptions: signoffTypeOptions(jt, s.id, job),
     } : undefined;
   }
   if (isExcavationNdtStageId(s.id)) {
@@ -57,7 +56,7 @@ export function openAddedSettings(s: WorkflowStage, job: Job, stages: WorkflowSt
     if (!signs(role) || !typeOptions?.length) return undefined;
     return {
       label: roundLabel(t.label, s.id), displayName: t.displayName, role,
-      rejectToStage: t.rejectToStage ?? '', decisionLabel: 'Inspection Results', typeOptions,
+      rejectToStage: t.rejectToStage ?? '', typeOptions,
     };
   }
   if (isEngineeringHoldId(s.id)) {
@@ -65,7 +64,7 @@ export function openAddedSettings(s: WorkflowStage, job: Job, stages: WorkflowSt
     if (!usable(t)) return undefined;
     return {
       label: roundLabel(t.displayName || t.label, s.id), displayName: t.displayName, role: routingPersona(t, job),
-      rejectToStage: t.rejectToStage ?? '', decisionLabel: t.decisionLabel, typeOptions: t.typeOptions,
+      rejectToStage: t.rejectToStage ?? '', typeOptions: t.typeOptions,
     };
   }
   return undefined;

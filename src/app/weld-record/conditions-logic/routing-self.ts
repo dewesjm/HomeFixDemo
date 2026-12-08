@@ -1,10 +1,10 @@
 /* What a 'self.<key>' clause reads: the routing the rule belongs to. One reader for both kinds of rule,
    which read slightly different things:
-   - routing rules (Routing Settings Included when / Reject / Then / Persona, Signoff Type to Routing,
+   - routing rules (Routing Settings Included when / Rejected when / Reject / Then / Persona, Signoff Type to Routing,
      Attribute Code Exceptions; joint-conditions.ts): the Type, the original and performed inspection
      Types, then the routing's field values, then its sign-off values (Comments, Defer Tack, ...)
    - form rules (Signoff Type Forms, Additional Signoffs; signoff-forms-logic/condition-context.ts): the
-     routing's id, engineering override, rejected-phase RT/UT flags, Inspecting, Inspection Results, the Type, then
+     routing's id, engineering override, rejected-phase RT/UT flags, Inspecting, the Type, then
      the routing's field values only
    Anything not found reads as blank. The two lists differ on purpose (AGENTS.md "Decided: don't flag in
    reviews"); making them the same would change which saved rules match. */
@@ -23,7 +23,6 @@ export interface SelfStage extends InspectionContextStage {
   label?: string;
   displayName?: string;
   signoffInputs: Record<string, string>;
-  result?: string | null;
   engineeringEntry?: boolean;
 }
 
@@ -34,7 +33,6 @@ function formProperty(stage: SelfStage, key: string, stages: SelfStage[]): strin
   const utrt = `${stage.inputs['originPhase'] ?? ''}-ndt-utrt`;
   if (key === REJECTED_PHASE_UTRT_KEY) return stages.some(s => s.id === utrt) ? 'yes' : '';
   if (key === REJECTED_PHASE_NQC_UTRT_KEY) return stages.some(s => s.id === nqcStepId(utrt)) ? 'yes' : '';
-  if (key === 'result') return stage.result ?? '';
   if (key === INSPECTING_PROPERTY_KEY) return inspectingValue(stage, stages);
   return undefined;
 }

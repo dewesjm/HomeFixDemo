@@ -37,6 +37,7 @@ interface SerializedStage {
   label: string;
   displayName?: string;
   required: boolean;
+  rejectedWhen?: StageTemplate['rejectedWhen'];
   rejectToStage: string;
   persona?: string;
   personaRules?: StageTemplate['personaRules'];
@@ -55,6 +56,7 @@ function serializeStage(t: StageTemplate): SerializedStage {
     label: t.label,
     displayName: t.displayName,
     required: typeof t.required === 'function' ? true : t.required,
+    rejectedWhen: t.rejectedWhen,
     rejectToStage: t.rejectToStage ?? '',
     persona: t.persona ?? '',
     personaRules: t.personaRules ?? [],
@@ -73,7 +75,7 @@ function deserializeStage(s: SerializedStage, builtIn?: StageTemplate): StageTem
     description: s.description ?? builtIn?.description,
     classification: s.classification ?? builtIn?.classification ?? 'numbered',
     lifecycle: builtIn?.lifecycle ?? 'ordinary', status: s.status ?? 'active',
-    id: s.id, label: s.label, displayName: s.displayName, required: s.required, rejectToStage: s.rejectToStage,
+    id: s.id, label: s.label, displayName: s.displayName, required: s.required, rejectedWhen: s.rejectedWhen, rejectToStage: s.rejectToStage,
     persona: s.persona ?? '', personaRules: s.personaRules ?? builtIn?.personaRules ?? [], includeWhen: s.includeWhen,
     rejectRules: s.rejectRulesEdited ? s.rejectRules : builtIn?.rejectRules ?? s.rejectRules,
     thenRules: s.thenRules ?? builtIn?.thenRules ?? [],

@@ -23,13 +23,13 @@ describe('Inserted routing table decisions', () => {
   afterEach(() => { localStorage.clear(); setSignoffTypeRoutingRows('pipe', getSignoffTypeRoutingRows('pipe')); resetStepFieldConfig('pipe'); });
   const stage = (wf: JobWorkflow, id: string) => wf.stages.find(s => s.id === id)!;
   function sign(id: string, patch: Partial<WorkflowStage> = {}) {
-    wf = { ...wf, stages: wf.stages.map(s => s.id === id ? { ...s, ...patch } : s) };
+    wf = { ...wf, stages: wf.stages.map(s => s.id === id ? { ...s, ...patch, inputs: { ...s.inputs, ...patch.inputs } } : s) };
     const routed = routeSignoff(wf, job, id);
     wf = { ...wf, stages: routed.stages, fabricationData: routed.fabricationData };
     return routed;
   }
   function repair(ndt = 'root-ndt-mtpt') {
-    sign(ndt, { inspectionType: 'pt', signoffType: 'pt', result: 'unsat' });
+    sign(ndt, { inspectionType: 'pt', signoffType: 'pt', inputs: { result: 'unsat' } });
     expect(activeStageId(wf.stages)).toBe('repair');
   }
   function weldRepair() { sign('repair', { inputs: { ...stage(wf, 'repair').inputs, repairType: 'weld-repair' } }); }
@@ -92,7 +92,7 @@ describe('Inserted routing table decisions', () => {
     selectExcavation('5x');
     expect(originalInspectionType(stage(wf, 'excavation-ndt'), wf.stages)).toBe('pt');
     expect(performedInspectionType(stage(wf, 'excavation-ndt'))).toBe('5x');
-    sign('excavation-ndt', { result: 'sat' });
+    sign('excavation-ndt', { inputs: { result: 'sat' } });
     expect(activeStageId(wf.stages)).toBe('root-ndt-vt5x');
     expect(stage(wf, 'root-ndt-vt5x').typeOptions?.map(t => t.value)).toContain('5x');
   });
@@ -102,7 +102,7 @@ describe('Inserted routing table decisions', () => {
       ? { ...r, typeSource: undefined, types: [{ type: '5x' }, { type: 'pt' }] } : r));
     repair(); weldRepair(); selectExcavation('5x'); selectExcavation('pt');
     expect(originalInspectionType(stage(wf, 'excavation-ndt'), wf.stages)).toBe('pt');
-    sign('excavation-ndt', { result: 'sat' });
+    sign('excavation-ndt', { inputs: { result: 'sat' } });
     expect(activeStageId(wf.stages)).toBe('root-ndt-mtpt');
   });
   it('returning from Excavation cannot restore a Type removed in configuration', () => {
@@ -110,7 +110,7 @@ describe('Inserted routing table decisions', () => {
     repair(); weldRepair(); selectExcavation('5x');
     setSignoffTypeRoutingRows('pipe', getSignoffTypeRoutingRows('pipe').map(r => r.stepId === 'root-ndt-vt5x'
       ? { ...r, types: r.types.filter(t => t.type !== '5x') } : r));
-    sign('excavation-ndt', { result: 'sat' });
+    sign('excavation-ndt', { inputs: { result: 'sat' } });
     expect(stage(wf, 'root-ndt-vt5x').typeOptions?.map(t => t.value)).toEqual(['vt']);
   });
   it('applies enable conditions to added Repair routings', () => {
@@ -123,18 +123,18 @@ describe('Inserted routing table decisions', () => {
   it('an edited Excavation rule replaces the default return to rejecting NDT', () => {
     repair(); weldRepair(); selectExcavation('pt');
     updateStageTemplate('pipe', 'excavation-ndt', { thenRules: [{ when: all(), to: 'fit' }] });
-    sign('excavation-ndt', { result: 'sat' });
+    sign('excavation-ndt', { inputs: { result: 'sat' } });
     expect(activeStageId(wf.stages)).toBe('fit');
   });
   it('an Excavation reject rule can add Engineering Hold instead of returning to Repair', () => {
     repair(); weldRepair(); selectExcavation('pt');
     updateStageTemplate('pipe', 'excavation-ndt', { rejectRules: [{ when: all(), to: 'engineering-hold' }], rejectRulesEdited: true });
-    sign('excavation-ndt', { result: 'unsat' });
+    sign('excavation-ndt', { inputs: { result: 'unsat' } });
     expect(activeStageId(wf.stages)).toBe('engineering-hold');
   });
   it('an accepted signoff can add Repair or Engineering Hold', () => {
     updateStageTemplate('pipe', 'root-ndt-mtpt', { thenRules: [{ when: all(), to: 'repair' }] });
-    sign('root-ndt-mtpt', { inspectionType: 'pt', signoffType: 'pt', result: 'sat' });
+    sign('root-ndt-mtpt', { inspectionType: 'pt', signoffType: 'pt', inputs: { result: 'sat' } });
     expect(activeStageId(wf.stages)).toBe('repair');
     updateStageTemplate('pipe', 'repair', { thenRules: [{ when: all(), to: 'engineering-hold' }] });
     sign('repair');

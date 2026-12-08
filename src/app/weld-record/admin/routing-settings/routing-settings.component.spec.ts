@@ -150,7 +150,7 @@ describe('Routing Settings rules editor', () => {
     const fixture = TestBed.createComponent(AdminRoutingSettingsComponent); fixture.detectChanges();
     const editor = fixture.componentInstance;
     const host: HTMLElement = fixture.nativeElement;
-    const button = host.querySelector<HTMLButtonElement>('[aria-label="Edit Test inspection: UNSAT"]')!;
+    const button = host.querySelector<HTMLButtonElement>('[aria-label="Edit Test inspection: Rejected"]')!;
     expect(button).toBeTruthy(); button.click(); fixture.detectChanges(); tick(); fixture.detectChanges();
     expect(editor.ruleDialog()?.row.id).toBe('test-inspection');
     const select = host.querySelector<HTMLSelectElement>('[aria-label="Otherwise reject destination"]')!;

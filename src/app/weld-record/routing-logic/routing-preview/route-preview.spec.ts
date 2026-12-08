@@ -35,10 +35,13 @@ describe('joint-form route-preview', () => {
     expect(routePreviewLabel(j, stages, fit, 'fit', noPreview)).toContain('the joint is complete');
   });
 
-  it('a SAT/UNSAT step with nothing picked shows both outcomes', () => {
+  it('a step whose Rejected when reads a blank answer on its form shows both outcomes', () => {
     const insp = stages.find(s => s.id === 'fitup-insp')!;
-    const label = routePreviewLabel(j, stages, insp, 'fitup-insp', r => ({ target: r === 'unsat' ? stages.find(s => s.id === 'fit') : undefined, reasons: [] }));
-    expect(label).toContain('On SAT, the joint is complete');
-    expect(label).toContain('On UNSAT, this routes back to Fit');
+    const preview: SignoffPreview = o => ({ target: o === 'rejected' ? stages.find(s => s.id === 'fit') : undefined, reasons: [] });
+    const label = routePreviewLabel(j, stages, insp, 'fitup-insp', preview);
+    expect(label).toContain('If accepted, the joint is complete');
+    expect(label).toContain('If rejected, this routes back to Fit');
+    const picked = { ...insp, inputs: { ...insp.inputs, result: 'sat' } };
+    expect(routePreviewLabel(j, stages, picked, 'fitup-insp', preview)).toContain('On signoff, the joint is complete');
   });
 });

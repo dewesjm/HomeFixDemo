@@ -8,8 +8,9 @@ import { SEEDED_INSPECTOR_NAMES, stampWho } from './people';
 import { inspectionProcedureOptions } from './inspection-procedures';
 import { DEFAULT_REJECT_RULES } from './welding-steps';
 import { DeviationItem } from '../weld-record/model/deviation';
-import { JobWorkflow, StageResult, WorkflowStage } from '../weld-record/model/workflow-types';
-import { hasDecision, typeValues } from '../weld-record/signoff-forms-logic/stage-rules';
+import { JobWorkflow, StageOutcome, WorkflowStage } from '../weld-record/model/workflow-types';
+import { typeValues } from '../weld-record/signoff-forms-logic/stage-rules';
+import { outcomeText } from '../weld-record/routing-logic/rejection';
 import { labelFor, snapshotInputs } from '../weld-record/signoff-forms-logic/stage-display';
 import { fieldsShown, visibleSignoffFields } from '../weld-record/signoff-forms-logic/shown-fields';
 import { nextRepairStage, rejectHoldReason, stageFromTemplate } from '../weld-record/routing-logic/inserted-routing/added-routings';
@@ -32,7 +33,7 @@ const SEEDED_DEFER_AT = 4;
 const PHASE_WELD_STEP: Record<string, string> = { root: 'root-weld', layer: 'root-layer', final: 'final-weld' };
 
 type SignFn = (s: WorkflowStage, at: number, inputs: Record<string, string>, signoffInputs: Record<string, string>,
-  inspectionType: string, result: StageResult, who: string) => SignoffEvent;
+  inspectionType: string, outcome: StageOutcome, who: string) => SignoffEvent;
 
 /* how many leading stages are already signed off — varies the "current routing" per job.
    Deterministic per job: ensures coverage of every stage including all NDT types. Only a joint still
@@ -117,8 +118,8 @@ export function seededWorkflow(job: Job): JobWorkflow {
   const repairSigned = repairAt >= 0 && job.id.charCodeAt(4) % 2 === 0;
 
   /* one seeded sign-off: History entry plus the signoff in the record */
-  const sign: SignFn = (s, at, inputs, signoffInputs, inspectionType, result, who) => {
-    const signedView = { ...s, ...typeValues(inspectionType), inputs, signoffInputs, result };
+  const sign: SignFn = (s, at, inputs, signoffInputs, inspectionType, outcome, who) => {
+    const signedView = { ...s, ...typeValues(inspectionType), inputs, signoffInputs, outcome };
     const when = new Date(t).toISOString();
     wf.history.push({
       when,
@@ -127,7 +128,7 @@ export function seededWorkflow(job: Job): JobWorkflow {
       section: 'Sign-off',
       action: s.label,
       from: '',
-      to: hasDecision(s) ? result.toUpperCase() : '',
+      to: outcomeText(s, outcome === 'rejected'),
       routing: s.label,
       inputs: snapshotInputs(signedView, fieldsShown(signedView, job, wf.stages, wf.fabricationData), visibleSignoffFields(signedView, job, wf.fabricationData, wf.stages)),
       fabInputs: fabricationSnapshot(wf.fabricationData, job.hull),
@@ -170,13 +171,16 @@ export function seededWorkflow(job: Job): JobWorkflow {
       const procs = inspectionProcedureOptions(inspectionType);
       inputs['procedureUsed'] = procs.length ? procs[job.id.charCodeAt(3) % procs.length].value : '';
     }
-    const result: StageResult = i === ptHoldAt || i === repairAt ? 'unsat' : 'sat';
-    const e = sign(s, i, inputs, signoffInputs, inspectionType, result, who);
+    /* the PT hold and the Repair start from a rejected NDT: its Inspection Results is UNSAT, which the
+       starting Rejected when rejects */
+    const outcome: StageOutcome = i === ptHoldAt || i === repairAt ? 'rejected' : 'accepted';
+    if ('result' in inputs) inputs['result'] = outcome === 'rejected' ? 'unsat' : 'sat';
+    const e = sign(s, i, inputs, signoffInputs, inspectionType, outcome, who);
     /* the deviation accepted at this signoff holds the joint; the PT reject rule sends it to Engineering Hold;
-       the NDT UNSAT adds a Repair */
+       the rejected NDT adds a Repair */
     if (i === holdAt) e.engineeringHold = true;
-    if (i === ptHoldAt) e.route = { to: 'engineering-hold', holdReason: rejectHoldReason(e.stage, DEFAULT_REJECT_RULES[s.id][0]) };
-    if (i === repairAt) e.route = { to: 'repair' };
+    if (i === ptHoldAt) e.route = { rejected: true, to: 'engineering-hold', holdReason: rejectHoldReason(e.stage, DEFAULT_REJECT_RULES[s.id][0]) };
+    if (i === repairAt) e.route = { rejected: true, to: 'repair' };
     record.push(e);
   });
   if (repairAt >= 0 && repairSigned) record.push(seededRepair(job, record.at(-1)!, sign, () => {
@@ -191,7 +195,7 @@ export function seededWorkflow(job: Job): JobWorkflow {
   return wf;
 }
 
-/* the signoff of the Repair a seeded NDT UNSAT added right after it: a Foreman signed it as a Weld Repair,
+/* the signoff of the Repair a seeded rejected NDT added right after it: a Foreman signed it as a Weld Repair,
    which adds Excavation NDT with the method that failed */
 function seededRepair(job: Job, ndtSignoff: SignoffEvent, sign: SignFn, nextSigner: () => string): SignoffEvent {
   const ndt = ndtSignoff.stage;
@@ -199,7 +203,7 @@ function seededRepair(job: Job, ndtSignoff: SignoffEvent, sign: SignFn, nextSign
     originPhase: baseStepId(ndt.id).split('-ndt-')[0], originStageId: ndt.id, originInspectionType: ndt.inspectionType,
   });
   const who = nextSigner();
-  const e = sign(repair, ndtSignoff.at + 1, { ...repair.inputs, repairType: 'weld-repair', allowableThicknessExceededN1: '', allowableThicknessExceededN23: '' }, {}, repair.inspectionType, 'sat', who);
+  const e = sign(repair, ndtSignoff.at + 1, { ...repair.inputs, repairType: 'weld-repair', allowableThicknessExceededN1: '', allowableThicknessExceededN23: '' }, {}, repair.inspectionType, 'accepted', who);
   const route: SignoffRoute = { to: 'add-excavation-ndt' };
   return { ...e, route };
 }

@@ -121,7 +121,7 @@ describe('Ordinary insertion execution and preview', () => {
     setSignoffTypeRoutingRows('pipe', getSignoffTypeRoutingRows('pipe').map(r => r.stepId === 'extra' ? { ...r, types: [],
       typeSource: 'rejecting-inspection', typeExceptions: [{ from: 'pt', to: '5x' }] } : r));
     store.update(job, w => ({ ...w, stages: w.stages.map(s => s.id === 'root-ndt-mtpt'
-      ? { ...s, result: 'unsat', inspectionType: 'pt', signoffType: 'pt' } : s) }));
+      ? { ...s, inputs: { ...s.inputs, result: 'unsat' }, inspectionType: 'pt', signoffType: 'pt' } : s) }));
     const preview = signoff.previewSignoff(wf(), job, 'root-ndt-mtpt');
     expect(preview.target?.typeOptions?.map(o => o.value)).toEqual(['5x']);
     sign('root-ndt-mtpt');
@@ -220,13 +220,13 @@ describe('Ordinary insertion execution and preview', () => {
   });
 
   it('inserts on a reject rule and applies an ordinary rejected destination', () => {
-    definition('extra', { rejectRules: [{ when: all(), to: 'fit' }] });
+    definition('extra', { rejectedWhen: all(is('self.result', 'unsat')), rejectRules: [{ when: all(), to: 'fit' }] });
     updateStageTemplate('pipe', 'root-ndt-vt5x', { rejectRulesEdited: true, rejectRules: [{ when: all(), to: insertionTarget('extra') }] });
-    store.update(job, w => ({ ...w, stages: w.stages.map(s => s.id === 'root-ndt-vt5x' ? { ...s, result: 'unsat', inspectionType: 'vt', signoffType: 'vt' } : s) }));
+    store.update(job, w => ({ ...w, stages: w.stages.map(s => s.id === 'root-ndt-vt5x' ? { ...s, inputs: { ...s.inputs, result: 'unsat' }, inspectionType: 'vt', signoffType: 'vt' } : s) }));
     const preview = signoff.previewSignoff(wf(), job, 'root-ndt-vt5x');
     sign('root-ndt-vt5x'); expect(current()).toEqual(preview.target!);
     const id = current().id;
-    store.update(job, w => ({ ...w, stages: w.stages.map(s => s.id === id ? { ...s, result: 'unsat' } : s) }));
+    store.update(job, w => ({ ...w, stages: w.stages.map(s => s.id === id ? { ...s, inputs: { ...s.inputs, result: 'unsat' } } : s) }));
     sign(); expect(current().id).toBe('fit');
     expect(wf().history.some(h => h.action.includes('Routed back to Fit'))).toBeTrue();
   });

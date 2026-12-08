@@ -1,5 +1,5 @@
-/* Steps added to a joint while it's worked, not part of the built-in routing: Repair (after an NDT
-   UNSAT), Excavation NDT (after a Weld Repair) and Engineering Hold (after accepted deviations or a
+/* Steps added to a joint while it's worked, not part of the built-in routing: Repair (after a rejected
+   NDT), Excavation NDT (after a Weld Repair) and Engineering Hold (after accepted deviations or a
    reject rule). Ids and round numbers are in welding-step-ids.ts. */
 import { excavationDefinition } from './excavation-definition';
 import { getAddedTemplate } from '../routing-settings-rules';
@@ -17,7 +17,7 @@ import { excavationTypeOptions, signoffTypeOptions } from '../../signoff-forms-l
 
 /* ── Repair ── */
 
-/* every NDT UNSAT adds a new Repair round, with no limit */
+/* every rejected NDT adds a new Repair round, with no limit */
 export function nextRepairStage(stages: { id: string }[], job: Job): StageTemplate {
   const n = stages.filter(s => isRepairStageId(s.id)).length + 1;
   const id = n === 1 ? 'repair' : `repair-${n}`;
@@ -36,7 +36,7 @@ export function excavationNdtStage(inspectionType: string, repairId: string, job
   return {
     ...definition,
     id: excavationIdForRepair(repairId, definition.id), label: roundLabel(definition.label, repairId), required: true,
-    rejectToStage: definition.rejectToStage, decisionLabel: 'Inspection Results',
+    rejectToStage: definition.rejectToStage,
     typeOptions: excavationTypeOptions(job.jointType, job, inspectionType, definition.id),
   };
 }
@@ -58,10 +58,10 @@ export function nextEngineeringHoldId(stages: { id: string }[]): string {
   return n === 1 ? 'engineering-hold' : `engineering-hold-${n}`;
 }
 
-/* why a reject rule sent `stage`'s UNSAT to Engineering Hold (the hold's holdReason), e.g.
-   "Final NDT MT/PT was UNSAT (Type is PT AND Final Weld: Weld Process is GTAW)" */
+/* why a reject rule sent `stage`'s rejection to Engineering Hold (the hold's holdReason), e.g.
+   "Final NDT MT/PT was rejected (Type is PT AND Final Weld: Weld Process is GTAW)" */
 export function rejectHoldReason(stage: WorkflowStage, rule: RouteToRule): string {
-  return `${stage.label} was UNSAT (${describeConditions(rule.when, stage.jointType, stageConditionFields(stage.jointType, stage), true)})`;
+  return `${stage.label} was rejected (${describeConditions(rule.when, stage.jointType, stageConditionFields(stage.jointType, stage), true)})`;
 }
 
 /* a new Engineering Hold right after `afterId`, and the current routing starts there. `reason` is
@@ -92,13 +92,12 @@ export function stageFromTemplate(jointType: JointType, t: StageTemplate, inputs
     role: t.persona ?? '',
     inputs,
     signoffInputs: {},
-    result: null,
+    outcome: null,
     rejectToStage: t.rejectToStage ?? '',
     ...typeValues(initialInspectionType(t)),
     typeOptions: t.typeOptions,
     signed: false,
     signedAt: null,
-    decisionLabel: t.decisionLabel,
   };
 }
 

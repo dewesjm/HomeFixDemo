@@ -1,7 +1,7 @@
 /* How a step's form is laid out from its Signoff Type Form: the items in line-number order,
    fields with the same line number side by side, split by headings (a heading can start a box).
-   Type, Comments, References and Inspection Results are laid out like fields. Fields on a line share its width. */
-import { DECISION_KEY, type FieldActivation } from '../../data/signoff-type-forms';
+   Type, Comments and References are laid out like fields. Fields on a line share its width. */
+import { type FieldActivation } from '../../data/signoff-type-forms';
 import { isHeadingItem } from './signoff-type-form-rules';
 import { isVerifyRow } from '../catalogs/field-catalog';
 
@@ -15,9 +15,9 @@ export interface LayoutSection {
 
 const isLine = (p: LayoutPart | undefined): p is { kind: 'line'; keys: string[] } => p?.kind === 'line';
 
-/* Inspection Results, a verify-grid row, Signoff History and References always get a line of their own */
+/* a verify-grid row, Signoff History and References always get a line of their own */
 function drawnAlone(key: string): boolean {
-  return key === DECISION_KEY || isVerifyRow(key) || key === 'signoffHistory' || key === 'references';
+  return isVerifyRow(key) || key === 'signoffHistory' || key === 'references';
 }
 
 /* the items sorted by line number, keeping list order within a line */
@@ -30,13 +30,8 @@ export function nextLine(items: FieldActivation[]): number {
   return Math.max(0, ...items.map(a => a.line ?? 0)) + 1;
 }
 
-/* the list with a newly ticked field on a new line after the others, or in Inspection Results' place
-   when that's last on a line of its own (it moves down a line) */
+/* the list with a newly ticked field on a new line after the others */
 export function withNewField(items: FieldActivation[], key: string): FieldActivation[] {
-  const last = items[items.length - 1];
-  if (last?.key === DECISION_KEY && last.line && !items.slice(0, -1).some(a => a.line === last.line)) {
-    return [...items.slice(0, -1), { key, line: last.line }, { ...last, line: last.line + 1 }];
-  }
   return [...items, { key, line: nextLine(items) }];
 }
 

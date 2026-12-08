@@ -85,7 +85,7 @@ describe('Then go to routing', () => {
     const j = job();
     updateStageTemplate('pipe', 'root-ndt-vt5x', { thenRules: [rule('fit', 'vt')] });
     const wf = workflowAt(j, 'root-ndt-vt5x');
-    wf.stages = wf.stages.map(s => s.id === 'root-ndt-vt5x' ? { ...s, ...typeValues('vt'), result: 'unsat' } : s);
+    wf.stages = wf.stages.map(s => s.id === 'root-ndt-vt5x' ? { ...s, ...typeValues('vt'), inputs: { ...s.inputs, result: 'unsat' } } : s);
     const result = routeSignoff(wf, j, 'root-ndt-vt5x');
     expect(activeStageId(result.stages)).toBe('repair');
     expect(result.reasons.join(' ')).not.toContain('Then go to rule');
@@ -102,7 +102,7 @@ describe('Then go to routing', () => {
         const acceptedLayer = routeSignoff(wf, j, 'root-layer');
         expect(activeStageId(acceptedLayer.stages)).toBe(ndt.id);
         wf = { ...wf, stages: acceptedLayer.stages.map(s => s.id === ndt.id
-          ? { ...s, ...typeValues(s.typeOptions![0].value), result: 'sat' } : s) };
+          ? { ...s, ...typeValues(s.typeOptions![0].value), inputs: { ...s.inputs, result: 'sat' } } : s) };
         const acceptedNdt = routeSignoff(wf, j, ndt.id);
         expect(activeStageId(acceptedNdt.stages)).toBe('root-layer');
         expect(acceptedNdt.stages.find(s => s.id === 'root-layer')!.repeats ?? 0).toBe(0);
@@ -117,12 +117,12 @@ describe('Then go to routing', () => {
     const j = job({ ndtEach: 'MT' });
     let wf = workflowAt(j, 'root-layer');
     wf = { ...wf, stages: routeSignoff(wf, j, 'root-layer').stages };
-    wf.stages = wf.stages.map(s => s.id === 'layer-ndt-mtpt' ? { ...s, ...typeValues('mt'), result: 'unsat' } : s);
+    wf.stages = wf.stages.map(s => s.id === 'layer-ndt-mtpt' ? { ...s, ...typeValues('mt'), inputs: { ...s.inputs, result: 'unsat' } } : s);
     wf = { ...wf, stages: routeSignoff(wf, j, 'layer-ndt-mtpt').stages };
     wf.stages = wf.stages.map(s => s.id === 'repair' ? { ...s, inputs: { ...s.inputs, repairType: 'grind' } } : s);
     wf = { ...wf, stages: routeSignoff(wf, j, 'repair').stages };
     expect(activeStageId(wf.stages)).toBe('layer-ndt-mtpt');
-    wf.stages = wf.stages.map(s => s.id === 'layer-ndt-mtpt' ? { ...s, ...typeValues('mt'), result: 'sat' } : s);
+    wf.stages = wf.stages.map(s => s.id === 'layer-ndt-mtpt' ? { ...s, ...typeValues('mt'), inputs: { ...s.inputs, result: 'sat' } } : s);
     expect(activeStageId(routeSignoff(wf, j, 'layer-ndt-mtpt').stages)).toBe('root-layer');
   });
 

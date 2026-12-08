@@ -38,7 +38,6 @@ function fieldUses(on: boolean): Record<string, string> {
     releaseToWelding: 'Unchecked holds the joint for Fit-Up Release.',
     deferTack: 'Read once Fit is signed (Defer Tack).',
     type: 'The routing\'s Type droplist: picking a Type loads that Type\'s form.',
-    decision: 'SAT/UNSAT decides where the joint goes next.',
     affectedItem: 'Drawn by its own code: the joint members a build-up affects.',
     affectedMicVerified1: 'Drawn by Affected Item, beside its joint member.',
     affectedMicVerified2: 'Drawn by Affected Item, beside its joint member.',

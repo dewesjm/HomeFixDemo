@@ -27,7 +27,8 @@ describe('Signoff Form Fields: what admin may change', () => {
     expect(hasNumberFormat(field('phMin'))).toBe(true);
     expect(hasTextFormat(field('rtFileNumber'))).toBe(true);
     expect(hasTextFormat(field('oversightInspector'))).toBe(false);
-    expect(canEditLabel(field('decision'))).toBe(false);
+    expect(canEditLabel(field('affectedMicVerified1'))).toBe(false);
+    expect(canEditLabel(field('result'))).toBe(true);
     expect(canEditLabel(field('references'))).toBe(true);
   });
 
@@ -46,7 +47,7 @@ describe('Signoff Form Fields: what admin may change', () => {
 
   it('refuses a change the field does not allow', () => {
     expect(problem({ ...field('rtFileNumber'), type: 'number' })).toBe("type can't be changed on RT File Number");
-    expect(problem({ ...field('decision'), label: 'Result' })).toContain("label can't be changed");
+    expect(problem({ ...field('affectedMicVerified1'), label: 'MIC' })).toContain("label can't be changed");
     expect(problem({ ...field('phMin'), decimals: 6 })).toBe('decimals must be a whole number from 0 to 4');
     expect(problem({ key: 'nope', label: 'X', type: 'text' })).toContain('No field has the key nope');
   });

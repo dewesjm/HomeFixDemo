@@ -6,7 +6,7 @@
    together as one grid where the first of them is listed. A routing without a Type form has no fields. */
 import { FormField } from '../catalogs/field-catalog';
 import { Component, forwardRef, input } from '@angular/core';
-import { DECISION_KEY, FieldActivation, TYPE_KEY } from '../../data/signoff-type-forms';
+import { FieldActivation, TYPE_KEY } from '../../data/signoff-type-forms';
 import { getActivationForStep } from '../signoff-forms-logic/signoff-type-form-rules';
 import { LayoutSection, layoutSections } from '../signoff-forms-logic/definition-layout';
 import { WorkflowStage } from '../model/workflow-types';
@@ -21,7 +21,6 @@ import { DefinitionFieldComponent } from './definition-field.component';
 import { SignoffContext } from './signoff-context';
 import { SignoffHistoryComponent } from './signoff-history.component';
 import { SignoffTypeComponent } from './signoff-type.component';
-import { StageDecisionComponent } from './stage-decision.component';
 import { VerifyGridComponent } from './verify-grid.component';
 import { ewaccChoices } from '../signoff-forms-logic/field-fill';
 
@@ -29,7 +28,7 @@ import { ewaccChoices } from '../signoff-forms-logic/field-fill';
    Affected Item, Inspection Results, the verify grid's rows, the joint's Signoff History, Type, Inspecting
    (read-only), or the joint's References */
 type Cell = { kind: 'stage'; field: FormField } | { kind: 'signoff'; field: FormField } | { kind: 'affectedItem' }
-  | { kind: 'decision' } | { kind: 'verifyGrid'; rows: FormField[] } | { kind: 'history' } | { kind: 'type' }
+  | { kind: 'verifyGrid'; rows: FormField[] } | { kind: 'history' } | { kind: 'type' }
   | { kind: 'inspecting'; value: string } | { kind: 'references' };
 
 @Component({
@@ -37,7 +36,7 @@ type Cell = { kind: 'stage'; field: FormField } | { kind: 'signoff'; field: Form
   standalone: true,
   /* forwardRef: Correct window -> sign-off form -> Signoff History -> History table -> Correct window import each other */
   imports: [AffectedItemComponent, DefinitionFieldComponent, ReferencesPanelComponent, forwardRef(() => SignoffHistoryComponent), SignoffTypeComponent,
-    StageDecisionComponent, VerifyGridComponent],
+    VerifyGridComponent],
   host: { class: 'block' },
   template: `
     @let st = stage();
@@ -65,8 +64,6 @@ type Cell = { kind: 'stage'; field: FormField } | { kind: 'signoff'; field: Form
                   @let width = widths.get(key);
                   @if (cell.kind === 'affectedItem') {
                     <app-affected-item class="w-full" [ctx]="ctx()" [stage]="st" />
-                  } @else if (cell.kind === 'decision') {
-                    <app-stage-decision class="w-full" [ctx]="ctx()" [stage]="st" />
                   } @else if (cell.kind === 'verifyGrid') {
                     <app-verify-grid class="w-full" [ctx]="ctx()" [stage]="st" [rows]="cell.rows" />
                   } @else if (cell.kind === 'history') {
@@ -119,7 +116,6 @@ export class DefinitionFormComponent {
     const shown = (key: string) => this.rule(key).shown;
     if (shown('affectedItem')) cells.set('affectedItem', { kind: 'affectedItem' });
     if (shown('signoffHistory')) cells.set('signoffHistory', { kind: 'history' });
-    if (st.required && shown(DECISION_KEY)) cells.set(DECISION_KEY, { kind: 'decision' });
     if (showsType(st)) cells.set(TYPE_KEY, { kind: 'type' });
     if (shown('references') && !this.ctx().correcting) cells.set('references', { kind: 'references' });
     const wf = this.ctx().wf();

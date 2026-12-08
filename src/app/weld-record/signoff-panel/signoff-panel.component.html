@@ -69,9 +69,9 @@
             </button>
           }
         } @else if (st.signed) {
-          @if (hasDecision(st) && st.result) {
-            <span class="badge" [class.badge-error]="st.result === 'unsat'" [class.badge-success]="st.result === 'sat'">
-              {{ (st.result || '') | uppercase }}
+          @if (st.outcome && canReject(st)) {
+            <span class="badge" [class.badge-error]="st.outcome === 'rejected'" [class.badge-success]="st.outcome === 'accepted'">
+              {{ st.outcome === 'rejected' ? 'Rejected' : 'Accepted' }}
             </span>
           }
           <span class="meta">Signed by {{ st.attribution?.signerName || st.signoffInputs['inspectorName'] || '-' }}@if (st.attribution?.foremanName; as foreman) { on behalf of {{ foreman }} } on {{ st.signedAt | appDateTime }}</span>

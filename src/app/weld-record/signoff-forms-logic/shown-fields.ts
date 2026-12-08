@@ -7,7 +7,7 @@ import { WorkflowStage } from '../model/workflow-types';
 import { lookupCatalogField } from '../catalogs/field-catalog';
 import { FormReader, formConditionMatches } from '../conditions-logic/form-conditions';
 import { formReader } from './condition-context';
-import { DECISION_KEY } from '../../data/signoff-type-forms';
+import { rejectionFieldKeys } from '../routing-logic/rejection';
 import { getActivationForStep } from './signoff-type-form-rules';
 import { DEFINITION_REMOVAL_NOTES } from './stage-rules';
 import { effectiveDisabledIf, effectiveShowIf, isRequiredNow, requiredMessageProp } from './field-rules';
@@ -43,17 +43,16 @@ export function shownInspecting(stage: WorkflowStage, job: Job | undefined, stag
   return inspectingValue(stage, stages);
 }
 
-/* The stage as signing reads it: a hidden Inspection Results, or a hidden checkbox routing reads,
-   counts as never answered, like a form that doesn't list it. */
+/* The stage as signing reads it: a hidden field its Rejected when reads, or a hidden checkbox routing
+   reads, counts as never answered, like a form that doesn't list it. */
 export function withoutHiddenAnswers(stage: WorkflowStage, job: Job | undefined, stages: WorkflowStage[], fab: Fab): WorkflowStage {
   const acts = getActivationForStep(stage).fields;
   const ctx = formReader(stage, job, stages, fab);
   const hidden = (key: string) => acts.some(a => a.key === key) && !drawnFieldRule(stage, ctx, key).shown;
   const drop = (values: Record<string, string>, keys: string[]) => Object.fromEntries(Object.entries(values).filter(([k]) => !keys.includes(k)));
-  const keys = Object.keys(DEFINITION_REMOVAL_NOTES).filter(hidden);
+  const keys = [...new Set([...Object.keys(DEFINITION_REMOVAL_NOTES), ...rejectionFieldKeys(stage)])].filter(hidden);
   return {
     ...stage,
-    ...(hidden(DECISION_KEY) ? { result: null } : {}),
     ...(keys.length ? { inputs: drop(stage.inputs, keys), signoffInputs: drop(stage.signoffInputs, keys) } : {}),
   };
 }

@@ -13,7 +13,7 @@ describe('field rules', () => {
   it('reads the rules the form sets, and nothing else', () => {
     expect(showRuleText(onForm('vt', 'probationaryInspector'))).toBe('Shown when Has Probationary Inspector is Yes');
     expect(showRuleText(onForm('vt', 'portionInspected'))).toBe('Shown when Partial is Yes');
-    expect(showRuleText(onForm('rt', 'defectCode'))).toBe('Shown when Result is unsat');
+    expect(showRuleText(onForm('rt', 'defectCode'))).toBe('Shown when Inspection Results is UNSAT');
     expect(showRuleText(onForm('vt', 'hasProbationary'))).toBe('Always shown');
     expect(showRuleText({ key: 'probationaryInspector' })).toBe('Always shown');
   });

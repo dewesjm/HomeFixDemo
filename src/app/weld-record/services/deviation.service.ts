@@ -59,7 +59,7 @@ export class DeviationService {
       const when = new Date().toISOString();
       const disposition = { comments, routeTo: targetId, routeToLabel: target.label, who: 'Engineering', when };
       const stages = wf.stages.map((s): WorkflowStage => !isEngineeringHoldId(s.id) || s.signed ? s : {
-        ...s, signed: true, signedAt: when, result: 'sat',
+        ...s, signed: true, signedAt: when, outcome: 'accepted',
         inputs: { ...s.inputs, comments, routeTo: targetId },
       });
       const deviations = (wf.deviations ?? []).map(d => d.status === 'open' ? { ...d, status: 'dispositioned' as const, disposition } : d);

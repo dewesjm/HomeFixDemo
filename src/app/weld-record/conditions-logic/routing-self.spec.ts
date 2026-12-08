@@ -38,16 +38,15 @@ describe('selfValue', () => {
     expect(selfValue('form', s, 'performedInspectionType', [])).toBe('');
   });
 
-  it('only form rules read the routing id, engineering override, rejected-phase flags and result', () => {
-    const s = stage({ engineeringEntry: true, result: 'UNSAT', inputs: { originPhase: 'root' } });
+  it('only form rules read the routing id, engineering override and rejected-phase flags', () => {
+    const s = stage({ engineeringEntry: true, inputs: { originPhase: 'root' } });
     const stages = [s, stage({ id: 'root-ndt-utrt' }), stage({ id: 'nqc-root-ndt-utrt' })];
     expect(selfValue('form', s, 'routingId', stages)).toBe('repair');
     expect(selfValue('form', s, 'engineeringEntry', stages)).toBe('yes');
     expect(selfValue('form', s, 'rejectedPhaseHasUtrt', stages)).toBe('yes');
     expect(selfValue('form', s, 'rejectedPhaseHasNqcUtrt', stages)).toBe('yes');
-    expect(selfValue('form', s, 'result', stages)).toBe('UNSAT');
     expect(selfValue('form', s, 'rejectedPhaseHasUtrt', [s])).toBe('');
-    for (const key of ['routingId', 'engineeringEntry', 'rejectedPhaseHasUtrt', 'rejectedPhaseHasNqcUtrt', 'result']) {
+    for (const key of ['routingId', 'engineeringEntry', 'rejectedPhaseHasUtrt', 'rejectedPhaseHasNqcUtrt']) {
       expect(selfValue('routing', s, key, stages)).toBe('');
     }
   });

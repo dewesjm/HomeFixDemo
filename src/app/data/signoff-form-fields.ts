@@ -166,8 +166,8 @@ const DEFAULT_SIGNOFF_FORM_FIELDS: SignoffFormField[] = [
   /* what an inspection routing inspects, read-only (signoff-forms-logic/inspecting.ts): Fit on Fit-Up Insp, the
      phase's weld routing on Root, Layer and Final NDT, Excavation on Excavation NDT; saved with the signoff */
   { key: 'inspecting', label: 'Inspecting', type: 'text', typeLabel: 'Special', ownComponent: true },
-  /* SAT/UNSAT, placed in the form by the Layout list; UNSAT needs a reject target to be signed */
-  { key: 'decision', label: 'Inspection Results (SAT/UNSAT)', type: 'radio', ownComponent: true },
+  /* an ordinary field: Admin > Routing Settings "Rejected when" decides what rejects a signoff, seeded as this field is UNSAT */
+  { key: 'result', label: 'Inspection Results', type: 'radio', options: [{ label: 'SAT', value: 'sat' }, { label: 'UNSAT', value: 'unsat' }] },
   /* the Comments box, saved in the step's signoffInputs */
   { key: 'comments', label: 'Comments', type: 'text', signoffValue: true },
 

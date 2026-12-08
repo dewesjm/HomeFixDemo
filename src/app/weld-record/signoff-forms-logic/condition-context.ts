@@ -1,8 +1,7 @@
 /* What a step's form conditions (conditions-logic/form-conditions.ts) read. Joint Details, Calculated,
    Fabrication and routing answers read through the field catalog (catalogs/field-choices.ts), as
    Routing Settings reads them (a routing's answer is blank until that routing is signed, a checkbox
-   Yes / No); the Type ('inspectionType') and Inspection Results ('result', SAT/UNSAT) read as this
-   form's fields. */
+   Yes / No); the Type ('inspectionType') reads as this form's field. */
 import { Job } from '../../data/jobs';
 import { WorkflowStage } from '../model/workflow-types';
 import { FormReader, selfField } from '../conditions-logic/form-conditions';

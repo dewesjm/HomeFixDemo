@@ -19,7 +19,7 @@ const FIXED_RULE_KEYS = new Set(['type']);
 
 /* condition keys that aren't catalog fields */
 const EXTRA_LABELS: Record<string, string> = {
-  inspectionType: 'Type', result: 'Result', nInd: 'N Ind.',
+  inspectionType: 'Type', nInd: 'N Ind.',
 };
 
 /* An empty condition ({ all: [] }) is the same as none: always shown */

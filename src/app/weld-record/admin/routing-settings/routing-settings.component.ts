@@ -58,6 +58,7 @@ interface RoutingRow {
   added?: boolean;
   status?: StageTemplate['status'];
   rejectToStage: string;
+  rejectedWhen: string;   /* describeConditions() of its Rejected when; '' = never rejected */
   persona: Role;
   includedWhen: string;   /* describeConditions() of the step's rules */
   thenRules: string[];
@@ -154,10 +155,10 @@ export class AdminRoutingSettingsComponent {
       rejectToStage: t.rejectToStage ?? '',
       persona: (t.persona as Role) || 'View',
       includedWhen: describeConditions(t.includeWhen, this.jointType),
-      rejectRules: [], thenRules: [],
+      rejectedWhen: '', rejectRules: [], thenRules: [],
       fabricationEditable: !!t.fabricationEditable,
     }));
-    return rows.map(r => ({ ...r, rejectRules: this.rejectRuleLines(r), thenRules: this.thenRuleLines(r) }));
+    return rows.map(r => ({ ...r, rejectedWhen: this.rejectedWhenText(r), rejectRules: this.rejectRuleLines(r), thenRules: this.thenRuleLines(r) }));
   }
 
   /* ── Row CRUD ── */
@@ -193,7 +194,7 @@ export class AdminRoutingSettingsComponent {
     if (this.editingId()) return;
     const newId = `new-${++this.seq}`;
     const sequence = nextRoutingNumber(this.rows().filter(row => !this.isAdded(row)));
-    const row: RoutingRow = { added, status: added ? 'draft' : 'active', id: newId, routing: '', displayName: '', sequence, rejectToStage: '', persona: 'View', includedWhen: describeConditions(undefined, this.jointType), rejectRules: [], thenRules: [], fabricationEditable: false };
+    const row: RoutingRow = { added, status: added ? 'draft' : 'active', id: newId, routing: '', displayName: '', sequence, rejectToStage: '', rejectedWhen: '', persona: 'View', includedWhen: describeConditions(undefined, this.jointType), rejectRules: [], thenRules: [], fabricationEditable: false };
     this.table.clearFilters();
     this.rows.update(r => [...r, row]);
     this.editingId.set(newId);
@@ -461,6 +462,12 @@ export class AdminRoutingSettingsComponent {
     return [...(t ? stageConditionFields(this.jointType, t) : []), ...ROUTING_CONDITION_FIELDS, ...stepAnswerFieldsBefore(this.jointType, row.id)];
   }
 
+  /* the row's Rejected when in words, '' when it has none */
+  private rejectedWhenText(row: RoutingRow): string {
+    const when = this.templateFor(row)?.rejectedWhen;
+    return hasClauses(when) ? describeConditions(when, this.jointType, this.rejectFieldsFor(row)) : '';
+  }
+
   private rejectRuleLines(row: RoutingRow): string[] {
     const fields = this.rejectFieldsFor(row);
     return (this.templateFor(row)?.rejectRules ?? [])
@@ -479,6 +486,7 @@ export class AdminRoutingSettingsComponent {
     const saved = (mode === 'then' ? this.templateFor(row)?.thenRules : this.templateFor(row)?.rejectRules) ?? [];
     this.ruleDialog.set({ row, state: {
       mode, routingId: row.id, routingName: row.routing, rejectToStage: row.rejectToStage, targets: this.rejectTargets(row),
+      rejectedWhen: cloneConditionGroup(this.templateFor(row)?.rejectedWhen ?? { op: 'all', items: [] }),
       sections: catalogSections(this.rejectFieldsFor(row)), rules: saved.map(r => ({ to: r.to, when: cloneConditionGroup(r.when) })),
     } });
   }
@@ -504,7 +512,7 @@ export class AdminRoutingSettingsComponent {
       this.messages.add({ severity: 'success', summary: 'Then go to rules saved', detail: row.routing });
       return;
     }
-    this.rows.update(r => r.map(x => x.id === row.id ? { ...x, rejectToStage, rejectRules: this.rejectRuleLines(row) } : x));
+    this.rows.update(r => r.map(x => x.id === row.id ? { ...x, rejectToStage, rejectedWhen: this.rejectedWhenText(row), rejectRules: this.rejectRuleLines(row) } : x));
     this.ruleDialog.set(null);
     this.messages.add({ severity: 'success', summary: 'Reject rules saved', detail: row.routing });
   }
@@ -520,6 +528,7 @@ export class AdminRoutingSettingsComponent {
       { header: 'Description', value: (r: RoutingRow) => this.templateFor(r)?.description ?? '' },
       { header: 'Display Name', value: (r: RoutingRow) => r.displayName || r.routing },
       { header: 'Included when', value: (r: RoutingRow) => this.isAdded(r) ? [...this.insertionTriggers(r).map(t => t.label), ...(this.canConfigureApplicability(r) ? [`Applies when: ${r.includedWhen}`] : [])].join('; ') : r.includedWhen },
+      { header: 'Rejected when', value: (r: RoutingRow) => r.rejectedWhen || 'Never' },
       { header: 'Reject routes to', value: (r: RoutingRow) => this.getRejectLabel(r.rejectToStage) },
       { header: 'If … Then go to', value: (r: RoutingRow) => r.thenRules.join('; ') },
       { header: 'Reject rules', value: (r: RoutingRow) => r.rejectRules.join('; ') },

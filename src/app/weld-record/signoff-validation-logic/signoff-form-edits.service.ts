@@ -7,7 +7,7 @@ import { formInputFields } from '../signoff-forms-logic/form-fields';
 import { FormField } from '../catalogs/field-catalog';
 import { Injectable, WritableSignal, inject } from '@angular/core';
 import { Job } from '../../data/jobs';
-import { JobWorkflow, StageResult, WorkflowStage } from '../model/workflow-types';
+import { JobWorkflow, WorkflowStage } from '../model/workflow-types';
 import { RoutingService } from '../services/routing.service';
 import { SignoffService } from '../services/signoff.service';
 import { WeldAssignmentService } from '../services/weld-assignment.service';
@@ -152,14 +152,6 @@ export class SignoffFormEditsService {
     if (typesForAccessibleAnswer(after).some(o => o.value === stage.inspectionType)) return;
     this.errors.clearStageErrors(stage.id);
     this.signoffService.updateStageSignoff(this.src.job, stage.id, typeChange(after, ''), { action: `${stage.label} - Type cleared` });
-  }
-
-  setStageResult(stage: WorkflowStage, result: StageResult) {
-    if (!this.src || result === stage.result) return;
-    this.errors.clearFieldError(stage.id, '__decision');
-    const old = stage.result;
-    this.signoffService.updateStageSignoff(this.src.job, stage.id, { result },
-      { action: `${stage.label} - ${stage.decisionLabel || 'Decision'}`, from: old ? old.toUpperCase() : '-', to: result.toUpperCase() });
   }
 
   /* a sign-off field's new value (text blur, select or checkbox); a value clears that field's error */

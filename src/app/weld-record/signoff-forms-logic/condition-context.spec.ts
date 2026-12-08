@@ -15,7 +15,7 @@ describe('formReader', () => {
   });
 
   it("reads this form's fields, the routing's id and engineering override", () => {
-    const stage = { ...buildStages(job)[0], inputs: { color: 'Straw' }, inspectionType: 'vt', result: 'unsat' as const, engineeringEntry: true };
+    const stage = { ...buildStages(job)[0], inputs: { color: 'Straw', result: 'unsat' }, inspectionType: 'vt', engineeringEntry: true };
     const read = formReader(stage, job, [stage]);
     expect(read('self.color')).toBe('Straw');
     expect(read('self.inspectionType')).toBe('vt');

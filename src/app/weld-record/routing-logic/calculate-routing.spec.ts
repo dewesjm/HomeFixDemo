@@ -17,7 +17,7 @@ const find = (stages: WorkflowStage[], id: string) => stages.find(s => s.id === 
 function signedThrough(lastId: string): WorkflowStage[] {
   const stages = buildStages(job);
   const last = stages.findIndex(s => s.id === lastId);
-  return stages.map((s, i) => i <= last && s.required ? { ...s, signed: true, signedAt: '2026-01-15T12:00:00.000Z', result: 'sat' } : s);
+  return stages.map((s, i) => i <= last && s.required ? { ...s, signed: true, signedAt: '2026-01-15T12:00:00.000Z', outcome: 'accepted' } : s);
 }
 
 describe('calculateRouting', () => {

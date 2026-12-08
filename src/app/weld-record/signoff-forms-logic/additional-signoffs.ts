@@ -7,8 +7,8 @@ import { formConditionMatches } from '../conditions-logic/form-conditions';
 import { formReader } from './condition-context';
 import { signoffTypeOptions } from './signoff-type-routing-rules';
 
+/* the caller skips rejected signoffs: only an accepted one signs other routings */
 export function additionalSignoffs(source: WorkflowStage, stages: WorkflowStage[], job: Job, fab: Record<string, string>): { stage: WorkflowStage; type: string }[] {
-  if (source.result === 'unsat') return [];
   const context = formReader(source, job, stages, fab);
   const found = new Map<string, { stage: WorkflowStage; type: string }>();
   for (const rule of findSignoffType(source.jointType, source.signoffType)?.alsoSigns ?? []) {

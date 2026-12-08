@@ -65,7 +65,7 @@ describe('RoutingService', () => {
       store.update(job, wf => ({
         ...wf,
         stages: wf.stages.map(s => s.id === 'pre-fit'
-          ? { ...s, signed: true, signedAt: new Date().toISOString(), result: 'sat', inputs: { ppe: 'gloves' } }
+          ? { ...s, signed: true, signedAt: new Date().toISOString(), outcome: 'accepted', inputs: { ppe: 'gloves' } }
           : s),
       }));
       service.setRouting(job, 'pre-fit', 'wrong step');
@@ -91,8 +91,8 @@ describe('RoutingService', () => {
   });
 
   describe('deprogress', () => {
-    it('reverses the most recently signed stage, clearing its result and inputs', () => {
-      store.update(job, wf => ({ ...wf, stages: wf.stages.map(s => s.id === 'pre-fit' ? { ...s, result: 'sat', inputs: { ppe: 'gloves' } } : s) }));
+    it('reverses the most recently signed stage, clearing its outcome and inputs', () => {
+      store.update(job, wf => ({ ...wf, stages: wf.stages.map(s => s.id === 'pre-fit' ? { ...s, inputs: { ppe: 'gloves' } } : s) }));
       expect(TestBed.inject(SignoffService).signStage(job, 'pre-fit')).toBeTrue();
 
       service.deprogress(job, 'wrong joint');
@@ -100,7 +100,7 @@ describe('RoutingService', () => {
       const wf = store.workflowFor(job)();
       const preFit = wf.stages.find(s => s.id === 'pre-fit')!;
       expect(preFit.signed).toBeFalse();
-      expect(preFit.result).toBeNull();
+      expect(preFit.outcome).toBeNull();
       expect(preFit.inputs).toEqual({});
             const entry = wf.history.find(h => h.action.includes('Deprogressed'));
       expect(entry?.action).toContain('wrong joint');

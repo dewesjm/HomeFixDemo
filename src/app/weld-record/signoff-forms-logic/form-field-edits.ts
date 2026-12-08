@@ -9,8 +9,8 @@ import { FieldOption, isNumberOrNc, SignoffFormField, SignoffFormFieldType } fro
 import { optionSource } from '../catalogs/option-sources';
 
 /* fields whose on-screen name comes from somewhere else, so the label here only names them in admin:
-   Inspection Results (Routing Settings' decision label) and Affected Item's MIC rows (the joint member) */
-const SCREEN_LABEL_ELSEWHERE = new Set(['decision', 'affectedMicVerified1', 'affectedMicVerified2']);
+   Affected Item's MIC rows (the joint member) */
+const SCREEN_LABEL_ELSEWHERE = new Set(['affectedMicVerified1', 'affectedMicVerified2']);
 
 export const canEditLabel = (f: SignoffFormField) => !SCREEN_LABEL_ELSEWHERE.has(f.key);
 

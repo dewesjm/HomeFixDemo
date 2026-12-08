@@ -38,7 +38,7 @@ describe('Configured Repair Code routing', () => {
     store.update(job, () => newWorkflow(job));
     setRepairCodes([...getRepairCodes(), { code: 'extra', name: 'Extra inspection', active: true }]);
     store.update(job, w => ({ ...w, stages: w.stages.map(s => s.id === 'root-ndt-mtpt'
-      ? { ...s, result: 'unsat', inspectionType: 'pt', signoffType: 'pt' } : s) }));
+      ? { ...s, inputs: { ...s.inputs, result: 'unsat' }, inspectionType: 'pt', signoffType: 'pt' } : s) }));
     expect(service.signStage(job, 'root-ndt-mtpt')).toBeTrue();
     expect(current().id).toBe('repair');
   });
@@ -50,7 +50,7 @@ describe('Configured Repair Code routing', () => {
     for (const code of ['extra', 'missing']) {
       const id = choose(code); const before = structuredClone(wf());
       expect(current().inputs['repairType']).toBe(code);
-      expect(current().result).not.toBe('unsat');
+      expect(current().outcome).not.toBe('rejected');
       expect(service.previewSignoff(wf(), job, id).blocked).toBeTruthy();
       expect(service.signStage(job, id)).toBeFalse(); expect(wf()).toEqual(before);
     }

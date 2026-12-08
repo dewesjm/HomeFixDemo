@@ -21,10 +21,10 @@ export function signAsStep(stages: WorkflowStage[], stageId: string, targetId: s
   const ownDefault = typeValues(st.typeOptions?.find(o => o.default)?.value ?? st.inspectionType);
   return stages.map((s, i) => {
     if (i === from) return hadSignoff
-      ? { ...s, inputs: {}, signoffInputs: {}, ...ownDefault, result: s.result ?? 'sat', signed: true, signedAt }
+      ? { ...s, inputs: {}, signoffInputs: {}, ...ownDefault, outcome: s.outcome ?? 'accepted', signed: true, signedAt }
       : { ...s, inputs: {}, signoffInputs: {}, ...ownDefault, required: false };
     if (i > from && i < to) return s.signed ? s : { ...s, required: false };
-    if (i === to) return { ...s, inputs: { ...st.inputs }, signoffInputs: { ...st.signoffInputs }, engineeringEntry: st.engineeringEntry, result: 'sat', signed: true, signedAt };
+    if (i === to) return { ...s, inputs: { ...st.inputs }, signoffInputs: { ...st.signoffInputs }, engineeringEntry: st.engineeringEntry, outcome: 'accepted', signed: true, signedAt };
     return s;
   });
 }
@@ -32,5 +32,5 @@ export function signAsStep(stages: WorkflowStage[], stageId: string, targetId: s
 /* a later step the same signoff also signs (the Type's Also signs), as `type`, SAT */
 export function signAlso(stages: WorkflowStage[], stageId: string, type: string, signedAt: string | null,
   attribution?: WorkflowStage['attribution']): WorkflowStage[] {
-  return stages.map(s => s.id === stageId ? { ...s, ...typeValues(type), result: 'sat' as const, signed: true, signedAt, attribution } : s);
+  return stages.map(s => s.id === stageId ? { ...s, ...typeValues(type), outcome: 'accepted' as const, signed: true, signedAt, attribution } : s);
 }

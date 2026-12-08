@@ -11,7 +11,7 @@ import { makeupDate } from '../makeup-logic/makeup-rules';
 import { RoutingService } from './routing.service';
 import { WorkflowStore } from './workflow-store.service';
 import { HistoryEntry } from '../model/history';
-import { JobWorkflow } from '../model/workflow-types';
+import { JobWorkflow, WorkflowStage } from '../model/workflow-types';
 import { activeStageId } from '../routing-logic/current-routing';
 import { discardUnsignedEdits } from '../routing-logic/route-changes';
 import { routingPanelSteps } from '../routing-panel/rules/routing-panel-steps';
@@ -66,7 +66,7 @@ describe('SignoffService', () => {
       const target = wf.stages.find(s => s.id === (nInd === '1' ? 'nqc-' : '') + 'root-ndt-vt5x')!;
       expect(target.signed).toBeTrue();
       expect(target.signoffType).toBe(method.toLowerCase());
-      expect(target.result).toBe('sat');
+      expect(target.outcome).toBe('accepted');
       expect(signoffEntries(wf, target.id).length).toBe(1);
       expect(wf.record!.length).toBe(before + 1);
       TestBed.inject(RoutingService).deprogress(job, 'Undo Root and its inspection');
@@ -173,7 +173,7 @@ describe('SignoffService', () => {
     ['pre-fit', 'fit', 'tack'].forEach(id => service.signStage(job, id));
     const opened = store.workflowFor(job)();
     const snapshot = { fabricationData: { ...opened.fabricationData }, stages: Object.fromEntries(opened.stages.map(s => [s.id, s])) };
-    store.update(job, wf => ({ ...wf, stages: wf.stages.map(s => s.id === 'fitup-insp' ? { ...s, result: 'unsat' } : s) }));
+    store.update(job, wf => ({ ...wf, stages: wf.stages.map(s => s.id === 'fitup-insp' ? { ...s, inputs: { ...s.inputs, result: 'unsat' } } : s) }));
     service.signStage(job, 'fitup-insp');
     store.update(job, wf => discardUnsignedEdits(wf, snapshot));
 
@@ -220,7 +220,7 @@ describe('SignoffService', () => {
     const insp = 'nqc-fitup-insp';
     store.update(job, wf => ({ ...wf, fabricationData: { ...wf.fabricationData, specificLocation: 'Bay 3' } }));
     for (const id of ['pre-fit', 'fit', 'tack']) service.signStage(job, id);
-    store.update(job, wf => ({ ...wf, stages: wf.stages.map(s => s.id === insp ? { ...s, result: 'unsat' } : s) }));
+    store.update(job, wf => ({ ...wf, stages: wf.stages.map(s => s.id === insp ? { ...s, inputs: { ...s.inputs, result: 'unsat' } } : s) }));
 
     service.signStage(job, insp);
 
@@ -231,7 +231,7 @@ describe('SignoffService', () => {
       expect(stage(id).signed).withContext(id).toBeFalse();
       expect(signoffEntries(wf, id).at(-1)?.action).withContext(id).toMatch(/Signed off$/);
     }
-    expect(stage(insp).result).toBeNull();
+    expect(stage(insp).outcome).toBeNull();
     expect(stage(insp).inputs['releaseToWelding']).toBe('yes');
     expect(wf.fabricationData['specificLocation']).toBe('');
     const entry = wf.history.find(h => h.section === 'Routing')!;
@@ -243,7 +243,7 @@ describe('SignoffService', () => {
     const job = weldingJob({ ndtRoot: 'UT' });   // NDT Root = UT pulls in the root-ndt-utrt stage
     store.update(job, wf => ({
       ...wf,
-      stages: wf.stages.map(s => s.id === 'root-ndt-utrt' ? { ...s, result: 'unsat' } : s),
+      stages: wf.stages.map(s => s.id === 'root-ndt-utrt' ? { ...s, inputs: { ...s.inputs, result: 'unsat' } } : s),
     }));
 
     service.signStage(job, 'root-ndt-utrt');
@@ -258,7 +258,7 @@ describe('SignoffService', () => {
     afterEach(() => updateStageTemplate('pipe', 'root-ndt-vt5x', { rejectRules: [] }));
     const failVt = (job: Job, weldColor: string) => {
       store.update(job, wf => ({ ...wf, stages: wf.stages.map(s => s.id === 'root-ndt-vt5x'
-        ? { ...s, result: 'unsat', inspectionType: 'vt', inputs: { ...s.inputs, weldColor } } : s) }));
+        ? { ...s, inspectionType: 'vt', inputs: { ...s.inputs, result: 'unsat', weldColor } } : s) }));
       service.signStage(job, 'root-ndt-vt5x');
       return store.workflowFor(job)().stages;
     };
@@ -278,11 +278,11 @@ describe('SignoffService', () => {
   });
 
   describe('repeated repairs', () => {
-    const patch = (job: Job, id: string, p: Record<string, unknown>) =>
-      store.update(job, wf => ({ ...wf, stages: wf.stages.map(s => s.id === id ? { ...s, ...p } : s) }));
+    const patch = (job: Job, id: string, p: Partial<WorkflowStage>) =>
+      store.update(job, wf => ({ ...wf, stages: wf.stages.map(s => s.id === id ? { ...s, ...p, inputs: { ...s.inputs, ...p.inputs } } : s) }));
     const failNdt = (job: Job, id: string) => {
       const type = store.workflowFor(job)().stages.find(s => s.id === id)!.typeOptions?.[0]?.value ?? '';
-      patch(job, id, { result: 'unsat', inspectionType: type, signoffType: type }); service.signStage(job, id);
+      patch(job, id, { inputs: { result: 'unsat' }, inspectionType: type, signoffType: type }); service.signStage(job, id);
     };
     const signRepair = (job: Job, id: string, repairType: string) => {
       const st = store.workflowFor(job)().stages.find(s => s.id === id)!;
@@ -329,7 +329,7 @@ describe('SignoffService', () => {
         failNdt(job, 'excavation-ndt');
         expect(bar(job)).toEqual(['Root NDT RT/UT', 'Repair']);
         signRepair(job, 'repair', 'weld-repair');
-        patch(job, 'excavation-ndt', { result: 'sat' });
+        patch(job, 'excavation-ndt', { inputs: { result: 'sat' } });
         service.signStage(job, 'excavation-ndt');
         expect(bar(job)).toEqual(['Root NDT RT/UT']);
       });
@@ -411,7 +411,7 @@ describe('SignoffService', () => {
       patch(job, 'root-ndt-mtpt', { inspectionType: 'pt' });
       failNdt(job, 'root-ndt-mtpt');
       signRepair(job, 'repair', 'weld-repair');
-      patch(job, 'excavation-ndt', { inspectionType: '5x', signoffType: '5x', result: 'sat' });
+      patch(job, 'excavation-ndt', { inspectionType: '5x', signoffType: '5x', inputs: { result: 'sat' } });
       service.signStage(job, 'excavation-ndt');
 
       const vt = stage(job, 'root-ndt-vt5x');
@@ -426,7 +426,7 @@ describe('SignoffService', () => {
       signRepair(job, 'repair', 'grind');
       const ndt = stage(job, 'layer-ndt-mtpt');
       expect(ndt.signed).toBeFalse();
-      expect(ndt.result).toBeNull();
+      expect(ndt.outcome).toBeNull();
       expect(signoffEntries(store.workflowFor(job)(), 'layer-ndt-mtpt').at(-1)?.action).toMatch(/Signed off$/);
       expect(stage(job, 'repair').signed).toBeTrue();
       expect(store.workflowFor(job)().history.some(h => h.section === 'Routing' && h.to === ndt.label)).toBeTrue();
@@ -441,7 +441,7 @@ describe('SignoffService', () => {
       expect(job.repairNumber).toBe('00');
       const ndt = stage(job, 'root-ndt-utrt');
       expect(ndt.signed).toBeFalse();
-      expect(ndt.result).toBeNull();
+      expect(ndt.outcome).toBeNull();
       expect(signoffEntries(store.workflowFor(job)(), 'root-ndt-utrt').map(h => /Deprogressed/.test(h.action) ? 'deprogressed' : 'signed')).toEqual(['signed', 'deprogressed']);
     });
 
@@ -508,18 +508,18 @@ describe('SignoffService', () => {
 
   it('Records Review UNSAT is recorded but the joint stays in Records Review (its Reject routes to is itself)', () => {
     const job = weldingJob();
-    store.update(job, wf => ({ ...wf, stages: wf.stages.map(s => s.id === 'review-o04' ? { ...s, result: 'unsat' } : s) }));
+    store.update(job, wf => ({ ...wf, stages: wf.stages.map(s => s.id === 'review-o04' ? { ...s, inputs: { ...s.inputs, result: 'unsat' } } : s) }));
     service.signStage(job, 'review-o04');
     const review = store.workflowFor(job)().stages.find(s => s.id === 'review-o04')!;
     expect(review.signed).toBeFalse();
-    expect(signoffEntries(store.workflowFor(job)(), 'review-o04').at(-1)?.to).toBe('UNSAT');
+    expect(signoffEntries(store.workflowFor(job)(), 'review-o04').at(-1)?.to).toBe('Rejected');
     expect(store.workflowFor(job)().stages.find(s => s.id === 'final-ndt-vt5x')?.signed).toBeFalse();
   });
 
   it('Records Review UNSAT follows its Reject routes to when that is another step', () => {
     const job = weldingJob();
     store.update(job, wf => ({ ...wf, stages: wf.stages.map(s => s.id === 'review-o04'
-      ? { ...s, result: 'unsat', rejectToStage: 'final-ndt-vt5x' } : { ...s, signed: s.required, signedAt: s.required ? '2026-01-01T00:00:00Z' : null }) }));
+      ? { ...s, inputs: { ...s.inputs, result: 'unsat' }, rejectToStage: 'final-ndt-vt5x' } : { ...s, signed: s.required, signedAt: s.required ? '2026-01-01T00:00:00Z' : null }) }));
     service.signStage(job, 'review-o04');
     const stages = store.workflowFor(job)().stages;
     expect(activeStageId(stages)).toBe('final-ndt-vt5x');
@@ -527,8 +527,8 @@ describe('SignoffService', () => {
   });
 
   describe('Then go to rules', () => {
-    const setStage = (job: Job, id: string, patch: object) =>
-      store.update(job, wf => ({ ...wf, stages: wf.stages.map(s => s.id === id ? { ...s, ...patch } : s) }));
+    const setStage = (job: Job, id: string, patch: Partial<WorkflowStage>) =>
+      store.update(job, wf => ({ ...wf, stages: wf.stages.map(s => s.id === id ? { ...s, ...patch, inputs: { ...s.inputs, ...patch.inputs } } : s) }));
     const stage = (job: Job, id: string) => store.workflowFor(job)().stages.find(s => s.id === id)!;
     /* a joint on Layer: every step before it signed */
     const layerJob = () => {
@@ -555,7 +555,7 @@ describe('SignoffService', () => {
       service.signStage(job, 'root-layer');
       expect(stage(job, 'root-layer').signed).toBeTrue();
       expect(activeStageId(store.workflowFor(job)().stages)).toBe('layer-ndt-vt5x');
-      setStage(job, 'layer-ndt-vt5x', { result: 'sat', inspectionType: 'vt' });
+      setStage(job, 'layer-ndt-vt5x', { inputs: { result: 'sat' }, inspectionType: 'vt' });
       service.signStage(job, 'layer-ndt-vt5x');
       const wf = store.workflowFor(job)();
       expect(activeStageId(wf.stages)).toBe('root-layer');
@@ -585,7 +585,7 @@ describe('SignoffService', () => {
       const job = layerJob();
       setStage(job, 'root-layer', { ...typeValues('interim') });
       service.signStage(job, 'root-layer');
-      setStage(job, 'layer-ndt-vt5x', { result: 'sat', inspectionType: 'vt' });
+      setStage(job, 'layer-ndt-vt5x', { inputs: { result: 'sat' }, inspectionType: 'vt' });
       service.signStage(job, 'layer-ndt-vt5x');
       setStage(job, 'root-layer', { ...typeValues('final-weld') });
       service.signStage(job, 'root-layer');

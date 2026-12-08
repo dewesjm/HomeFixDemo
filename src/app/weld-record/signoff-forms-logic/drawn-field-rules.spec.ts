@@ -29,7 +29,7 @@ describe('form rules on the fields drawn their own way', () => {
     ({ job, fab: {}, fabErrors: {}, visibleFields: [], stages, referenceCount });
 
   it('only Type keeps fixed rules', () => {
-    for (const key of ['comments', 'decision', 'references', 'affectedItem', 'deferTack', 'releaseToWelding']) {
+    for (const key of ['comments', 'result', 'references', 'affectedItem', 'deferTack', 'releaseToWelding']) {
       expect(hasFixedRules(key)).withContext(key).toBeFalse();
       expect(hasBuiltInShowRule(key)).withContext(key).toBeFalse();
     }
@@ -50,17 +50,19 @@ describe('form rules on the fields drawn their own way', () => {
 
   it('Inspection Results is required by default, and not while hidden', () => {
     const { stage } = fixture('fitup-insp');
-    expect(stageFieldErrors(stage, signCtx([stage]))[`${stage.id}:__decision`]).toBe('Choose SAT or UNSAT');
-    onField('decision', { showIf: NEVER });
-    expect(stageFieldErrors(stage, signCtx([stage]))[`${stage.id}:__decision`]).toBeUndefined();
+    const rule = () => drawnFieldRule(stage, formReader(stage, job, [stage]), 'result');
+    expect(rule().required).toBeTrue();
+    onField('result', { showIf: NEVER });
+    expect(rule().shown).toBeFalse();
+    expect(rule().required).toBeFalse();
   });
 
-  it('a hidden Inspection Results does not route on an answer left behind', () => {
-    const { wf, stage } = fixture('fitup-insp', { result: 'unsat' });
-    onField('decision', { showIf: NEVER });
+  it('a hidden field the Rejected when reads does not reject on an answer left behind', () => {
+    const { wf, stage } = fixture('fitup-insp', { inputs: { result: 'unsat' } });
+    onField('result', { showIf: NEVER });
     const signed = routeSignoff(wf, job, stage.id).stages.find(s => s.id === stage.id)!;
     expect(signed.signed).toBeTrue();
-    expect(signed.result).toBeNull();
+    expect(signed.outcome).toBe('accepted');
   });
 
   it('a hidden checkbox routing reads counts as unticked', () => {

@@ -3,7 +3,7 @@ import { FormField } from '../catalogs/field-catalog';
 import { SignoffInput } from '../model/history';
 import { WorkflowStage } from '../model/workflow-types';
 import { isUserEditable } from './field-locks';
-import { hasDecision, showsType } from './stage-rules';
+import { showsType } from './stage-rules';
 import { lookupCatalogField } from '../catalogs/field-catalog';
 import { INSPECTING_KEY } from './inspecting';
 
@@ -27,8 +27,8 @@ export function labelFor(_stage: WorkflowStage, key: string): string {
   return lookupCatalogField(key)?.label ?? key;
 }
 
-/* Every editable field the user was shown, with its value, plus Type, Inspecting (shownInspecting(); '' = not
-   shown) and the decision. Blanks are kept: what was left empty is part of the record. The caller passes the
+/* Every editable field the user was shown, with its value, plus Type and Inspecting (shownInspecting(); '' = not
+   shown). Blanks are kept: what was left empty is part of the record. The caller passes the
    fields that were visible. */
 export function snapshotInputs(stage: WorkflowStage, fields: FormField[], signoffFields: FormField[], inspecting = ''): SignoffInput[] {
   const out: SignoffInput[] = [];
@@ -41,6 +41,5 @@ export function snapshotInputs(stage: WorkflowStage, fields: FormField[], signof
     if (isUserEditable(stage, f)) out.push({ key: f.key, label: f.label, value: displayValue(f, stage.inputs[f.key]) });
   }
   for (const f of signoffFields) out.push({ key: f.key, label: f.label, value: displayValue(f, stage.signoffInputs[f.key]) });
-  if (stage.result && hasDecision(stage)) out.push({ label: stage.decisionLabel || 'Decision', value: stage.result.toUpperCase() });
   return out;
 }

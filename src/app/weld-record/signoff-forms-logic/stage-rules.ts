@@ -1,19 +1,9 @@
 /* Per-step rules about what the joint page shows and what can be changed afterwards */
 import { WorkflowStage } from '../model/workflow-types';
 import { baseStepId, isRepairStageId, isExcavationNdtStageId } from '../../data/welding-step-ids';
-import { DECISION_KEY, TYPE_KEY } from '../../data/signoff-type-forms';
+import { TYPE_KEY } from '../../data/signoff-type-forms';
 import { definitionHas, hasStepActivation } from './signoff-type-form-rules';
 import { WELD_BUILDUP_TYPE } from '../../data/signoff-types';
-
-/* SAT/UNSAT is offered only when the selected Type form lists Inspection Results. */
-export function hasDecision(stage: Pick<WorkflowStage, 'jointType' | 'id' | 'signoffType' | 'rejectToStage'>): boolean {
-  return definitionHas(stage, DECISION_KEY);
-}
-
-/* UNSAT has nowhere to go on a step with no reject target, so it can't be signed */
-export function unsatWithoutRejectTarget(stage: Pick<WorkflowStage, 'result' | 'rejectToStage'>): boolean {
-  return stage.result === 'unsat' && !stage.rejectToStage;
-}
 
 /* whether the Type droplist shows: the step has Type options (Admin > Signoff Type to Routing) and
    the definition of the Type it's on lists Type (a step with no definition, or whose Type isn't picked
@@ -64,8 +54,8 @@ export function initialInspectionType(stage: Pick<WorkflowStage, 'typeOptions'>)
    moment a stage is signed, to decide what to insert or route back to. Changing the stored value afterward
    doesn't re-run that decision, so the record and the actual stage list would silently diverge.
    Keyed by stage id since these are only special on the stage that actually branches on them.
-   Decision/Type aren't in here because Correct never touches
-   `result`/`inspectionType`/`signoffType` at all -- only `inputs`/`signoffInputs`. */
+   The fields a routing's Rejected when reads are locked too (routing-logic/rejection.ts readsRejection).
+   Type isn't in here because Correct never touches `inspectionType`/`signoffType` -- only `inputs`/`signoffInputs`. */
 const ROUTING_LOCKED_FIELD_KEYS: Record<string, string[]> = {
   repair: ['repairType', 'allowableThicknessExceededN1', 'allowableThicknessExceededN23'],
   'fitup-insp': ['releaseToWelding'],
@@ -95,10 +85,9 @@ const AFFECTED_ITEM_PART_NOTES: Record<string, string> = {
   affectedMicVerified2: 'Shown under Affected Item, beside the Join To Item while it is picked.',
 };
 
-/* what the signoff section's fields and the joint's References show, and Inspection Results' routing */
+/* what the signoff section's fields and the joint's References show */
 const OWN_SPOT_NOTES: Record<string, string> = {
   type: "Shown when Admin > Signoff Type to Routing gives the routing options. No default there means it must be picked; picking another Type clears the form and loads that Type's definition.",
-  decision: 'UNSAT can be signed only on a routing with a Reject routes to target (Admin > Routing Settings). While hidden, the signoff is accepted with no result.',
   references: "The joint's References (attached file names), drawn the width of the form.",
   signoffHistory: "The joint's History table, where the Layout list places it.",
 };

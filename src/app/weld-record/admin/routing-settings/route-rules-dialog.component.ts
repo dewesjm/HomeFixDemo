@@ -1,11 +1,11 @@
 /* The Reject rules and Then go to dialog on Admin > Routing Settings: a routing's ordered rules, each a
-   condition and where it routes to (the first that matches wins), plus for reject rules the Otherwise
-   destination. Edits a copy; Save writes the routing's settings and emits the Otherwise destination so the
-   page can refresh its row. */
+   condition and where it routes to (the first that matches wins), plus for reject rules the Rejected when
+   condition (what makes a signoff a rejection) and the Otherwise destination. Edits a copy; Save writes the
+   routing's settings and emits the Otherwise destination so the page can refresh its row. */
 import { Component, OnInit, computed, inject, input, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { LucideArrowDown, LucideArrowUp, LucideCheck, LucidePlus, LucideTrash2 } from '@lucide/angular';
-import { ConditionGroup, groupComplete, newClause, pruneConditionGroup } from '../../conditions-logic/condition-group';
+import { ConditionGroup, groupComplete, hasClauses, newClause, pruneConditionGroup } from '../../conditions-logic/condition-group';
 import { EditorSection } from '../../conditions-logic/condition-fields';
 import { ConditionEditorComponent } from '../../condition-editor/condition-editor.component';
 import { RouteToRule } from '../../routing-logic/route-to-rules';
@@ -22,6 +22,8 @@ export interface RouteRulesDialogState {
   routingName: string;
   /* the routing's saved Otherwise reject destination */
   rejectToStage: string;
+  /* the routing's saved Rejected when, copied (no clauses = never rejected) */
+  rejectedWhen: ConditionGroup;
   /* where a rule (and Otherwise) can route to */
   targets: { id: string; label: string }[];
   /* the fields a rule's condition can test */
@@ -46,10 +48,12 @@ export class RouteRulesDialogComponent implements OnInit {
 
   rules = signal<RouteToRule[]>([]);
   defaultTarget = signal('');
+  rejectedWhen = signal<ConditionGroup>({ op: 'all', items: [] });
 
   ngOnInit() {
     this.rules.set(this.state().rules);
     this.defaultTarget.set(this.state().rejectToStage);
+    this.rejectedWhen.set(this.state().rejectedWhen);
   }
 
   addRule() {
@@ -77,7 +81,8 @@ export class RouteRulesDialogComponent implements OnInit {
     return insertionConfigurationErrors(getTemplates(this.jointType).map(t => t.id === s.routingId ? { ...t, ...patch } : t)).join(' ');
   }
 
-  valid = computed(() => !this.configurationError() && this.rules().every(r => !!r.to && groupComplete(r.when)));
+  valid = computed(() => !this.configurationError() && this.rules().every(r => !!r.to && groupComplete(r.when))
+    && (this.state().mode === 'then' || groupComplete(this.rejectedWhen())));
 
   /* the rules as saved: groups left empty while editing are dropped */
   private prunedRules(): RouteToRule[] {
@@ -92,7 +97,9 @@ export class RouteRulesDialogComponent implements OnInit {
       this.saved.emit(s.rejectToStage);
       return;
     }
-    updateStageTemplate(this.jointType, s.routingId, { rejectRules: this.prunedRules(), rejectRulesEdited: true, rejectToStage: this.defaultTarget() });
+    const rejectedWhen = pruneConditionGroup(this.rejectedWhen());
+    updateStageTemplate(this.jointType, s.routingId, { rejectRules: this.prunedRules(), rejectRulesEdited: true, rejectToStage: this.defaultTarget(),
+      rejectedWhen: hasClauses(rejectedWhen) ? rejectedWhen : undefined });
     this.saved.emit(this.defaultTarget());
   }
 }

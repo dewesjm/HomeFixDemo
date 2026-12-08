@@ -22,9 +22,11 @@ export interface StageTemplate {
   id: string;
   label: string;
   displayName?: string;  /* override label shown on routing table (e.g. 'Tack' for both 'tack' and 'deferred-tack') */
-  decisionLabel?: string; /* override 'Decision' label (e.g. 'Inspection Results') */
   /* bool or predicate keyed off the job */
   required: boolean | ((job: Job) => boolean);
+  /* when a signoff of this routing is rejected: tests its own answers and the joint (routing-logic/rejection.ts);
+     none = never rejected */
+  rejectedWhen?: ConditionGroup;
   /* stage id to route back to when this stage is rejected (empty = no routing) */
   rejectToStage?: string;
   /* persona that signs this routing */
@@ -35,7 +37,7 @@ export interface StageTemplate {
   typeOptions?: StageOption[];
   /* when a joint gets this step (conditions-logic/joint-conditions.ts); none = always */
   includeWhen?: ConditionGroup;
-  /* on UNSAT, the first matching rule picks the target instead of rejectToStage (routing-logic/route-to-rules.ts) */
+  /* on a rejection, the first matching rule picks the target instead of rejectToStage (routing-logic/route-to-rules.ts) */
   rejectRules?: RouteToRule[];
   /* On accepted signoff, the first matching rule selects the next routing. */
   thenRules?: RouteToRule[];

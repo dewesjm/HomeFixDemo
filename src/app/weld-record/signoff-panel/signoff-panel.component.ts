@@ -6,7 +6,7 @@ import { FormsModule } from '@angular/forms';
 import { LucideBadgeCheck, LucideCheck, LucideTriangleAlert, LucideX } from '@lucide/angular';
 import { WorkflowStage } from '../model/workflow-types';
 import { FOREMAN_OVERRIDE_ENABLED } from '../signoff-forms-logic/weld-fields';
-import { hasDecision } from '../signoff-forms-logic/stage-rules';
+import { canReject } from '../routing-logic/rejection';
 import { isEngineeringHoldId } from '../../data/welding-step-ids';
 import { closesJoint } from '../routing-logic/current-routing';
 import { AppDateTimePipe } from '../../shared/date-format';
@@ -29,7 +29,7 @@ export class SignoffPanelComponent {
   stageIndex = input.required<number>();
 
   foremanOverrideEnabled = FOREMAN_OVERRIDE_ENABLED;
-  readonly hasDecision = hasDecision;
+  readonly canReject = canReject;
   readonly closesJoint = closesJoint;
   readonly isEngineeringHold = isEngineeringHoldId;
 

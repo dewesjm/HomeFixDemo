@@ -38,7 +38,7 @@ describe('seeded joints', () => {
     for (const wf of [...onRepair, ...onExcavation]) {
       const repair = wf.stages.find(s => s.id === 'repair')!;
       const failed = wf.stages.find(s => s.id === repair.inputs['originStageId'])!;
-      expect(failed.result).withContext(wf.jobId).toBe('unsat');
+      expect(failed.outcome).withContext(wf.jobId).toBe('rejected');
       expect(wf.repairNumber).withContext(wf.jobId).toBe('01');
     }
     for (const wf of onExcavation) {

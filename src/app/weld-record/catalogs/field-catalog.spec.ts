@@ -19,7 +19,7 @@ import { conditionsMatch, usesFabrication, usesStepAnswers } from '../conditions
 const recalculate = (stages: WorkflowStage[], job: Job, fab: Record<string, string> = {}) => calculateRouting(job, { stages, fabricationData: fab });
 
 const job = (more: Partial<Job> = {}): Job => ({ ...JOBS[0], ...more });
-const stage = { id: 'tack', signed: false, inputs: {}, signoffInputs: {}, inspectionType: '', result: null } as unknown as WorkflowStage;
+const stage = { id: 'tack', signed: false, inputs: {}, signoffInputs: {}, inspectionType: '', outcome: null } as unknown as WorkflowStage;
 
 const keysOf = (fields: { key: string }[]) => fields.map(f => f.key);
 

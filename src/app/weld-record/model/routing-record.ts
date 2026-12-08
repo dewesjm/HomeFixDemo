@@ -10,7 +10,9 @@ export interface SignoffRoute {
   /* the Type signed a later step (Layer signed as Final Weld): that step's id, and whether the step
      itself had an earlier signoff (then it shows signed too) */
   asStep?: { id: string; hadSignoff: boolean };
-  /* UNSAT whose reject target is the step itself: recorded, not signed, the joint stays there */
+  /* the signoff was rejected (its routing's Rejected when matched) */
+  rejected?: boolean;
+  /* a rejection whose reject target is the step itself: recorded, not signed, the joint stays there */
   staysOn?: boolean;
   /* the destination taken (a routing id, or a target such as repair, continue, engineering-hold,
      add-excavation-ndt, added:<definition>); '' = none */
@@ -23,7 +25,7 @@ export interface SignoffRoute {
 
 export interface SignoffEvent {
   kind: 'signoff';
-  /* the step signed, as it stood just before signing: its values, Type and SAT/UNSAT */
+  /* the step signed, as it stood just before signing: its values and Type */
   stage: WorkflowStage;
   /* its position on the joint then, for a step the settings no longer put on the joint */
   at: number;

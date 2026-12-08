@@ -35,9 +35,9 @@ describe('shown-fields', () => {
     const j = JOBS.find(x => buildStages(x).some(s => s.id.endsWith('-ndt-utrt')))!;
     const id = buildStages(j).find(s => s.id.endsWith('-ndt-utrt'))!.id;
     const keys = (change: Partial<WorkflowStage>) => fieldsShown(stageOf(j, id, change), j).map(f => f.key);
-    expect(keys({ ...typeValues('rt'), result: 'unsat' })).toContain('defectCode');
-    expect(keys({ ...typeValues('rt'), result: 'sat' })).not.toContain('defectCode');
-    expect(keys({ ...typeValues('ut'), result: 'unsat' })).not.toContain('defectCode');
+    expect(keys({ ...typeValues('rt'), inputs: { result: 'unsat' } })).toContain('defectCode');
+    expect(keys({ ...typeValues('rt'), inputs: { result: 'sat' } })).not.toContain('defectCode');
+    expect(keys({ ...typeValues('ut'), inputs: { result: 'unsat' } })).not.toContain('defectCode');
   });
 
     it('History and Correct leave out a field taken off the definition', () => {

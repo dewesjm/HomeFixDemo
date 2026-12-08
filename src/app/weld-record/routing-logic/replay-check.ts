@@ -5,7 +5,7 @@ import { Job } from '../../data/jobs';
 import { JobWorkflow, WorkflowStage } from '../model/workflow-types';
 import { replayRouting } from './replay-routing';
 
-/* values on an unsigned step that the routing sets; the rest, and its Type and decision, are typed, not yet recorded */
+/* values on an unsigned step that the routing sets; the rest, its Type and its outcome are typed or decided at signing, not yet recorded */
 const ROUTING_INPUT_KEYS = ['originPhase', 'originStageId', 'originInspectionType', 'holdReason', 'returningInspectionType'];
 
 /* JSON with keys sorted, so key order doesn't count; an undefined value is left out as JSON does */
@@ -19,7 +19,7 @@ function stable(v: unknown): string {
 function comparable(s: WorkflowStage): unknown {
   const { ewacc: _e, engineeringEntry: _x, ...rest } = s;
   if (s.signed) return rest;
-  const { inputs, signoffInputs: _s, result: _r, attribution: _a, signoffType: _t, inspectionType: _i, ...open } = rest;
+  const { inputs, signoffInputs: _s, outcome: _r, attribution: _a, signoffType: _t, inspectionType: _i, ...open } = rest;
   return { ...open, inputs: Object.fromEntries(ROUTING_INPUT_KEYS.filter(k => inputs[k]).map(k => [k, inputs[k]])) };
 }
 

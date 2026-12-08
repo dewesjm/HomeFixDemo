@@ -3,7 +3,7 @@
    signed step (history-page/rules/correction-context.ts). */
 import { FormField } from '../catalogs/field-catalog';
 import { Job } from '../../data/jobs';
-import { Reference, WorkflowStage, StageResult, STAGE_RESULT_OPTIONS } from '../model/workflow-types';
+import { Reference, WorkflowStage } from '../model/workflow-types';
 import { HistoryRow } from '../history-page/rules/history-rows';
 
 export interface SignoffContext {
@@ -16,7 +16,6 @@ export interface SignoffContext {
   selectedRouting: () => number;
   jobComplete: () => boolean;
   rejectedCount: () => number;
-  resultOptions: typeof STAGE_RESULT_OPTIONS;
   /* History > Correct: the form leaves out References (the Correct window has its own) and Signoff
      History offers no Deprogress or Correct */
   correcting: boolean;
@@ -36,8 +35,7 @@ export interface SignoffContext {
   inputsEditable: (stage: WorkflowStage, idx: number) => boolean;
   /* a failed Qualification Check locks the form (qual-check-lock.ts); the Type stays pickable */
   qualLocked: (stage: WorkflowStage) => boolean;
-  /* a value the form shows but can't change here, by key (Type, Inspection Results (DECISION_KEY),
-     Affected Item or a field): in Correct, everything that isn't correctable; never on the joint page */
+  /* a value the form shows but can't change here, by key (Type, Affected Item or a field): in Correct, everything that isn't correctable; never on the joint page */
   fixed: (stage: WorkflowStage, key: string) => boolean;
   visibleFields: (stage: WorkflowStage) => FormField[];
   visibleSignoffFields: (stage: WorkflowStage) => FormField[];
@@ -68,7 +66,6 @@ export interface SignoffContext {
   toggleAffectedItem: (stage: WorkflowStage, item: string, event: Event) => void;
   onConsumableInsertChange: (stage: WorkflowStage, value: string) => void;
   setType: (stage: WorkflowStage, value: string) => void;
-  setStageResult: (stage: WorkflowStage, result: StageResult) => void;
   signStage: (stage: WorkflowStage) => void;
   /* what stops Signoff that has no field on the form, once Signoff has been pressed */
   signBlockers: (stage: WorkflowStage) => string[];

@@ -20,13 +20,14 @@ import {
   isExcavationNdtStageId,
   baseStepId,
 } from '../../../data/welding-step-ids';
-import { hasDecision, initialInspectionType, typeValues } from '../../signoff-forms-logic/stage-rules';
+import { initialInspectionType, typeValues } from '../../signoff-forms-logic/stage-rules';
 import { withoutHiddenAnswers } from '../../signoff-forms-logic/shown-fields';
-import { getTemplates, routingTemplateId } from '../routing-settings-rules';
+import { getTemplates } from '../routing-settings-rules';
 import { CUT_RESTARTS_AT } from './repair-code-rules';
 import { signedAsStep, signAsStep } from './type-routing';
 import { describeConditions } from '../../conditions-logic/condition-text';
 import { firstMatchingRule } from '../route-to-rules';
+import { isRejected, routingDefinition } from '../rejection';
 import { stageConditionFields } from '../../catalogs/field-choices';
 import { RULE_TARGETS, ENGINEERING_HOLD_TARGET, isAddTarget, resolveRuleTarget } from './rule-targets';
 import { usesReturningInspectionType } from '../../signoff-forms-logic/signoff-type-routing-rules';
@@ -36,7 +37,7 @@ const typeLabel = (s: WorkflowStage) => s.typeOptions?.find(o => o.value === s.s
 
 /* The first matching reject rule wins; otherwise use the routing's reject destination. */
 function rejectTarget(stages: WorkflowStage[], job: Job, st: WorkflowStage, stageId: string, fab: Record<string, string>) {
-  const rule = firstMatchingRule((st.insertion?.definition ?? getTemplates(job.jointType).find(t => t.id === routingTemplateId(stageId)))?.rejectRules, job, stages, st, fab);
+  const rule = firstMatchingRule(routingDefinition(st)?.rejectRules, job, stages, st, fab);
   const at = stages.findIndex(s => s.id === stageId);
   const targetId = rule ? resolveRuleTarget(stages, st, rule.to) : '';
   const targetAt = stages.findIndex(s => s.id === targetId);
@@ -50,6 +51,8 @@ interface SignoffRouting {
   /* the step this signoff is recorded on (a later step's id when the Type signs that step), as signed */
   recordedId: string;
   signed: WorkflowStage;
+  /* the signoff was rejected (its routing's Rejected when matched) */
+  rejected: boolean;
   /* the step it went back to, and the fit-up data as it was when going back to Fit or earlier blanked it */
   routedBack: { label: string; fabBefore?: SignoffInput[] } | null;
   /* the joint's new Refit # (a Cut) or Repair # (an NDT UNSAT), '' when unchanged */
@@ -63,9 +66,10 @@ interface SignoffRouting {
 
 /* engineeringHold: the signoff accepted deviations, so the joint goes to Engineering Hold.
    recorded: replaying a recorded signoff (replay-routing.ts): its decisions are taken as recorded, not
-   decided again, and nothing is checked; `now` is when it was signed. */
+   decided again, and nothing is checked; `now` is when it was signed.
+   tryOutcome: the routing preview's "If accepted" / "If rejected", in place of what the answers decide. */
 export function routeSignoff(wf: JobWorkflow, job: Job, stageId: string, engineeringHold = false,
-  recorded?: SignoffRoute, now = new Date().toISOString()): SignoffRouting {
+  recorded?: SignoffRoute, now = new Date().toISOString(), tryOutcome?: WorkflowStage['outcome']): SignoffRouting {
   let refitNumber = '';
   let repairNumber = '';
   const reasons: string[] = [];
@@ -76,22 +80,25 @@ export function routeSignoff(wf: JobWorkflow, job: Job, stageId: string, enginee
   if (accessError) throw new RoutingConfigurationError(accessError);
   /* a Type that loads a later step's definition (Layer's Final Weld) is that step's signoff */
   const asStepId = recorded ? recorded.asStep?.id ?? '' : signedAsStep(wf.stages, signing);
-  if (!recorded && isRepairStageId(stageId) && signing.result !== 'unsat') {
+  /* rejected as Rejected when says; a Type that signs a later step is that step's accepted signoff */
+  const rejected = recorded ? !!recorded.rejected
+    : !asStepId && (tryOutcome ? tryOutcome === 'rejected' : isRejected(signing, job, wf.stages, wf.fabricationData));
+  if (!recorded && isRepairStageId(stageId) && !rejected) {
     const error = repairCodeRoutingError(signing, job, wf.stages, getTemplates(job.jointType).find(t => t.id === 'repair'), wf.fabricationData);
     if (error) throw new RoutingConfigurationError(error);
   }
-  /* an UNSAT whose reject target is this step (Records Review's default): the signoff is recorded, but
+  /* a rejection whose reject target is this step (Records Review's default): the signoff is recorded, but
      the step isn't signed, so the joint stays there */
-  const rejectsToItself = recorded ? !!recorded.staysOn : !asStepId && signing.result === 'unsat'
+  const rejectsToItself = recorded ? !!recorded.staysOn : rejected
     && resolveRuleTarget(wf.stages, signing, rejectTarget(wf.stages, job, signing, stageId, wf.fabricationData).to) === stageId;
   const hadSignoff = recorded ? !!recorded.asStep?.hadSignoff : wf.history.some(h => h.stageId === stageId && h.section === 'Sign-off');
-  const route: SignoffRoute = { to: '', ...(asStepId ? { asStep: { id: asStepId, hadSignoff } } : {}), ...(rejectsToItself ? { staysOn: true } : {}) };
-  /* stages with no SAT/UNSAT choice are accepted by signing */
+  const route: SignoffRoute = { to: '', ...(asStepId ? { asStep: { id: asStepId, hadSignoff } } : {}),
+    ...(rejected ? { rejected: true } : {}), ...(rejectsToItself ? { staysOn: true } : {}) };
   let stages: WorkflowStage[] = asStepId ? signAsStep(wf.stages, stageId, asStepId, now, hadSignoff) : wf.stages.map(s => {
     if (s.id !== stageId) return s;
     return {
       ...s,
-      result: hasDecision(s) ? s.result : (s.result ?? 'sat'),
+      outcome: rejectsToItself ? null : rejected ? 'rejected' : 'accepted',
       signed: !rejectsToItself,
       signedAt: rejectsToItself ? null : now,
     };
@@ -100,7 +107,7 @@ export function routeSignoff(wf: JobWorkflow, job: Job, stageId: string, enginee
   const recordedId = asStepId || stageId;
   const st = stages.find(s => s.id === recordedId)!;
   if (asStepId) reasons.push(`${typeLabel(signing)} is ${st.label}'s signoff, so ${st.label} is signed`);
-  if (rejectsToItself) reasons.push(`rejected (UNSAT), and ${st.label}'s reject goes to itself, so the joint stays on ${st.label}`);
+  if (rejectsToItself) reasons.push(`rejected, and ${st.label}'s reject goes to itself, so the joint stays on ${st.label}`);
 
   /* go back (never un-sign): the current routing is set back to the target and every stage from
      there on comes up blank (routeBack). One History entry names where it went. */
@@ -212,15 +219,15 @@ export function routeSignoff(wf: JobWorkflow, job: Job, stageId: string, enginee
 
   if (recorded) {
     if (recorded.to) executeTarget(recorded.to, recorded.holdReason ?? '');
-  } else if (st.result === 'unsat' && !rejectsToItself) {
+  } else if (rejected && !rejectsToItself) {
     const { to, rule } = rejectTarget(stages, job, st, stageId, fabricationData);
     if (to) {
-      reasons.push(rule ? `Reject rule ${describeConditions(rule.when, job.jointType, stageConditionFields(job.jointType, st))} -> ${to}` : `Rejected (UNSAT) -> ${to}`);
-      executeTarget(to, rule ? rejectHoldReason(st, rule) : `${st.label} was UNSAT`);
+      reasons.push(rule ? `Reject rule ${describeConditions(rule.when, job.jointType, stageConditionFields(job.jointType, st))} -> ${to}` : `Rejected -> ${to}`);
+      executeTarget(to, rule ? rejectHoldReason(st, rule) : `${st.label} was rejected`);
     }
   }
-  if (!recorded && st.result !== 'unsat') {
-    const rule = firstMatchingRule((st.insertion?.definition ?? getTemplates(job.jointType).find(t => t.id === routingTemplateId(stageId)))?.thenRules, job, stages, signing, fabricationData);
+  if (!recorded && !rejected) {
+    const rule = firstMatchingRule(routingDefinition(st)?.thenRules, job, stages, signing, fabricationData);
     if (rule && (st.insertion || (isRepairStageId(stageId) && isCustomRepairCode(st.inputs['repairType'])) || isAddTarget(rule.to) || stages.some(s => s.id === resolveRuleTarget(stages, st, rule.to)))) {
       executeTarget(rule.to);
       reasons.push(`Then go to rule ${describeConditions(rule.when, job.jointType, stageConditionFields(job.jointType, signing))} -> ${RULE_TARGETS.find(t => t.id === rule.to)?.label ?? stages.find(s => s.id === rule.to)?.label ?? rule.to}`);
@@ -229,10 +236,10 @@ export function routeSignoff(wf: JobWorkflow, job: Job, stageId: string, enginee
 
   if (!recorded && st.insertion) {
     const definition = st.insertion.definition;
-    const matched = st.result === 'unsat'
+    const matched = rejected
       ? firstMatchingRule(definition.rejectRules, job, stages, signing, fabricationData)
       : firstMatchingRule(definition.thenRules, job, stages, signing, fabricationData);
-    if (!matched && !(st.result === 'unsat' && st.rejectToStage)) executeTarget('continue');
+    if (!matched && !(rejected && st.rejectToStage)) executeTarget('continue');
   }
 
   reasons.push(...lastingReasons(flagChanges, stages));
@@ -244,5 +251,5 @@ export function routeSignoff(wf: JobWorkflow, job: Job, stageId: string, enginee
   }
 
   stages = calculateRouting(job, { stages, fabricationData });
-  return { stages, fabricationData, recordedId, signed: st, routedBack, refitNumber, repairNumber, reasons, route };
+  return { stages, fabricationData, recordedId, signed: st, rejected, routedBack, refitNumber, repairNumber, reasons, route };
 }

@@ -13,7 +13,7 @@ import { keepLocalStorage, testJob } from '../../testing/test-job';
 const job = testJob({ nInd: '3' });
 const recalculate = (stages: WorkflowStage[]) => calculateRouting(job, { stages, fabricationData: {} });
 const find = (stages: WorkflowStage[], id: string) => stages.find(s => s.id === id)!;
-const signed = (s: WorkflowStage): WorkflowStage => ({ ...s, signed: true, signedAt: '2026-01-15T12:00:00.000Z', result: 'sat' });
+const signed = (s: WorkflowStage): WorkflowStage => ({ ...s, signed: true, signedAt: '2026-01-15T12:00:00.000Z', outcome: 'accepted' });
 
 /* the joint with Root NDT VT/5X failed and a Repair added after it; `weldRepair`: the Repair signed as
    Weld Repair and its Excavation NDT added */
@@ -25,7 +25,7 @@ function withRepair(weldRepair = false): WorkflowStage[] {
   repair.role = 'Foreman';
   if (weldRepair) repair = signed(repair);
   const added = weldRepair ? [repair, excavationNdtStageFor(job, ndt.inspectionType, repair.id)] : [repair];
-  return [...stages.slice(0, at), signed({ ...ndt, result: 'unsat' }), ...added, ...stages.slice(at + 1)];
+  return [...stages.slice(0, at), { ...signed(ndt), outcome: 'rejected', inputs: { ...ndt.inputs, result: 'unsat' } }, ...added, ...stages.slice(at + 1)];
 }
 
 describe('calculateRouting: added routings', () => {
