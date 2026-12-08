@@ -2,13 +2,14 @@
      correctRouting(key, routingId, changes, reason) = corrects editable answers on a signed routing (by
                                                        whoever could sign it as its Type, ViewerService.canCorrect);
      setFabricationData(key, field, value)           = one Fabrication field, while it's editable;
-     addReference(key, name) / removeReference(key, id) = the References panel's file names.
+     addReference(key, name, source?) / removeReference(key, id) = the References panel's file names
+                                                       (source: the routing signed or corrected).
    The Correct dialog uses correctRouting and Joint Details uses setFabricationData; the References
    panel still calls ReferenceService directly. Each answers { ok: true, data } or
    { ok: false, error, title } (jointFailure), never throws. */
 import { inject, Injectable } from '@angular/core';
 import { ViewerService } from '../access-logic/viewer.service';
-import type { Reference } from '../model/workflow-types';
+import type { Reference, ReferenceSource } from '../model/workflow-types';
 import { ReferenceService } from '../services/reference.service';
 import { FabricationDataService } from '../services/fabrication-data.service';
 import { fabricationFieldsShown } from '../fabrication-logic/fabrication-form';
@@ -79,12 +80,12 @@ export class JointRecordEditsService {
     return { ok: true, data: { routingId } };
   }
 
-  addReference(key: JointKey, name: string): JointResult<{ references: Reference[] }> {
+  addReference(key: JointKey, name: string, source?: ReferenceSource): JointResult<{ references: Reference[] }> {
     const found = findJoint(key);
     if (!found.ok) return found;
     if (!this.viewer.canEditReferences(found.data.jointType)) return denied();
     if (!name.trim()) return jointFailure('Enter the reference file name.', 'Name required');
-    this.references.addReference(found.data, name.trim());
+    this.references.addReference(found.data, name.trim(), source);
     return { ok: true, data: { references: [...this.store.workflowFor(found.data)().references] } };
   }
 

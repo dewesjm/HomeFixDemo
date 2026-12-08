@@ -32,6 +32,18 @@ describe('ReferenceService', () => {
     expect(entry?.to).toBe('photo.jpg');
   });
 
+  it('records where a reference was added and logs it against that routing', () => {
+    service.addReference(job, 'film.pdf', { kind: 'correction', routing: 'Root NDT RT/UT' });
+    const wf = store.workflowFor(job)();
+    expect(wf.references[0].source).toEqual({ kind: 'correction', routing: 'Root NDT RT/UT' });
+    const added = wf.history.find(h => h.action === 'Reference added (correction)');
+    expect(added?.routing).toBe('Root NDT RT/UT');
+
+    service.removeReference(job, wf.references[0].id);
+    const removed = store.workflowFor(job)().history.find(h => h.action === 'Reference removed (correction)');
+    expect(removed?.routing).toBe('Root NDT RT/UT');
+  });
+
   it('assigns distinct ids to references added back to back', () => {
     service.addReference(job, 'a.jpg');
     service.addReference(job, 'b.jpg');

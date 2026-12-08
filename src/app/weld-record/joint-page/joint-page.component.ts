@@ -438,7 +438,9 @@ export class JointPageComponent implements OnDestroy {
 
   addReferences(files: FileList) {
     if (!this.canEditReferences() || !this.job) return;
-    for (const f of Array.from(files)) this.referenceService.addReference(this.job, f.name);
+    const stage = this.wf?.().stages[this.selectedRouting()];
+    const source = stage ? { kind: 'signoff' as const, routing: stage.label } : undefined;
+    for (const f of Array.from(files)) this.referenceService.addReference(this.job, f.name, source);
   }
   removeReference(id: string) {
     if (this.canEditReferences() && this.job) this.referenceService.removeReference(this.job, id);

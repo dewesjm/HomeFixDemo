@@ -101,7 +101,8 @@ export class CorrectStageDialogComponent {
   addReferences(files: FileList) {
     const t = this.target();
     if (!t) return;
-    for (const f of Array.from(files)) this.editsService.addReference(t.job, f.name);
+    const source = { kind: 'correction' as const, routing: this.stage()?.label ?? '' };
+    for (const f of Array.from(files)) this.editsService.addReference(t.job, f.name, source);
   }
 
   removeReference(id: string) {

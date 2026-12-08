@@ -5,11 +5,12 @@
   @if (references().length) {
     <div class="overflow-x-auto">
     <table class="table table-sm">
-      <thead><tr><th>File</th><th>Added by</th><th>When</th><th class="w-3r"></th></tr></thead>
+      <thead><tr><th>File</th><th>Source</th><th>Added by</th><th>When</th><th class="w-3r"></th></tr></thead>
       <tbody>
         @for (a of references(); track a.id) {
           <tr>
             <td><svg lucideFile class="size-4 mr-xs inline"></svg>{{ a.name }}</td>
+            <td>{{ a.source ? a.source.routing + ' ' + a.source.kind : '' }}</td>
             <td>{{ a.addedBy }}</td>
             <td>{{ a.addedAt | appDateTime }}</td>
             <td>

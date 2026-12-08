@@ -71,6 +71,14 @@ export interface Reference {
   name: string;           /* filename, files not actually uploaded here */
   addedBy: string;
   addedAt: string;        /* ISO string */
+  /* where it was added: a routing's signoff form or the Correct window for a routing; unset when added
+     through the Joint Record Edits service */
+  source?: ReferenceSource;
+}
+
+export interface ReferenceSource {
+  kind: 'signoff' | 'correction';
+  routing: string;        /* the routing's label */
 }
 
 export interface JobWorkflow {

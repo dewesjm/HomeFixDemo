@@ -99,6 +99,7 @@ test('References: added and removed on the RT form, kept through signoff and rel
   await referencesPanel(panel).getByRole('button', { name: 'Remove rt-film-01.pdf' }).click();
   await expect(referencesPanel(panel).locator('tbody tr')).toHaveCount(1);
   await expect(referencesPanel(panel)).toContainText('rt-film-02.pdf');
+  await expect(referencesPanel(panel)).toContainText('Root NDT RT/UT signoff');
 
   await panel.getByRole('combobox', { name: 'Procedure Used for Inspection*' }).selectOption({ label: 'ASTM E1032' });
   await panel.getByRole('combobox', { name: /^Degree of RT Performed/ }).selectOption('60');
@@ -111,7 +112,7 @@ test('References: added and removed on the RT form, kept through signoff and rel
   await openHistory(page, ROOT_RT_JOINT);
   const history = page.locator('main');
   await expect(history).toContainText('Root NDT RT/UT - Signed off');
-  await expect(history.locator('tr').filter({ hasText: 'Reference added' })).toHaveCount(2);
+  await expect(history.locator('tr').filter({ hasText: 'Reference added (signoff)' })).toHaveCount(2);
   await expect(history.locator('tr').filter({ hasText: 'Reference removed' })).toHaveCount(1);
 
   await page.reload();
@@ -123,4 +124,5 @@ test('References: added and removed on the RT form, kept through signoff and rel
   await addReference(dialog, 'rt-film-03.pdf');
   await dialog.getByRole('button', { name: 'Cancel' }).click();
   await expect(page.locator('main tr').filter({ hasText: 'Reference added' })).toHaveCount(3);
+  await expect(page.locator('main tr').filter({ hasText: 'Reference added (correction)' })).toContainText('Root NDT RT/UT');
 });
