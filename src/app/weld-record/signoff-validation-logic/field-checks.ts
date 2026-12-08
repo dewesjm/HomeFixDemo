@@ -1,8 +1,9 @@
 /* A field's Checks from Admin > Signoff Type Forms (FieldActivation.checks): its value compared with a
    number, another field on the form, or a joint detail. The first check that fails is the field's
    error and blocks signing. Numbers compare as numbers; equals / not equals compare text when either
-   side isn't a number. NC or blank on either side skips the comparison (blank is the Required rule's,
-   and a value that isn't a number is the Format's). */
+   side isn't a number. NC or blank on either side skips the comparison (blank is the Required rule's).
+   For at least / at most / between, a value that isn't a number (e.g. NA) fails against a number, and
+   a side that isn't a number (e.g. a joint's NA) is no limit. A text field's Format error shows first. */
 import { CheckOperand, CheckRule, FieldCheck } from '../../data/signoff-type-forms';
 import { FormReader, formConditionMatches, selfKey } from '../conditions-logic/form-conditions';
 import { hasClauses } from '../conditions-logic/condition-group';
@@ -50,9 +51,9 @@ function fails(rule: CheckRule, value: string, low: string, high: string): boole
     const same = Number.isFinite(n) && Number.isFinite(m) ? n === m : value === low;
     return rule === 'equals' ? !same : same;
   }
-  const n = asNumber(value);
-  if (!Number.isFinite(n)) return false;
   const lo = asNumber(low), hi = asNumber(high);
+  const n = asNumber(value);
+  if (!Number.isFinite(n)) return Number.isFinite(lo) || (rule === 'between' && Number.isFinite(hi));
   if (rule === 'atLeast') return Number.isFinite(lo) && n < lo;
   if (rule === 'atMost') return Number.isFinite(lo) && n > lo;
   return (Number.isFinite(lo) && n < lo) || (Number.isFinite(hi) && n > hi);
@@ -71,9 +72,21 @@ export function checkError(checks: FieldCheck[] | undefined, label: string, raw:
   return '';
 }
 
-/* the error for one field of a step ('' = none) */
+/* the error for one field of a step ('' = none), naming the field by its catalog label (the drawn
+   label may carry a "(Required: ...)" note) */
 export function stageCheckError(stage: WorkflowStage, field: { key: string; label: string }, raw: string | undefined, ctx: FormReader): string {
-  return checkError(fieldActivation(stage, field.key).checks, field.label, raw, ctx);
+  return checkError(fieldActivation(stage, field.key).checks, lookupCatalogField(field.key)?.label ?? field.label, raw, ctx);
+}
+
+/* the highest number the step's At least checks on `key` ask for right now (their When holds); 0 = none */
+export function atLeastRequired(stage: WorkflowStage, key: string, ctx: FormReader): number {
+  let most = 0;
+  for (const c of fieldActivation(stage, key).checks ?? []) {
+    if (c.rule !== 'atLeast' || !formConditionMatches(c.when, ctx)) continue;
+    const n = asNumber(operandValue(c.value, ctx));
+    if (Number.isFinite(n)) most = Math.max(most, n);
+  }
+  return most;
 }
 
 /* the keys of the step's fields whose Checks compare with `key` (another field on the form), so

@@ -74,10 +74,11 @@ describe('field checks', () => {
     expect(checkError([{ ...eq, rule: 'notEquals' }], 'X', 'B', ctx({}, { grade: 'A' }))).toBe('');
   });
 
-  it('at least / at most skip a value or limit that is not a number, and a missing operand', () => {
+  it('at least / at most skip a limit that is not a number and a missing operand; a value that is not a number fails a number', () => {
     const atMost: FieldCheck = { rule: 'atMost', value: { from: 'number', value: 'x' } };
     expect(checkError([atMost], 'X', '5', ctx({}))).toBe('');
-    expect(checkError([{ rule: 'atLeast', value: { from: 'number', value: '10' } }], 'X', 'abc', ctx({}))).toBe('');
+    expect(checkError([{ rule: 'atLeast', value: { from: 'number', value: '10' } }], 'X', 'NA', ctx({}))).toBe('X must be at least 10');
+    expect(checkError([{ rule: 'atLeast', value: { from: 'number', value: 'NA' } }], 'X', 'NA', ctx({}))).toBe('');
     expect(checkError([{ rule: 'atLeast', value: undefined as never }], 'X', '5', ctx({}))).toBe('');
     expect(checkError(undefined, 'X', '5', ctx({}))).toBe('');
     expect(checkError([between], 'X', '10', ctx({ phMin: '50' }))).toBe('X must be at least 50');

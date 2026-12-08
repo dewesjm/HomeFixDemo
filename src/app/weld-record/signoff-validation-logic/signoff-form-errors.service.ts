@@ -70,8 +70,9 @@ export class SignoffFormErrorsService {
     const live = this.liveStage(stageId);
     const wf = this.src?.wf();
     const job = this.src?.job;
+    const condCtx = live && wf ? formReader(live, job, wf.stages, wf.fabricationData) : undefined;
     const fields = live && wf && job ? fieldsShown(live, job, wf.stages, wf.fabricationData) : [];
-    this.errors.set(withoutMootErrors(errorsAfterSelect(this.errors(), live, job, stageId, fieldKey), live, stageId, fields));
+    this.errors.set(withoutMootErrors(errorsAfterSelect(this.errors(), live, stageId, fieldKey, fields, condCtx), live, stageId, fields));
   }
 
   /* steps Signoff has been pressed on; their lines beside Signoff then stay up until fixed */

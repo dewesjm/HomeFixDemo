@@ -10,7 +10,7 @@ export const STORAGE = {
   structuralStageTemplates: 'welding:structural:stage-templates:v2',
   structuralSignoffTypeRouting: 'welding:structural:signoff-type-routing:v2',
   structuralSignoffTypes: 'welding:structural:signoff-types:v2',
-  structuralStepFieldConfig: 'welding:structural:step-field-config:v13',
+  structuralStepFieldConfig: 'welding:structural:step-field-config:v14',
   penetrants: 'welding:penetrants:v1',
   inspectionProcedures: 'welding:inspection-procedures:v1',
   defectCodes: 'welding:defect-codes:v1',
@@ -53,7 +53,7 @@ export const STORAGE = {
   makeupHistory: 'welding:makeup-history:v1',
   qualConditions: 'welding:qual-conditions:v10',
   featureToggles: 'welding:feature-toggles:v1',
-  stepFieldConfig: 'welding:step-field-config:v32',
+  stepFieldConfig: 'welding:step-field-config:v33',
   signoffFormFields: 'welding:signoff-form-fields:v5',
   attributeCodeExceptions: 'welding:attribute-code-exceptions:v2',
 } as const;

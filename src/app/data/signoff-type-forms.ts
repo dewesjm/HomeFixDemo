@@ -13,7 +13,7 @@ import { ConditionGroup } from '../weld-record/conditions-logic/condition-group'
 import { all, any, is } from '../weld-record/conditions-logic/condition-builders';
 import { selfKey } from '../weld-record/conditions-logic/form-conditions';
 import { type FieldFill } from '../weld-record/catalogs/field-catalog';
-import { ENGINEERING_OVERRIDE_KEY, REJECTED_PHASE_NQC_UTRT_KEY, REJECTED_PHASE_UTRT_KEY } from '../weld-record/signoff-forms-logic/stage-property-keys';
+import { ENGINEERING_OVERRIDE_KEY, REJECTED_PHASE_NQC_UTRT_KEY, REJECTED_PHASE_UTRT_KEY, ROUTING_ID_KEY } from '../weld-record/signoff-forms-logic/stage-property-keys';
 import { FILLER_KEYS } from '../weld-record/signoff-forms-logic/weld-fields';
 
 /* One activated field within a step, with all of its rules: nothing comes from Admin > Signoff Form Fields */
@@ -28,9 +28,6 @@ export interface FieldActivation {
   requiredIf?: ConditionGroup;
   /* the error shown when it's required and left empty (or unchecked); unset = the standard wording */
   requiredMessage?: string;
-  /* Degree of RT Performed: at least the joint's RT Degree for the routing's phase (Root or Final);
-     unset = no minimum from the form (Attribute Code Exceptions can still set one) */
-  minimum?: 'jointRtDegree';
   /* Checks on the value typed in, in order (signoff-validation-logic/field-checks.ts): the first that
      fails is the field's error and blocks signing */
   checks?: FieldCheck[];
@@ -98,6 +95,10 @@ const betweenFields = (low: string, high: string): FieldCheck[] =>
 /* an Actual Max no lower than its Actual Min */
 const notBelow = (minKey: string, message: string): FieldCheck =>
   ({ rule: 'atLeast', value: { from: 'field', key: minKey }, message });
+/* Degree of RT Performed: at least the joint's RT Degree for the phase, on that phase's RT/UT routing
+   (regular or NQC) */
+const atLeastJointRt = (detail: 'rtRoot' | 'rtFinal', phase: 'root' | 'final'): FieldCheck =>
+  ({ rule: 'atLeast', value: { from: 'jointDetail', key: detail }, when: all(is(selfKey(ROUTING_ID_KEY), `${phase}-ndt-utrt`, `nqc-${phase}-ndt-utrt`)) });
 const ncFrom = (requirement: string): FieldFill => ({ from: 'thisStep', fieldKey: requirement, when: ifNc(requirement) });
 const fieldIs = (key: string, equals: string): ConditionGroup => all(is(selfKey(key), equals));
 const jointIs = (key: string, equals: string): ConditionGroup => all(is(key, equals));
@@ -198,7 +199,7 @@ const NDT_TYPES: TypeDefinition[] = [
   ndtType('mt', [{ key: 'idAccessible' }, INSPECTION_RESULTS]),
   ndtType('pt', [{ key: 'idAccessible' }, { key: 'penetrantManufacturer' }, same('penetrantType'), INSPECTION_RESULTS]),
   ndtType('ut', [INSPECTION_RESULTS, { key: 'references' }]),
-  ndtType('rt', [{ key: 'degreeRt', minimum: 'jointRtDegree' }, same('rtFileNumber'), INSPECTION_RESULTS, { key: 'defectCode', width: 320 }, { key: 'references' }]),
+  ndtType('rt', [{ key: 'degreeRt', checks: [atLeastJointRt('rtRoot', 'root'), atLeastJointRt('rtFinal', 'final')] }, same('rtFileNumber'), INSPECTION_RESULTS, { key: 'defectCode', width: 320 }, { key: 'references' }]),
 ];
 
 const RECORDS_REVIEW_FIELDS: FieldActivation[] = [

@@ -89,9 +89,11 @@ describe('joint-form sign-validation', () => {
     expect(rt).withContext('fixture joint has a Root RT/UT routing').toBeDefined();
     const stage = { ...rt, inspectionType: 'rt', signoffType: 'rt', inputs: { degreeRt: '60' } };
     expect(stageFieldErrors(stage, ctxFor(j, stage))['root-ndt-utrt:degreeRt']).toBe('Degree of RT Performed must be at least 360');
-    expect(errorsAfterSelect({}, stage, j, 'root-ndt-utrt', 'degreeRt')['root-ndt-utrt:degreeRt']).toBe('Degree of RT Performed must be at least 360');
+    const afterSelect = (errors: Record<string, string>, st: WorkflowStage) =>
+      errorsAfterSelect(errors, st, 'root-ndt-utrt', 'degreeRt', ctxFor(j, st).visibleFields, formReader(st, j, [st]));
+    expect(afterSelect({}, stage)['root-ndt-utrt:degreeRt']).toBe('Degree of RT Performed must be at least 360');
     const matched = { ...stage, inputs: { degreeRt: '360' } };
-    expect(errorsAfterSelect({ 'root-ndt-utrt:degreeRt': 'x' }, matched, j, 'root-ndt-utrt', 'degreeRt')['root-ndt-utrt:degreeRt']).toBeUndefined();
+    expect(afterSelect({ 'root-ndt-utrt:degreeRt': 'x' }, matched)['root-ndt-utrt:degreeRt']).toBeUndefined();
     const na = { ...stage, inputs: { degreeRt: 'NA' } };
     expect(stageFieldErrors(na, ctxFor(j, na))['root-ndt-utrt:degreeRt']).toBe('Degree of RT Performed must be at least 360');
   });

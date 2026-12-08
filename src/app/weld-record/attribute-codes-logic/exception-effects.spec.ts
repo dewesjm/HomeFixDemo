@@ -7,6 +7,7 @@ import { WorkflowStage } from '../model/workflow-types';
 
 import { routeSignoff } from '../routing-logic/on-signoff/signoff-routing';
 import { rtDegreeRequired } from '../signoff-forms-logic/rt-degree-minimum';
+import { formReader } from '../signoff-forms-logic/condition-context';
 import { DEFAULT_TYPE_DEFINITIONS, setStepFieldConfig, resetStepFieldConfig } from '../../data/signoff-type-forms';
 import { typeValues } from '../signoff-forms-logic/stage-rules';
 import { attributeAccessError } from './attribute-validation';
@@ -52,22 +53,23 @@ describe('Attribute Code Exceptions', () => {
   it('LR adds RT to Layer MT/PT with a 60 degree minimum', () => {
     const s = stage(buildStages(job('LR', { ndtEach: 'PT' })), 'layer-ndt-mtpt')!;
     expect(types(s)).toContain('rt');
-    expect(rtDegreeRequired(undefined, { ...s, ...typeValues('rt') })).toBe('60');
+    const r = { ...s, ...typeValues('rt') };
+    expect(rtDegreeRequired(r, formReader(r, undefined, [r]))).toBe('60');
   });
 
-  it('an RT signoff needs the highest of the RT form rule and the code minimum', () => {
+  it('an RT signoff needs the highest of the RT form check and the code minimum', () => {
     const j = job('RI', { rtFinal: '100' });
     const s = { ...stage(buildStages(j), 'final-ndt-utrt')!, ...typeValues('rt') };
-    expect(rtDegreeRequired(j, s)).toBe('100');
+    expect(rtDegreeRequired(s, formReader(s, j, [s]))).toBe('100');
     setStepFieldConfig('pipe', DEFAULT_TYPE_DEFINITIONS.map(d => d.typeId !== 'rt' ? d
       : { ...d, fields: d.fields.map(f => f.key === 'degreeRt' ? { key: f.key, line: f.line } : f) }));
-    expect(rtDegreeRequired(j, s)).toBe('60');
+    expect(rtDegreeRequired(s, formReader(s, j, [s]))).toBe('60');
   });
 
-  it('the RT form rule reads the joint RT Degree with no code', () => {
+  it('the RT form check reads the joint RT Degree with no code', () => {
     const j = job('', { rtRoot: '75' });
     const s = { ...stage(buildStages(j), 'root-ndt-utrt')!, ...typeValues('rt') };
-    expect(rtDegreeRequired(j, s)).toBe('75');
+    expect(rtDegreeRequired(s, formReader(s, j, [s]))).toBe('75');
   });
 
   it('PR asks ID accessible on Final MT/PT; Yes drops Final RT/UT, No keeps it', () => {

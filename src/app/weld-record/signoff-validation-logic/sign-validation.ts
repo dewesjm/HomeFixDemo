@@ -7,7 +7,7 @@ import { attributeAccessError } from '../attribute-codes-logic/attribute-validat
 import { Job } from '../../data/jobs';
 import { WorkflowStage } from '../model/workflow-types';
 import { checksFabrication } from '../fabrication-logic/fabrication-steps';
-import { rtDegreeRequired, rtDegrees } from '../signoff-forms-logic/rt-degree-minimum';
+import { DEGREE_RT_KEY, formRtDegree, rtDegrees } from '../signoff-forms-logic/rt-degree-minimum';
 import { inspectionTypeRequired } from '../signoff-forms-logic/stage-rules';
 import { isRejected, rejectionFieldKeys } from '../routing-logic/rejection';
 import { standardRequiredMessage } from '../signoff-forms-logic/field-rules';
@@ -42,13 +42,13 @@ function rejectedWithoutTarget(stage: WorkflowStage, ctx: SignContext): boolean 
   return isRejected(withoutHiddenAnswers(stage, ctx.job, stages, ctx.fab), ctx.job, stages, ctx.fab);
 }
 
-/* RT NDT: Degree of RT Performed must be at least the required degree (rt-degree-minimum.ts), compared
-   as plain numbers of degrees; NA or blank counts as none. '' when it is enough. */
-function rtDegreeError(job: Job | undefined, stage: WorkflowStage): string {
-  if (stage.inspectionType !== 'rt') return '';
-  const required = rtDegreeRequired(job, stage);
-  return required && rtDegrees(stage.inputs['degreeRt']) < rtDegrees(required)
-    ? `Degree of RT Performed must be at least ${required}` : '';
+/* A shown Degree of RT Performed below an Attribute Code Exceptions minimum on the routing, when that minimum
+   is higher than the form's At least checks ask for (they give their own error): compared as plain
+   numbers of degrees, NA or blank counting as none. '' when it is enough. */
+function attributeRtError(stage: WorkflowStage, ctx: FormReader): string {
+  const min = stage.attributeRules?.minRt ?? 0;
+  const value = stage.inputs[DEGREE_RT_KEY];
+  return min > formRtDegree(stage, ctx) && rtDegrees(value) < min ? `Degree of RT Performed must be at least ${min}` : '';
 }
 
 /* the error for a required field left empty (a verify-grid row left unchecked): its definition's
@@ -119,8 +119,8 @@ export function signProblems(stage: WorkflowStage, ctx: SignContext): SignProble
   const references = drawnRule(stage, ctx, 'references');
   if (references.required && !ctx.referenceCount) onField('references', references.requiredMessage || standardRequiredMessage('references', 'References'));
 
-  const rt = rtDegreeError(ctx.job, stage);
-  if (rt) onField('degreeRt', rt);
+  const rt = ctx.visibleFields.some(f => f.key === DEGREE_RT_KEY && !f.disabled) ? attributeRtError(stage, condCtx) : '';
+  if (rt) onField(DEGREE_RT_KEY, rt);
   for (const f of missingSignoffFields(stage, ctx)) onField(f.key, requiredError(f));
   for (const f of visibleSignoffFields(stage, ctx.job, ctx.fab, ctx.stages ?? [])) {
     const val = stage.signoffInputs[f.key];
@@ -142,14 +142,19 @@ export function generalSignProblems(stage: WorkflowStage, ctx: SignContext): str
   return signProblems(stage, ctx).filter(p => !p.field).map(p => p.message);
 }
 
-/* `errors` after a select field changes: its error is cleared, except a Degree of RT Performed that
-   is less than the job's required degree, which is flagged right away. `stage` is the live stage. */
-export function errorsAfterSelect(errors: Record<string, string>, stage: WorkflowStage | undefined, job: Job | undefined, stageId: string, fieldKey: string): Record<string, string> {
+/* `errors` after a select field changes: its error is cleared, except a value its Checks (or an
+   Attribute Code Exceptions Degree of RT minimum) reject, which is flagged right away. `stage` is the
+   live stage, `fields` its shown fields. */
+export function errorsAfterSelect(errors: Record<string, string>, stage: WorkflowStage | undefined, stageId: string, fieldKey: string,
+    fields: FormField[], condCtx: FormReader | undefined): Record<string, string> {
   const key = `${stageId}:${fieldKey}`;
   const next = { ...errors };
   delete next[key];
-  const rt = fieldKey === 'degreeRt' && stage?.inputs['degreeRt'] ? rtDegreeError(job, stage) : '';
-  if (rt) next[key] = rt;
+  const field = fields.find(f => f.key === fieldKey);
+  const value = stage?.inputs[fieldKey];
+  if (!stage || !condCtx || !field || field.disabled || !value) return next;
+  const problem = stageCheckError(stage, field, value, condCtx) || (fieldKey === DEGREE_RT_KEY ? attributeRtError(stage, condCtx) : '');
+  if (problem) next[key] = problem;
   return next;
 }
 

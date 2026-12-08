@@ -44,7 +44,7 @@ function fieldUses(on: boolean): Record<string, string> {
 const CHOICE_USES: Record<string, string> = {
   weldProcess: 'The WTN fills Weld Process by stored value: a removed choice can no longer be filled.',
   idAccessible: 'The attribute rules read the stored yes / no.',
-  degreeRt: 'The required RT degree check compares these stored values.',
+  degreeRt: 'An Attribute Code Exceptions minimum compares these stored values as numbers (NA counts as none).',
 };
 
 /* the built-in rules that read the field ('' = none) */

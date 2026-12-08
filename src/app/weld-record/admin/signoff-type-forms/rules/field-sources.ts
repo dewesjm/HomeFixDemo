@@ -39,10 +39,10 @@ export function fillSourceFields(sourceId: string, thisStep: { acts: FieldActiva
   return keys.map(key => ({ key, label: label(key) }));
 }
 
-/* Checks are for fields a value is typed into: Text and Number */
+/* Checks are for fields with a value: Text, Number and droplists (e.g. Degree of RT Performed) */
 export function canCheck(key: string): boolean {
   const type = lookupCatalogField(key)?.type;
-  return (type === 'text' || type === 'number') && !isAlwaysReadOnly(key);
+  return (type === 'text' || type === 'number' || type === 'select') && !isAlwaysReadOnly(key);
 }
 
 /* a field whose Options from is one EWACC field but whose Prepopulated from EWACC rule fills from

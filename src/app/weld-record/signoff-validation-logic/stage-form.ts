@@ -9,7 +9,7 @@ import { Job } from '../../data/jobs';
 import { WorkflowStage } from '../model/workflow-types';
 import { ACTUAL_REQUIREMENT, SHOW_WELD_OVERRIDES } from '../signoff-forms-logic/weld-fields';
 import { ewaccChoices, hasEwaccRule, isFilledByRule } from '../signoff-forms-logic/field-fill';
-import { rtDegreeRequired } from '../signoff-forms-logic/rt-degree-minimum';
+import { DEGREE_RT_KEY, rtDegreeRequired } from '../signoff-forms-logic/rt-degree-minimum';
 import { formConditionMatches, readsSelfOnly } from '../conditions-logic/form-conditions';
 import { NEEDS_OTHER_ROUTINGS } from '../signoff-forms-logic/stage-property-keys';
 import { formReader } from '../signoff-forms-logic/condition-context';
@@ -92,8 +92,8 @@ function baseFieldOptions(f: FormField, stage: WorkflowStage, ctx: StageFormCont
   const job = ctx.job;
   const lists = adminLists(f, stage);
   if (lists) return { ...f, options: withSavedValue(lists.offered, stage.inputs[f.key] ?? '', lists.all) };
-  if (f.key === 'degreeRt') {
-    const required = rtDegreeRequired(job, stage);
+  if (f.key === DEGREE_RT_KEY) {
+    const required = rtDegreeRequired(stage, formReader(stage, job, ctx.stages, ctx.fab));
     return required ? { ...f, label: `${f.label} (Required: ${required})` } : f;
   }
   /* engineering override: a field EWACC would fill is typed by hand, no list (a filler prepopulated

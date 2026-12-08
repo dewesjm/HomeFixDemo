@@ -341,19 +341,6 @@ export class AdminSignoffTypeFormsComponent {
     return standardRequiredMessage(key, label);
   }
 
-  /* Degree of RT Performed's minimum (rt-degree-minimum.ts); '' = none */
-  minimumOf(key: string): string {
-    return this.activation(key).minimum ?? '';
-  }
-
-  setMinimum(key: string, minimum: string) {
-    this.editing.update(e => e && { ...e, fieldActivations: e.fieldActivations.map(a => {
-      if (a.key !== key) return a;
-      const { minimum: _old, ...rest } = a;
-      return minimum === 'jointRtDegree' ? { ...rest, minimum } : rest;
-    }) });
-  }
-
   setRequiredMessage(key: string, message: string) {
     this.editing.update(e => e && { ...e, fieldActivations: e.fieldActivations.map(a => a.key === key ? withRequiredMessage(a, message) : a) });
   }
@@ -500,7 +487,7 @@ export class AdminSignoffTypeFormsComponent {
     return operandChoices(form, joint, this.checksOf(key).flatMap(c => [c.value, c.high]));
   }
 
-  /* Checks are for fields a value is typed into: Text and Number */
+  /* Checks are for fields with a value: Text, Number and droplists */
   readonly canCheck = canCheck;
 
   fieldLabel(key: string): string {
