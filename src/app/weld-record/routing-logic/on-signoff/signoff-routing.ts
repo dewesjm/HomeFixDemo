@@ -1,5 +1,5 @@
 /* Signoff routing decisions; SignoffService owns saving and History. */
-import { repairCodeRoutingError, isCustomRepairCode } from './repair-code-rules';
+import { repairCodeRoutingError } from './repair-code-rules';
 import { attributeAccessError } from '../../attribute-codes-logic/attribute-validation';
 import { attributeTypeSettings } from '../../attribute-codes-logic/exception-effects';
 import { resolveInsertion } from '../inserted-routing/generic-insertion';
@@ -189,7 +189,7 @@ export function routeSignoff(wf: JobWorkflow, job: Job, stageId: string, enginee
     }
     const target = stages.find(s => s.id === resolveRuleTarget(stages, st, destination));
     if (!target) {
-      if (!recorded && (st.insertion || (isRepairStageId(stageId) && isCustomRepairCode(st.inputs['repairType'])))) throw new RoutingConfigurationError(`Destination ${destination} has no routing context.`);
+      if (!recorded && (st.insertion || isRepairStageId(stageId))) throw new RoutingConfigurationError(`Destination ${destination} has no routing context.`);
       return;
     }
     const to = stages.findIndex(s => s.id === target.id);
@@ -228,7 +228,7 @@ export function routeSignoff(wf: JobWorkflow, job: Job, stageId: string, enginee
   }
   if (!recorded && !rejected) {
     const rule = firstMatchingRule(routingDefinition(st)?.thenRules, job, stages, signing, fabricationData);
-    if (rule && (st.insertion || (isRepairStageId(stageId) && isCustomRepairCode(st.inputs['repairType'])) || isAddTarget(rule.to) || stages.some(s => s.id === resolveRuleTarget(stages, st, rule.to)))) {
+    if (rule && (st.insertion || isRepairStageId(stageId) || isAddTarget(rule.to) || stages.some(s => s.id === resolveRuleTarget(stages, st, rule.to)))) {
       executeTarget(rule.to);
       reasons.push(`Then go to rule ${describeConditions(rule.when, job.jointType, stageConditionFields(job.jointType, signing))} -> ${RULE_TARGETS.find(t => t.id === rule.to)?.label ?? stages.find(s => s.id === rule.to)?.label ?? rule.to}`);
     }

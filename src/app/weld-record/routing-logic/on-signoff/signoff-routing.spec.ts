@@ -66,12 +66,15 @@ describe('Inserted routing table decisions', () => {
     expect(activeStageId(wf.stages)).toBe('tack');
     expect(stage(wf, 'root-ndt-mtpt').signed).toBeFalse();
   });
-  it('removing the Repair rules removes the coded repair branching', () => {
-    repair();
-    updateStageTemplate('pipe', 'repair', { thenRules: [] });
-    weldRepair();
-    expect(wf.stages.some(s => s.id === 'excavation-ndt')).toBeFalse();
-  });
+  for (const code of ['grind', 'weld-repair', 'cut']) {
+    it(`${code} with no matching Repair rule blocks signing, like any Repair Code`, () => {
+      repair();
+      updateStageTemplate('pipe', 'repair', { thenRules: [] });
+      expect(() => sign('repair', { inputs: { ...stage(wf, 'repair').inputs, repairType: code } }))
+        .toThrowError(/has no matching Repair destination rule/);
+      expect(wf.stages.some(s => s.id === 'excavation-ndt')).toBeFalse();
+    });
+  }
   for (const phase of ['root', 'layer', 'final']) {
     for (const nInd of ['1', '3']) {
       it(`resolves ${phase} rejecting NDT for Nuclear Indicator ${nInd}`, () => {
