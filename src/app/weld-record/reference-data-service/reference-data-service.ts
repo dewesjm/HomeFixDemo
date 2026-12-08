@@ -1,5 +1,4 @@
 import { ALL_QUALS } from '../qualifications-logic/qualifications';
-import { getDefectCodes as loadDefectCodes } from '../../data/defect-codes';
 import { getRepairCodes as loadRepairCodes } from '../../data/repair-codes';
 import { getLocations as loadLocations } from '../../data/locations';
 import { loadRoutingSettings } from '../../data/routing-settings';
@@ -11,10 +10,6 @@ import { savedFormFields } from '../signoff-forms-logic/form-field-edits';
 
 export function getQualifications() {
   return { ok: true as const, data: { qualifications: [...ALL_QUALS] } };
-}
-
-export function getDefectCodes() {
-  return { ok: true as const, data: { defectCodes: loadDefectCodes() } };
 }
 
 export function getRepairCodes() {

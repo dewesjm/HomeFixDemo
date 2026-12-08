@@ -18,7 +18,6 @@ import { effectiveShowIf } from '../signoff-forms-logic/field-rules';
 import { definedFields } from '../signoff-forms-logic/shown-fields';
 import { filteredValues } from '../signoff-forms-logic/filtered-by';
 import { inspectionProcedureOptions } from '../../data/inspection-procedures';
-import { defectCodeOptions } from '../../data/defect-codes';
 import {
   getGwpOptions, getAllGwpOptions, getWtnOptions, getGwpDescription,
   getWtnDescription, getProcedureOverride, getFillerMetalTypeOptions, getFillerMetalSizeOptions,
@@ -49,16 +48,16 @@ export function visibleStageFields(stage: WorkflowStage, ctx: StageFormContext):
 
 type Option = { label: string; value: string };
 
-/* Sources whose list can stop offering a value already saved on a routing (made inactive, removed, or
-   not offered for this Type). `all` includes inactive entries, for the saved value's label. */
+/* Lists that can stop offering a value already saved on a routing (made inactive, removed, or not
+   offered for this Type): some sources, and a typed list (a choice removed on Admin > Signoff Form
+   Fields shows as its stored value). `all` includes inactive entries, for the saved value's label. */
 function adminLists(f: FormField, stage: WorkflowStage): { offered: Option[]; all?: Option[] } | undefined {
   switch (f.optionsFrom) {
     case 'Navwald > Weld Positions': return { offered: weldPositionOptions() };
     case 'Admin > Repair Codes': return { offered: repairCodeOptions(), all: repairCodeOptions(true) };
-    case 'Admin > Weld Colors': return { offered: f.options ?? [] };
-    /* Admin > Inspection Procedures and Admin > Defect Codes for the routing's Type */
+    /* Admin > Inspection Procedures for the routing's Type */
     case 'Admin > Inspection Procedures': return { offered: inspectionProcedureOptions(stage.inspectionType) };
-    case 'Admin > Defect Codes': return { offered: defectCodeOptions(stage.inspectionType), all: defectCodeOptions(stage.inspectionType, true) };
+    case undefined: return (f.type === 'select' || f.type === 'radio') && f.options ? { offered: f.options } : undefined;
     default: return undefined;
   }
 }
@@ -90,12 +89,12 @@ export function stageFieldOptions(f: FormField, stage: WorkflowStage, ctx: Stage
    Foreman Override opens. The GWP and WTN are read from the routing's GWP and WTN fields. */
 function baseFieldOptions(f: FormField, stage: WorkflowStage, ctx: StageFormContext): FormField {
   const job = ctx.job;
-  const lists = adminLists(f, stage);
-  if (lists) return { ...f, options: withSavedValue(lists.offered, stage.inputs[f.key] ?? '', lists.all) };
   if (f.key === DEGREE_RT_KEY) {
     const required = rtDegreeRequired(stage, formReader(stage, job, ctx.stages, ctx.fab));
-    return required ? { ...f, label: `${f.label} (Required: ${required})` } : f;
+    if (required) f = { ...f, label: `${f.label} (Required: ${required})` };
   }
+  const lists = adminLists(f, stage);
+  if (lists) return { ...f, options: withSavedValue(lists.offered, stage.inputs[f.key] ?? '', lists.all) };
   /* engineering override: a field EWACC would fill is typed by hand, no list (a filler prepopulated
      from Consumable Insert keeps its droplist below) */
   if (stage.engineeringEntry && hasEwaccRule(stage, f.key) && !isFilledByRule(stage, f.key)) {

@@ -1,9 +1,9 @@
-/* Admin lookup tables that fill joint forms (Inspection Procedures, Defect Codes, Penetrant Types, Locations, Joint
+/* Admin lookup tables that fill joint forms (Inspection Procedures, Penetrant Types, Locations, Joint
    Designs, Material Traceability, Material Classification), driven through their pages and checked where the joint
    page reads them. Each test starts from the seed (fresh browser context). */
 import { test, expect, type Locator, type Page } from '@playwright/test';
 import {
-  FIT_JOINT, ROOT_MTPT_JOINT, ROOT_RT_JOINT, openJoint, signoffPanel, typeSelect, fabricationPanel, fabricationInput,
+  FIT_JOINT, ROOT_MTPT_JOINT, openJoint, signoffPanel, typeSelect, fabricationPanel, fabricationInput,
 } from './support/joint-page';
 import { toast, confirmDelete } from './support/admin-page';
 
@@ -62,52 +62,6 @@ test('Inspection Procedures: a new procedure is offered on its Type\'s form only
   await expect(rows(page)).toHaveCount(before);
   await ptForm(page);
   expect(await optionTexts(procedure)).not.toContain('ASTM E1417');
-});
-
-test('Defect Codes: Type and a unique code are required; a new code is offered on an UNSAT RT; a retired one is not', async ({ page }) => {
-  await page.goto('/admin/defect-codes');
-  const before = await rows(page).count();
-  await page.getByRole('button', { name: 'Add defect code' }).click();
-  await openRow(page).getByRole('button', { name: 'Cancel' }).click();
-  await expect(rows(page)).toHaveCount(before);
-
-  await page.getByRole('button', { name: 'Add defect code' }).click();
-  await openRow(page).getByPlaceholder('e.g. PO', { exact: true }).fill('WH');
-  await openRow(page).getByRole('button', { name: 'Save' }).click();
-  await expect(toast(page)).toContainText('Enter a unique code and inspection Type');
-  await openRow(page).getByRole('combobox').selectOption('RT');
-  await openRow(page).getByPlaceholder('e.g. PO', { exact: true }).fill('PO');
-  await openRow(page).getByRole('button', { name: 'Save' }).click();
-  await expect(toast(page).last()).toContainText('Enter a unique code and inspection Type');
-  await openRow(page).getByPlaceholder('e.g. PO', { exact: true }).fill('WH');
-  await openRow(page).getByPlaceholder('e.g. Porosity').fill('Wormhole');
-  await openRow(page).getByRole('button', { name: 'Save' }).click();
-  await expect(toast(page).last()).toContainText('Saved');
-  await page.reload();
-  await expect(cells(rowWith(page, 'WH')).nth(3)).toHaveText('Active');
-  /* codes are retired, not deleted */
-  await expect(rowWith(page, 'WH').getByRole('button')).toHaveCount(1);
-
-  await openJoint(page, ROOT_RT_JOINT);
-  await typeSelect(page).selectOption({ label: 'RT' });
-  await signoffPanel(page).getByRole('radio', { name: 'UNSAT', exact: true }).check();
-  const defect = signoffPanel(page).getByRole('combobox', { name: /^Defect Code\*?$/ });
-  expect(await optionTexts(defect)).toContain('WH - Wormhole');
-
-  await page.goto('/admin/defect-codes');
-  await rowWith(page, 'WH').getByRole('button', { name: 'Edit RT WH' }).click();
-  await expect(openRow(page).getByRole('combobox')).toBeDisabled();
-  await expect(openRow(page).getByPlaceholder('e.g. PO', { exact: true })).toBeDisabled();
-  await openRow(page).getByRole('checkbox', { name: 'Defect Code status' }).uncheck();
-  await openRow(page).getByRole('button', { name: 'Save' }).click();
-  await page.reload();
-  await expect(cells(rowWith(page, 'WH')).nth(3)).toHaveText('Inactive');
-
-  await openJoint(page, ROOT_RT_JOINT);
-  await typeSelect(page).selectOption({ label: 'RT' });
-  await signoffPanel(page).getByRole('radio', { name: 'UNSAT', exact: true }).check();
-  expect(await optionTexts(defect)).not.toContain('WH - Wormhole');
-  expect(await optionTexts(defect)).toContain('PO - Porosity');
 });
 
 test('Penetrant Types: a new pair fills the PT form\'s Penetrant Type and Manufacturer; Delete removes it', async ({ page }) => {

@@ -80,9 +80,9 @@ describe('Signoff Form Fields: what admin may change', () => {
     expect(problem(typed)).toBe('Add at least one choice');
     expect(saved({ ...typed, options: [{ label: 'Acme' }] }).field).toEqual(jasmine.objectContaining({ options: [{ label: 'Acme', value: 'acme' }] }));
     expect(problem({ ...field('weldProcess'), optionsFrom: 'Somewhere' })).toContain('optionsFrom must be a source');
-    expect(saved({ ...field('weldProcess'), optionsFrom: 'Admin > Weld Colors' }).field.options).toBeUndefined();
-    expect(saved({ label: 'Shift Lead Color', type: 'select', optionsFrom: 'Admin > Weld Colors' }).field.optionsFrom).toBe('Admin > Weld Colors');
-    expect(problem({ label: 'X', type: 'text', optionsFrom: 'Admin > Weld Colors' })).toBe('optionsFrom can only be set on a select or radio field');
+    expect(saved({ ...field('weldProcess'), optionsFrom: 'Admin > Repair Codes' }).field.options).toBeUndefined();
+    expect(saved({ label: 'Shift Lead Color', type: 'select', optionsFrom: 'Admin > Repair Codes' }).field.optionsFrom).toBe('Admin > Repair Codes');
+    expect(problem({ label: 'X', type: 'text', optionsFrom: 'Admin > Repair Codes' })).toBe('optionsFrom can only be set on a select or radio field');
   });
 
   it('saves a Filtered by only on half of a paired table, by a field with the other half', () => {

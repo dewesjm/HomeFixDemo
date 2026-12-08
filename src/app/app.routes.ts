@@ -1,6 +1,5 @@
 /* route table */
 import { AdminRepairCodesComponent } from './weld-record/admin/repair-codes/repair-codes.component';
-import { AdminWeldColorsComponent } from './weld-record/admin/weld-colors/weld-colors.component';
 import { AdminServicesComponent } from './weld-record/admin/services/services.component';
 import { ViewerService } from './weld-record/access-logic/viewer.service';
 import { DetailsJointType } from './weld-record/joint-link-logic/joint-route';
@@ -19,7 +18,6 @@ import { AdminAttributeCodesComponent } from './weld-record/admin/attribute-code
 import { AdminAttributeCodeExceptionsComponent } from './weld-record/admin/attribute-code-exceptions/attribute-code-exceptions.component';
 import { AdminRoutingOverrideComponent } from './weld-record/admin/routing-override/routing-override.component';
 import { AdminPenetrantTypesComponent } from './weld-record/admin/penetrant-types/penetrant-types.component';
-import { AdminDefectCodesComponent } from './weld-record/admin/defect-codes/defect-codes.component';
 import { AdminInspectionProceduresComponent } from './weld-record/admin/inspection-procedures/inspection-procedures.component';
 import { AdminLocationsComponent } from './weld-record/admin/locations/locations.component';
 import { AdminShipLocationsComponent } from './weld-record/admin/ship-locations/ship-locations.component';
@@ -94,7 +92,6 @@ export const routes: Routes = [
   { path: 'admin/routing-override', component: AdminRoutingOverrideComponent, title: 'EWR - Routing Override', canActivate: [requireWeldRecordAccess(viewer => viewer.canOverrideRouting())] },
   { path: 'admin/penetrant-types', component: AdminPenetrantTypesComponent, title: 'EWR - Penetrant Types', canActivate: [requireAdminTablesAccess] },
   { path: 'admin/inspection-procedures', component: AdminInspectionProceduresComponent, title: 'EWR - Inspection Procedures', canActivate: [requireAdminTablesAccess] },
-  { path: 'admin/defect-codes', component: AdminDefectCodesComponent, title: 'EWR - Defect Codes', canActivate: [requireAdminTablesAccess] },
   { path: 'admin/locations',    component: AdminLocationsComponent,       title: 'EWR - Locations', canActivate: [requireAdminTablesAccess] },
   { path: 'admin/ship-locations', component: AdminShipLocationsComponent, title: 'EWR - Ship Locations', canActivate: [requireAdminTablesAccess] },
   { path: 'admin/ship-locations/import', component: ImportShipLocationsComponent, title: 'EWR - Import Ship Locations', canActivate: [requireAdminTablesAccess] },
@@ -103,7 +100,6 @@ export const routes: Routes = [
   { path: 'admin/signoff-form-fields', component: AdminSignoffFormFieldsComponent, title: 'EWR - Signoff Form Fields', canActivate: [requireAdminTablesAccess] },
   { path: 'admin/signoff-type-forms', component: JointTypeSettingsPageComponent, data: { page: AdminSignoffTypeFormsComponent }, title: 'EWR - Signoff Type Forms', canActivate: [requireAdminTablesAccess] },
   { path: 'admin/repair-codes', component: AdminRepairCodesComponent, title: 'EWR - Repair Codes', canActivate: [requireAdminTablesAccess] },
-  { path: 'admin/weld-colors', component: AdminWeldColorsComponent, title: 'EWR - Weld Colors', canActivate: [requireAdminTablesAccess] },
   { path: 'admin/services', component: AdminServicesComponent, title: 'EWR - Services',
     canActivate: [() => inject(ViewerService).canAccessWeldRecordServices() || inject(Router).parseUrl('/pipe-welding')] },
   { path: 'admin/banner', component: AdminBannerComponent, title: 'EWR - Banner', canActivate: [requireAdminTablesAccess] },

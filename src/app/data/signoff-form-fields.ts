@@ -117,7 +117,10 @@ const DEFAULT_SIGNOFF_FORM_FIELDS: SignoffFormField[] = [
   { key: 'degreeRt', label: 'Degree of RT Performed', type: 'select',
     options: RT_DEGREE_OPTIONS },
   { key: 'rtFileNumber', label: 'RT File Number', type: 'text' },
-  { key: 'defectCode', label: 'Defect Code', type: 'select', optionsFrom: 'Admin > Defect Codes' },
+  { key: 'defectCode', label: 'Defect Code', type: 'select',
+    options: [{ label: 'PO - Porosity', value: 'PO' }, { label: 'SI - Slag Inclusion', value: 'SI' },
+      { label: 'LF - Lack of Fusion', value: 'LF' }, { label: 'IP - Incomplete Penetration', value: 'IP' },
+      { label: 'CR - Crack', value: 'CR' }, { label: 'UC - Undercut', value: 'UC' }] },
 
   /* ── NDT MT/PT ── */
   { key: 'idAccessible', label: 'Inner surface of the weld / ID is accessible', type: 'select',
@@ -126,7 +129,10 @@ const DEFAULT_SIGNOFF_FORM_FIELDS: SignoffFormField[] = [
   { key: 'penetrantType', label: 'Penetrant Type', type: 'select', optionsFrom: 'Admin > Penetrant Types: Type', filteredBy: 'penetrantManufacturer' },
 
   /* ── NDT 5X/VT ── */
-  { key: 'weldColor', label: 'Weld Color', type: 'select', optionsFrom: 'Admin > Weld Colors' },
+  { key: 'weldColor', label: 'Weld Color', type: 'select',
+    options: [{ label: 'Shiny Silver', value: 'shiny-silver' }, { label: 'Straw', value: 'straw' },
+      { label: 'Light Blue', value: 'light-blue' }, { label: 'Dark Blue', value: 'dark-blue' },
+      { label: 'Gray Powder', value: 'gray-powder' }, { label: 'Yellow Powder', value: 'yellow-powder' }] },
 
   /* ── Fit / Pre-Fit ── */
   { key: 'consumableInsertType', label: 'Consumable Insert Type', type: 'select', optionsFrom: 'Navwald > Filler Metal Types', ownFormSteps: FIT_STEPS },

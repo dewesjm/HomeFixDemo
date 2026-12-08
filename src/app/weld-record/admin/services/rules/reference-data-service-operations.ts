@@ -1,6 +1,6 @@
 import type { ServiceOperation } from '../../../../shared/service-tester-panel/service-operation';
 import {
-  getDefectCodes, getLocations, getQualifications, getRepairCodes, getRoutingSettings,
+  getLocations, getQualifications, getRepairCodes, getRoutingSettings,
   getSignoffFormFields, getSignoffForms, getSignoffTypes, saveSignoffFormField,
 } from '../../../reference-data-service/reference-data-service';
 import { JOINT_TYPES, JointType } from '../../../../data/jobs';
@@ -19,7 +19,6 @@ function readForJointType(name: string, description: string, fn: (jointType: Joi
 }
 
 export const referenceDataServiceOperations: ServiceOperation[] = [
-  read('getDefectCodes', 'Saved defect codes and their inspection types.', getDefectCodes),
   read('getRepairCodes', 'Saved Repair choices and their active status.', getRepairCodes),
   read('getLocations', 'Fabrication locations and their Shipboard flags.', getLocations),
   readForJointType('getRoutingSettings', 'One joint type\'s configured routing definitions and destination rules.', getRoutingSettings),

@@ -16,26 +16,6 @@ async function download(page: Page, control: Locator): Promise<{ name: string; b
 const text = (bytes: Buffer) => bytes.toString('utf8');
 const firstLine = (csv: string) => csv.slice(0, csv.indexOf('\r\n'));
 
-test('Defect Codes: Export writes the rows the search leaves, with the BOM and the table headings', async ({ page }) => {
-  await page.goto('/admin/defect-codes');
-  const exportButton = page.getByRole('button', { name: 'Export', exact: true });
-
-  const all = await download(page, exportButton);
-  expect(all.name).toBe('defect-codes.csv');
-  const csv = text(all.bytes);
-  expect(csv.startsWith(BOM)).toBe(true);
-  expect(firstLine(csv)).toBe(BOM + 'Type,Defect Code,Code Description,Status');
-  const rows = parseCsvRows(csv);
-  await expect(page.locator('tbody tr')).toHaveCount(rows.length);
-  expect(rows.map(r => r['Defect Code'])).toEqual(expect.arrayContaining(['PO', 'SI', 'LF', 'IP', 'CR', 'UC']));
-  expect(rows.find(r => r['Defect Code'] === 'IP')).toEqual(
-    expect.objectContaining({ Type: 'RT', 'Code Description': 'Incomplete Penetration' }));
-
-  await page.getByPlaceholder('Search defect codes…').fill('porosity');
-  const filtered = parseCsvRows(text((await download(page, exportButton)).bytes));
-  expect(filtered.map(r => r['Defect Code'])).toEqual(['PO']);
-});
-
 test('Ship Locations: the template is the heading line only; an export loads back as "Already on the list"', async ({ page }) => {
   await page.goto('/admin/ship-locations/import');
   const template = await download(page, page.getByRole('button', { name: 'Download Template' }).first());

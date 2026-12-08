@@ -1,5 +1,5 @@
 /* Admin pages, part 2: Ship Locations and its import, Attribute Codes, Quick Links, Banner, Feature Toggles, Repair
-   Codes and Weld Colors, driven through their pages and checked where the app reads them. Each test starts from the
+   Codes and Weld Color's choices, driven through their pages and checked where the app reads them. Each test starts from the
    seed (fresh browser context). */
 import { test, expect, type Locator, type Page } from '@playwright/test';
 import {
@@ -348,38 +348,24 @@ async function correctColors(page: Page): Promise<string[]> {
   return optionTexts(dialog.getByRole('combobox', { name: 'Weld Color*', exact: true }));
 }
 
-test('Weld Colors: blank and duplicate colors refused; a new color is offered for a VT Weld Color (in Correct); Delete removes it', async ({ page }) => {
-  await page.goto('/admin/weld-colors');
-  const before = await rows(page).count();
-  await page.getByRole('button', { name: 'Add color' }).click();
-  await openRow(page).getByRole('button', { name: 'Cancel' }).click();
-  await expect(rows(page)).toHaveCount(before);
-
-  await page.getByRole('button', { name: 'Add color' }).click();
-  await openRow(page).getByRole('button', { name: 'Save' }).click();
-  await expect(toast(page)).toContainText('Color is required.');
-  await openRow(page).getByPlaceholder('e.g. Light Blue').fill('straw');
-  await openRow(page).getByRole('button', { name: 'Save' }).click();
-  await expect(toast(page).last()).toContainText('That color already exists.');
-  await openRow(page).getByPlaceholder('e.g. Light Blue').fill('Bronze');
-  await openRow(page).getByRole('button', { name: 'Save' }).click();
-  await expect(toast(page).last()).toContainText('Saved');
-  await page.reload();
-  await expect(rowWith(page, 'Bronze')).toHaveCount(1);
+test('Weld Color choices are set on Signoff Form Fields: a new choice is offered for a VT Weld Color (in Correct); a removed one is not', async ({ page }) => {
+  const editWeldColor = async () => {
+    await page.goto('/admin/signoff-form-fields');
+    await rowWith(page, 'Weld Color').getByRole('button', { name: 'Edit Weld Color' }).click();
+    return page.getByRole('dialog');
+  };
+  let dialog = await editWeldColor();
+  await dialog.getByRole('textbox', { name: 'New choice' }).fill('Bronze');
+  await dialog.getByRole('button', { name: 'Add', exact: true }).click();
+  await dialog.getByRole('button', { name: 'Save' }).click();
+  await expect(toast(page)).toContainText('Saved');
 
   /* Weld Color shows on a titanium joint's VT form: correct the one recorded on this joint's Root NDT 5X/VT */
   expect(await correctColors(page)).toContain('Bronze');
 
-  /* a rename that is cancelled keeps the saved name */
-  await page.goto('/admin/weld-colors');
-  await rowWith(page, 'Bronze').getByRole('button', { name: 'Edit Bronze' }).click();
-  await openRow(page).getByPlaceholder('e.g. Light Blue').fill('Copper');
-  await openRow(page).getByRole('button', { name: 'Cancel' }).click();
-  await expect(rowWith(page, 'Bronze')).toHaveCount(1);
-
-  await rowWith(page, 'Bronze').getByRole('button', { name: 'Delete Bronze' }).click();
-  await confirmDelete(page);
-  await page.reload();
-  await expect(rows(page)).toHaveCount(before);
+  dialog = await editWeldColor();
+  await dialog.getByRole('button', { name: 'Remove Bronze' }).click();
+  await dialog.getByRole('button', { name: 'Save' }).click();
+  await expect(toast(page).last()).toContainText('Saved');
   expect(await correctColors(page)).not.toContain('Bronze');
 });

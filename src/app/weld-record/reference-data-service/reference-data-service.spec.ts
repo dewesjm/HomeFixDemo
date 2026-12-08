@@ -1,5 +1,5 @@
 import {
-  getDefectCodes, getLocations, getQualifications, getRepairCodes, getRoutingSettings,
+  getLocations, getQualifications, getRepairCodes, getRoutingSettings,
   getSignoffFormFields, getSignoffForms, getSignoffTypes, saveSignoffFormField,
 } from './reference-data-service';
 
@@ -10,7 +10,6 @@ describe('reference data service', () => {
   it('answers every table as { ok: true, data } with its rows', () => {
     const answers = {
       qualifications: getQualifications().data.qualifications,
-      defectCodes: getDefectCodes().data.defectCodes,
       repairCodes: getRepairCodes().data.repairCodes,
       locations: getLocations().data.locations,
       routings: getRoutingSettings('pipe').data.routings,

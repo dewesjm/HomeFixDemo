@@ -13,10 +13,8 @@ export const STORAGE = {
   structuralStepFieldConfig: 'welding:structural:step-field-config:v14',
   penetrants: 'welding:penetrants:v1',
   inspectionProcedures: 'welding:inspection-procedures:v1',
-  defectCodes: 'welding:defect-codes:v1',
   shipLocations: 'welding:ship-locations:v1',
   repairCodes: 'welding:repair-codes:v1',
-  weldColors: 'welding:weld-colors:v1',
   attributeCodes: 'welding:attribute-codes:v1',
   locations: 'welding:locations:v1',
   jointDesigns: 'welding:joint-designs:v3',
@@ -54,7 +52,7 @@ export const STORAGE = {
   qualConditions: 'welding:qual-conditions:v10',
   featureToggles: 'welding:feature-toggles:v1',
   stepFieldConfig: 'welding:step-field-config:v33',
-  signoffFormFields: 'welding:signoff-form-fields:v6',
+  signoffFormFields: 'welding:signoff-form-fields:v7',
   attributeCodeExceptions: 'welding:attribute-code-exceptions:v2',
 } as const;
 
@@ -62,7 +60,7 @@ export const STORAGE = {
    procedures is included because its seeded GWP/WTN rows are generated from the procedure catalog’s base-material codes
    (jobs.ts) -- a change to those codes without a matching cache clear leaves the GWP/WTN cascade
    silently blank (see storage-keys history, and the v4->v5 bump this line was added for). */
-const STALE_ON_UPDATE = [STORAGE.workflows, STORAGE.stageTemplates, STORAGE.penetrants, STORAGE.inspectionProcedures, STORAGE.defectCodes, STORAGE.signoffTypeRouting, STORAGE.signoffTypes, STORAGE.structuralStageTemplates, STORAGE.structuralSignoffTypeRouting, STORAGE.structuralSignoffTypes, STORAGE.attributeCodeExceptions, STORAGE.shipLocations, STORAGE.procedures, STORAGE.signoffFormFields];
+const STALE_ON_UPDATE = [STORAGE.workflows, STORAGE.stageTemplates, STORAGE.penetrants, STORAGE.inspectionProcedures, STORAGE.signoffTypeRouting, STORAGE.signoffTypes, STORAGE.structuralStageTemplates, STORAGE.structuralSignoffTypeRouting, STORAGE.structuralSignoffTypes, STORAGE.attributeCodeExceptions, STORAGE.shipLocations, STORAGE.procedures, STORAGE.signoffFormFields];
 
 export function clearStaleCaches() {
   STALE_ON_UPDATE.forEach(k => localStorage.removeItem(k));

@@ -4,10 +4,8 @@
    routing in signoff-validation-logic/stage-form.ts (a routing's Type, the GWP picked, what EWACC sent).
    Code supplies the sources; the seeded fields and admins pick among them. */
 import { getProcedureFillerMetalSizes, getProcedureFillerMetalTypes } from '../../future/weld-engineering/procedure-service/procedure-catalog-service';
-import { defectCodeOptions } from '../../data/defect-codes';
 import { inspectionProcedureOptions } from '../../data/inspection-procedures';
 import { penetrantManufacturerOptions, penetrantPairs, penetrantTypeOptions } from '../../data/penetrants';
-import { weldColorOptions } from '../../data/weld-colors';
 import { FieldOption } from '../../data/signoff-form-fields';
 import { repairCodeOptions } from '../signoff-forms-logic/repair-code-options';
 import { weldPositionOptions } from '../signoff-forms-logic/weld-position-options';
@@ -40,14 +38,12 @@ let sources: OptionSource[] | undefined;
 /* every source, in the order admin lists them; built on first use */
 export function optionSources(): OptionSource[] {
   return sources ??= [
-    { id: 'Admin > Defect Codes', group: 'Admin', all: () => defectCodeOptions('', true) },
     { id: 'Admin > Inspection Procedures', group: 'Admin', all: () => inspectionProcedureOptions() },
     { id: 'Admin > Penetrant Types: Manufacturer', group: 'Admin', all: () => penetrantManufacturerOptions(),
       pairedWith: { source: 'Admin > Penetrant Types: Type', values: type => penetrantPairs('type', type, 'manufacturer') } },
     { id: 'Admin > Penetrant Types: Type', group: 'Admin', all: () => penetrantTypeOptions(),
       pairedWith: { source: 'Admin > Penetrant Types: Manufacturer', values: maker => penetrantPairs('manufacturer', maker, 'type') } },
     { id: 'Admin > Repair Codes', group: 'Admin', all: () => repairCodeOptions(true) },
-    { id: 'Admin > Weld Colors', group: 'Admin', all: () => weldColorOptions() },
     { id: 'Navwald > Weld Positions', group: 'Navwald', all: () => weldPositionOptions() },
     { id: 'Navwald > Filler Metal Types', group: 'Navwald', all: () => getProcedureFillerMetalTypes() },
     { id: 'Navwald > Filler Metal Sizes', group: 'Navwald', all: () => getProcedureFillerMetalSizes() },

@@ -1,7 +1,5 @@
 import { getProcedureFillerMetalTypes } from '../../future/weld-engineering/procedure-service/procedure-catalog-service';
 import { isRoutingLockedField } from '../signoff-forms-logic/stage-rules';
-import { setDefectCodes } from '../../data/defect-codes';
-import { STORAGE } from '../../data/storage-keys';
 import { snapshotInputs } from '../signoff-forms-logic/stage-display';
 import { formInputFields, formSignoffFields } from '../signoff-forms-logic/form-fields';
 import { JOBS, Job } from '../../data/jobs';
@@ -44,21 +42,11 @@ describe('joint-form stage-form', () => {
     expect(filteredFieldsToClear(fields, { penetrantManufacturer: '', penetrantType: 'Type III - Water Washable' }, 'penetrantManufacturer')).toEqual([]);
   });
 
-  it('offers active lookup choices while preserving recorded inactive labels; Weld Position offers Navwald’s list plus a saved code no longer on it', () => {
-    try {
-      setDefectCodes([{ type: 'RT', code: 'PO', description: 'Porosity', active: false }]);
-      const j = job();
-      const stage = stageOf(j, 'root-weld', { inspectionType: 'rt', inputs: {} });
-      const ctx = ctxFor(j);
-      expect(stageFieldOptions({ key: 'defectCode', label: 'Defect Code', type: 'select', optionsFrom: 'Admin > Defect Codes' }, stage, ctx).options).toEqual([]);
-      stage.inputs = { defectCode: 'PO', weldPosition: 'x' };
-      expect(stageFieldOptions({ key: 'defectCode', label: 'Defect Code', type: 'select', optionsFrom: 'Admin > Defect Codes' }, stage, ctx).options)
-        .toEqual([{ value: 'PO', label: 'PO - Porosity (inactive)' }]);
-      expect(stageFieldOptions({ key: 'weldPosition', label: 'Weld Position', type: 'select', optionsFrom: 'Navwald > Weld Positions' }, stage, ctx).options)
-        .toEqual([{ value: 'o', label: 'O - Overhead' }, { value: 'v', label: 'V - Vertical' }, { value: 'f', label: 'F - Flat' }, { value: 'x', label: 'x' }]);
-    } finally {
-      localStorage.removeItem(STORAGE.defectCodes);
-    }
+  it('Weld Position offers Navwald’s list plus a saved code no longer on it', () => {
+    const j = job();
+    const stage = stageOf(j, 'root-weld', { inputs: { weldPosition: 'x' } });
+    expect(stageFieldOptions({ key: 'weldPosition', label: 'Weld Position', type: 'select', optionsFrom: 'Navwald > Weld Positions' }, stage, ctxFor(j)).options)
+      .toEqual([{ value: 'o', label: 'O - Overhead' }, { value: 'v', label: 'V - Vertical' }, { value: 'f', label: 'F - Flat' }, { value: 'x', label: 'x' }]);
   });
   for (const method of ['VT', '5X']) {
     it(`uses ${method} in both the Root question and answer choices`, () => {
@@ -69,11 +57,18 @@ describe('joint-form stage-form', () => {
       expect(question.options!.every(o => o.label.includes(method))).toBeTrue();
     });
   }
-  it('keeps a recorded weld color selectable after it is removed from the admin list', () => {
+  it('Degree of RT Performed, a typed list, still names its required degree', () => {
+    const j = job({ ndtRoot: 'UT', rtRoot: '360' });
+    const stage = stageOf(j, 'root-ndt-utrt', { inspectionType: 'rt', signoffType: 'rt', inputs: {} });
+    const result = stageFieldOptions({ key: 'degreeRt', label: 'Degree of RT Performed', type: 'select', options: [{ label: '60', value: '60' }] }, stage, ctxFor(j));
+    expect(result.label).toBe('Degree of RT Performed (Required: 360)');
+  });
+
+  it('keeps a recorded typed choice (Weld Color, Defect Code) selectable after it is removed from the field', () => {
     const j = job();
     const stage = stageOf(j, 'root-ndt-vt5x', { inputs: { weldColor: 'retired-color' } });
-    const result = stageFieldOptions({ key: 'weldColor', label: 'Weld Color', type: 'select', options: [], optionsFrom: 'Admin > Weld Colors' }, stage, ctxFor(j));
-    expect(result.options).toEqual([{ label: 'retired-color', value: 'retired-color' }]);
+    const result = stageFieldOptions({ key: 'weldColor', label: 'Weld Color', type: 'select', options: [{ label: 'Straw', value: 'straw' }] }, stage, ctxFor(j));
+    expect(result.options).toEqual([{ label: 'Straw', value: 'straw' }, { label: 'retired-color', value: 'retired-color' }]);
   });
 
   it('another Type carries its definition\'s fields; switching back restores the step\'s own', () => {
