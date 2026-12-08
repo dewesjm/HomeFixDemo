@@ -1,38 +1,66 @@
-/* Weld Planning spreadsheets: the CSV export's columns and the Import Joints template */
+/* Weld Planning spreadsheets: one layout for the CSV export and the Import Joints template, so an
+   export can be edited and loaded back. Import reads each column by its heading or by its field key. */
 import { CsvColumn } from '../../shared/export-csv';
 import { downloadXlsxTemplate } from '../../shared/spreadsheet-import';
 import { WeldJoint, NDT_FIELDS, JOINT_EXTRA_FIELDS } from '../../data/weld-planning';
 
-export const WELD_JOINT_CSV_COLUMNS: CsvColumn<WeldJoint>[] = [
-  { header: 'XREFID', value: r => r.id },
-  { header: 'Hull', value: r => r.hull },
-  { header: 'Joint', value: r => r.joint },
-  { header: 'Type', value: r => r.jointType },
-  { header: 'Status', value: r => r.status },
-  { header: 'Priority', value: r => r.priority },
-  { header: 'Drawing', value: r => r.drawing },
-  { header: 'Drawing Rev', value: r => r.drawingRev },
-  { header: 'Joint Design', value: r => r.jointDesign },
-  { header: 'Weld Type', value: r => r.weldType },
-  { header: 'Pipe Size', value: r => r.pipeSize },
-  { header: 'Wall Thickness', value: r => r.wallThickness },
-  { header: 'Material 1', value: r => r.materialType1 },
-  { header: 'Material 2', value: r => r.materialType2 },
-  { header: 'GWP', value: r => r.gwp },
-  ...NDT_FIELDS.map(f => ({ header: f.label, value: (r: WeldJoint) => r[f.key] })),
-  ...JOINT_EXTRA_FIELDS.map(f => ({ header: f.label, value: (r: WeldJoint) => r[f.key] })),
-  { header: 'Notes', value: r => r.notes },
+interface WeldJointColumn {
+  header: string;
+  key: string;
+  value: (r: WeldJoint) => string | undefined;
+  /* left out of the template and not read on import (Ship follows the Hull) */
+  exportOnly?: boolean;
+}
+
+const column = (header: string, key: keyof WeldJoint): WeldJointColumn =>
+  ({ header, key, value: r => r[key] as string | undefined });
+
+/* XREFID names the joint a row updates; blank adds a new joint */
+export const XREFID_HEADER = 'XREFID';
+
+const WELD_JOINT_COLUMNS: WeldJointColumn[] = [
+  { header: XREFID_HEADER, key: 'id', value: r => r.id },
+  column('Hull', 'hull'),
+  column('Joint', 'joint'),
+  column('Description', 'description'),
+  column('Type', 'jointType'),
+  column('Status', 'status'),
+  column('Priority', 'priority'),
+  column('Drawing', 'drawing'),
+  column('Drawing Rev', 'drawingRev'),
+  column('Joint Design', 'jointDesign'),
+  column('Weld Type', 'weldType'),
+  column('Pipe Size', 'pipeSize'),
+  column('Wall Thickness', 'wallThickness'),
+  column('Material 1', 'materialType1'),
+  column('Material 2', 'materialType2'),
+  column('GWP', 'gwp'),
+  ...NDT_FIELDS.map(f => column(f.label, f.key)),
+  ...JOINT_EXTRA_FIELDS.map(f => ({ ...column(f.label, f.key), exportOnly: f.readonly })),
+  column('Notes', 'notes'),
 ];
 
-const WELD_JOINT_TEMPLATE_HEADERS = [
-  'hull', 'joint', 'description',
-  'status', 'priority', 'jointType', 'drawing', 'drawingRev',
-  'jointDesign', 'weldType', 'pipeSize', 'wallThickness',
-  'materialType1', 'materialType2', 'gwp', ...NDT_FIELDS.map(f => f.key),
-  ...JOINT_EXTRA_FIELDS.filter(f => !f.readonly).map(f => f.key),
-  'notes'
-];
+/* older spellings an import still accepts */
+const KEY_ALIASES: Record<string, string[]> = {
+  jointType: ['joint_type'], drawingRev: ['drawing_rev'], jointDesign: ['joint_design'], weldType: ['weld_type'],
+  pipeSize: ['pipe_size'], wallThickness: ['wall_thickness'], materialType1: ['material_1'], materialType2: ['material_2'],
+};
+
+export const WELD_JOINT_CSV_COLUMNS: CsvColumn<WeldJoint>[] =
+  WELD_JOINT_COLUMNS.map(c => ({ header: c.header, value: c.value }));
+
+/* an uploaded row's values by field key ('id' = XREFID), read by heading, key or an older spelling */
+export function weldJointValuesFromRow(raw: Record<string, string>): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const c of WELD_JOINT_COLUMNS) {
+    if (c.exportOnly) continue;
+    const names = [c.header, c.key, ...(KEY_ALIASES[c.key] ?? [])];
+    out[c.key] = String(names.map(n => raw[n]).find(v => v !== undefined && v !== '') ?? '').trim();
+  }
+  return out;
+}
 
 export function downloadWeldJointXlsxTemplate(): Promise<void> {
-  return downloadXlsxTemplate(WELD_JOINT_TEMPLATE_HEADERS, 'weld-planning-import-template.xlsx');
+  const headers = WELD_JOINT_COLUMNS.filter(c => !c.exportOnly).map(c => c.header);
+  return downloadXlsxTemplate(headers, 'weld-planning-import-template.xlsx');
 }

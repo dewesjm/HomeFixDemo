@@ -45,7 +45,7 @@ test('Weld Planning: Export writes the joints the search leaves, inch marks inta
   const all = await download(page, exportButton);
   expect(all.name).toBe('weld-planning-export.csv');
   const csv = text(all.bytes);
-  expect(firstLine(csv).startsWith(BOM + 'XREFID,Hull,Joint,Type,Status,Priority,Drawing,Drawing Rev,Joint Design')).toBe(true);
+  expect(firstLine(csv).startsWith(BOM + 'XREFID,Hull,Joint,Description,Type,Status,Priority,Drawing,Drawing Rev,Joint Design')).toBe(true);
   expect(firstLine(csv).endsWith(',Notes')).toBe(true);
   const allRows = parseCsvRows(csv);
   /* every pipe size reads back whole, inch mark included (4" is written "4""") */
@@ -69,11 +69,12 @@ test('Weld Planning: Export writes the joints the search leaves, inch marks inta
   const sheet = wb.Sheets['Import Template'];
   const [headers, ...dataRows] = XLSX.utils.sheet_to_json<string[]>(sheet, { header: 1 });
   expect(dataRows).toEqual([]);
-  expect(headers.slice(0, 4)).toEqual(['hull', 'joint', 'description', 'status']);
-  expect(headers).toEqual(expect.arrayContaining(['gwp', 'rtRoot', 'vt', 'notes']));
+  expect(headers.slice(0, 4)).toEqual(['XREFID', 'Hull', 'Joint', 'Description']);
+  expect(headers).toEqual(expect.arrayContaining(['GWP', 'Notes']));
+  expect(headers).not.toContain('Ship');
 
   /* fill one row under the template's own headings and load it */
-  const values: Record<string, string> = { hull: hull, joint: 'EXP-T1', jointType: 'pipe', pipeSize: '4"', notes: 'Smith, J' };
+  const values: Record<string, string> = { Hull: hull, Joint: 'EXP-T1', Type: 'pipe', 'Pipe Size': '4"', Notes: 'Smith, J' };
   XLSX.utils.sheet_add_aoa(sheet, [headers.map(h => values[h] ?? '')], { origin: 1 });
   const filled = XLSX.write(wb, { bookType: 'xlsx', type: 'buffer' }) as Buffer;
   await page.locator('input[type=file]').setInputFiles({
@@ -83,10 +84,40 @@ test('Weld Planning: Export writes the joints the search leaves, inch marks inta
   await expect(page.getByText('0 errors', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: /^Save All \(1 valid\)/ }).click();
   await expect(page.getByText('1 saved', { exact: true })).toBeVisible();
+  await expect(page.getByText('1 joints created')).toBeVisible();
 
   /* the saved joint exports with the values typed into the template */
   await page.goto('/weld-planning');
   await page.getByPlaceholder('Search joints…').fill('EXP-T1');
   const saved = parseCsvRows(text((await download(page, page.getByRole('button', { name: 'Export', exact: true }))).bytes));
   expect(saved).toEqual([expect.objectContaining({ Hull: hull, Joint: 'EXP-T1', Type: 'pipe', 'Pipe Size': '4"', Notes: 'Smith, J' })]);
+});
+
+test('Weld Planning: an edited export loads back on Import Joints and updates those joints', async ({ page }) => {
+  await page.goto('/weld-planning');
+  const [, , joint] = (await page.locator('tbody tr').first().locator('td').allInnerTexts()).map(s => s.trim());
+  await page.getByPlaceholder('Search joints…').fill(joint);
+  await expect(page.locator('tbody tr').first()).toContainText(joint);
+  const exported = text((await download(page, page.getByRole('button', { name: 'Export', exact: true }))).bytes);
+  const before = parseCsvRows(exported);
+  const count = before.length;
+  /* the export's rows with a new note, saved as a workbook under the export's own headings */
+  const headings = Object.keys(before[0]);
+  const editedSheet = XLSX.utils.json_to_sheet(before.map(r => ({ ...r, Notes: 'Edited note' })), { header: headings });
+  const editedBook = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(editedBook, editedSheet, 'Joints');
+  const edited = XLSX.write(editedBook, { bookType: 'xlsx', type: 'buffer' }) as Buffer;
+
+  await page.goto('/weld-planning/import');
+  await page.locator('input[type=file]').setInputFiles({ name: 'edited.xlsx', mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', buffer: edited });
+  await expect(page.getByText('0 errors', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: /^Save All/ }).click();
+  await expect(page.getByText(`${count} joints updated`)).toBeVisible();
+
+  await page.goto('/weld-planning');
+  await page.getByPlaceholder('Search joints…').fill(joint);
+  await expect(page.locator('tbody tr').first()).toContainText(joint);
+  const after = parseCsvRows(text((await download(page, page.getByRole('button', { name: 'Export', exact: true }))).bytes));
+  expect(after.map(r => r.XREFID)).toEqual(before.map(r => r.XREFID));
+  for (const row of after) expect(row.Notes).toBe('Edited note');
 });

@@ -8,14 +8,15 @@ import { LucideArrowLeft } from '@lucide/angular';
 import { BulkImport } from '../../shared/bulk-import';
 import { ImportGridComponent } from '../../shared/import-grid.component';
 import {
-  addWeldJoint, updateWeldJoint, weldJoints,
+  addWeldJoint, updateWeldJointByKey, weldJointKey, weldJoints,
   JOINT_STATUS_OPTIONS, JOINT_TYPE_OPTIONS, JOINT_EXTRA_FIELDS, blankJointExtras, shipForHull,
   type WeldJoint, type JointExtraKey, type JointStatus, type JointType
 } from '../../data/weld-planning';
 import { parseCsvRows, parseXlsxRows } from '../../shared/spreadsheet-import';
-import { downloadWeldJointXlsxTemplate } from './weld-joint-files';
+import { downloadWeldJointXlsxTemplate, weldJointValuesFromRow } from './weld-joint-files';
 
 type EditableRow = {
+  /* the joint the row updates (weldJointKey); blank adds a new joint */
   _id: string;
   _raw: Record<string, string>;
   _errors: string[];
@@ -52,10 +53,10 @@ function pickExtras(j: WeldJoint): Record<JointExtraKey, string> {
   return Object.fromEntries(JOINT_EXTRA_FIELDS.map(f => [f.key, j[f.key] ?? ''])) as Record<JointExtraKey, string>;
 }
 
-/* import columns use the field key or its label (the CSV export's header); Ship is set from the Hull on save */
-function extrasFromRaw(raw: Record<string, string>): Record<JointExtraKey, string> {
+/* Ship is set from the Hull on save */
+function extrasFromValues(values: Record<string, string>): Record<JointExtraKey, string> {
   const out = blankJointExtras();
-  for (const f of JOINT_EXTRA_FIELDS) out[f.key] = String(raw[f.key] ?? raw[f.label] ?? '');
+  for (const f of JOINT_EXTRA_FIELDS) if (!f.readonly) out[f.key] = values[f.key] ?? '';
   return out;
 }
 
@@ -64,7 +65,7 @@ const VALID_TYPES = new Set(['pipe', 'structural']);
 /* an existing joint as an editable grid row (Mass Edit) */
 function toEditable(j: WeldJoint): EditableRow {
   return {
-    _id: j.id,
+    _id: weldJointKey(j),
     _raw: {}, _errors: [], _saved: false,
     hull: j.hull,
     joint: j.joint,
@@ -188,42 +189,50 @@ export class WeldPlanningMassEditComponent extends BulkImport<EditableRow> imple
       : file.text().then(parseCsvRows);
   }
 
+  /* a row updates the joint with its XREFID or, with no XREFID, an existing joint without one that has
+     the same Hull, Drawing and Joint; otherwise it adds a new joint */
   protected fromRaw(raw: Record<string, string>): EditableRow {
+    const v = weldJointValuesFromRow(raw);
+    const key = weldJointKey({ id: v['id'], hull: v['hull'], drawing: v['drawing'], joint: v['joint'] });
     return {
-      _id: '',
+      _id: v['id'] || weldJoints().some(j => weldJointKey(j) === key) ? key : '',
       _raw: raw, _errors: [], _saved: false,
-      hull: raw['hull'] || '',
-      joint: raw['joint'] || '',
-      description: raw['description'] || '',
-      status: raw['status'] || 'development',
-      priority: raw['priority'] || 'medium',
-      jointType: raw['jointType'] || raw['joint_type'] || 'pipe',
-      drawing: raw['drawing'] || '',
-      drawingRev: raw['drawingRev'] || raw['drawing_rev'] || '',
-      jointDesign: raw['jointDesign'] || raw['joint_design'] || '',
-      weldType: raw['weldType'] || raw['weld_type'] || '',
-      pipeSize: raw['pipeSize'] || raw['pipe_size'] || '',
-      wallThickness: raw['wallThickness'] || raw['wall_thickness'] || '',
-      materialType1: raw['materialType1'] || raw['material_1'] || '',
-      materialType2: raw['materialType2'] || raw['material_2'] || '',
-      gwp: raw['gwp'] || raw['GWP'] || '',
-      rtRoot: raw['rtRoot'] || '', rtFinal: raw['rtFinal'] || '', ndtRoot: raw['ndtRoot'] || '', ndtEach: raw['ndtEach'] || '',
-      ndtFinal: raw['ndtFinal'] || '', ut: raw['ut'] || '', vt: raw['vt'] || '',
-      notes: raw['notes'] || '',
+      hull: v['hull'],
+      joint: v['joint'],
+      description: v['description'],
+      status: v['status'] || 'development',
+      priority: v['priority'] || 'medium',
+      jointType: v['jointType'] || 'pipe',
+      drawing: v['drawing'],
+      drawingRev: v['drawingRev'],
+      jointDesign: v['jointDesign'],
+      weldType: v['weldType'],
+      pipeSize: v['pipeSize'],
+      wallThickness: v['wallThickness'],
+      materialType1: v['materialType1'],
+      materialType2: v['materialType2'],
+      gwp: v['gwp'],
+      rtRoot: v['rtRoot'], rtFinal: v['rtFinal'], ndtRoot: v['ndtRoot'], ndtEach: v['ndtEach'],
+      ndtFinal: v['ndtFinal'], ut: v['ut'], vt: v['vt'],
+      notes: v['notes'],
       createdBy: 'Import',
-      extras: extrasFromRaw(raw),
+      extras: extrasFromValues(v),
     };
   }
 
   validateRow(row: EditableRow) {
     const errors: string[] = [];
     if (!row.joint) errors.push('Joint required');
+    if (row._id && !weldJoints().some(j => weldJointKey(j) === row._id)) errors.push('No joint with this XREFID');
     if (!VALID_TYPES.has(row.jointType)) errors.push('Invalid joint type');
     row._errors = errors;
   }
 
+  /* 'created', 'updated', or 'saved' when one Save All did both */
   protected override savedVerb() {
-    return this.isEditMode() ? 'updated' : 'created';
+    const saved = this.rows().filter(r => r._saved);
+    if (saved.every(r => r._id)) return 'updated';
+    return saved.some(r => r._id) ? 'saved' : 'created';
   }
 
   protected override saveRow(row: EditableRow) {
@@ -248,7 +257,7 @@ export class WeldPlanningMassEditComponent extends BulkImport<EditableRow> imple
       notes: row.notes,
       ...row.extras, ship: shipForHull(row.hull),
     };
-    if (this.isEditMode() && row._id) updateWeldJoint(row._id, fields);
+    if (row._id) updateWeldJointByKey(row._id, fields);
     else addWeldJoint({ ...fields, createdBy: 'Import' });
   }
 

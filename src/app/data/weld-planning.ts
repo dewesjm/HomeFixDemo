@@ -286,6 +286,19 @@ export function updateWeldJoint(id: string, updates: Partial<WeldJoint>): void {
   });
 }
 
+/* a joint's identity: its XREFID, or Hull + Drawing + Joint when it has none */
+export function weldJointKey(j: Pick<WeldJoint, 'id' | 'hull' | 'drawing' | 'joint'>): string {
+  return j.id || `${j.hull}/${j.drawing}/${j.joint}`;
+}
+
+export function updateWeldJointByKey(key: string, updates: Partial<WeldJoint>): void {
+  weldJoints.update(list => {
+    const next = list.map(j => weldJointKey(j) === key ? { ...j, ...updates, updatedAt: new Date().toISOString() } : j);
+    persistWeldJoints(next);
+    return next;
+  });
+}
+
 export function deleteWeldJoint(id: string): void {
   weldJoints.update(list => {
     const next = list.filter(j => j.id !== id);
