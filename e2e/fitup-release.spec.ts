@@ -58,7 +58,7 @@ test('Release to Welding shows to the Foreman whatever is selected', async ({ pa
   await expect(release).toBeEnabled();
 });
 
-/* Developer and Administrators release whatever role is picked, View included */
+/* the Role picked only filters the list: Developer and Administrators release with View picked */
 for (const person of ['Developer', 'Alex (Administrator)']) {
   test(`${person} can Release to Welding with the View role picked`, async ({ page }) => {
     await page.goto('/pipe-welding');

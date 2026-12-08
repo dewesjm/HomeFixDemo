@@ -212,17 +212,15 @@ export class PipeWeldingPageComponent {
      whatever is selected; canReleaseSelected only enables it */
   readonly canRelease = computed(() => this.viewer.canSignType('pipe', 'fitup-release'));
 
-  /* every selected joint is at Fit-Up Release, the role picked is its Persona (any role for Developer
-     and Administrators) and the viewer may sign it */
+  /* every selected joint shown is at Fit-Up Release and the viewer may sign it there (Admin > Groups
+     permission and the routing's Persona, as on the joint page); the Role picked above only filters
+     the list (user 2026-12-08) */
   canReleaseSelected = computed(() => {
-    const role = this.selectedRole();
     const ids = this.selectedIds();
-    if (!role || ids.size === 0) return false;
-    const anyRole = this.viewer.hasFullWorkflowAccess();
-    return this.table.paged().filter(r => ids.has(r.id)).every(r => {
+    const rows = this.table.paged().filter(r => ids.has(r.id));
+    return rows.length > 0 && rows.every(r => {
       const stage = activeStage(this.store.workflowFor(r)().stages);
-      return stage?.id === 'fitup-release' && (anyRole || (stage.role ?? '').split('|').includes(role))
-        && this.viewer.canSignRouting(stage, 'fitup-release');
+      return stage?.id === 'fitup-release' && this.viewer.canSignRouting(stage, 'fitup-release');
     });
   });
 
