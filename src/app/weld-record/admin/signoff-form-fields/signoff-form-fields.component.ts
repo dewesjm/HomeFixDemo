@@ -1,5 +1,5 @@
 /* Admin > Signoff Form Fields: every field a signoff form can show. Edit changes a field's label,
-   Options from, format, typed-in choices and Read-only, within what that field's type allows
+   Options from (and Narrowed by, for half of a paired table), format, typed-in choices and Read-only, within what that field's type allows
    (signoff-forms-logic/form-field-edits.ts); its key and type stay fixed. Add field makes a new one (its
    Type picked once, its key made from the label on Save; the key isn't shown here, only to developers
    and on Admin > Services). Any field can be made Inactive, never deleted; the dialog says what built-in
@@ -26,6 +26,7 @@ import {
 import { choiceCodeUses, fieldCodeUses } from '../../signoff-forms-logic/field-code-uses';
 import { OptionSource, optionSources } from '../../catalogs/option-sources';
 import { saveSignoffFormField } from '../../reference-data-service/reference-data-service';
+import { narrowingChoices } from '../../signoff-forms-logic/narrowed-by';
 
 /* the dialog's working copy of one field */
 interface EditState {
@@ -160,11 +161,25 @@ export class AdminSignoffFormFieldsComponent {
 
   /* ── Options from ── */
 
-  /* a source's id, or null for a typed list (its choices start empty, or as they were) */
+  /* a source's id, or null for a typed list (its choices start empty, or as they were); a new source
+     starts not narrowed */
   setOptionsFrom(id: string | null) {
     this.updateRow(r => {
-      const { optionsFrom: _old, options, ...rest } = r;
+      const { optionsFrom: _old, narrowedBy: _n, options, ...rest } = r;
       return id ? { ...rest, optionsFrom: id } : { ...rest, options: options ?? [] };
+    });
+  }
+
+  /* the fields this one can be Narrowed by (none = no Narrowed by select) */
+  narrowingChoices(row: SignoffFormField): SignoffFormField[] {
+    return narrowingChoices(row, getSignoffFormFields());
+  }
+
+  /* a field's key, or null for not narrowed */
+  setNarrowedBy(key: string | null) {
+    this.updateRow(r => {
+      const { narrowedBy: _old, ...rest } = r;
+      return key ? { ...rest, narrowedBy: key } : rest;
     });
   }
 
@@ -195,6 +210,7 @@ export class AdminSignoffFormFieldsComponent {
       { header: 'Label', value: (r: SignoffFormFieldRow) => r.label },
       { header: 'Type', value: r => r.typeLabel },
       { header: 'Options from', value: r => r.optionsFrom },
+      { header: 'Narrowed by', value: r => r.narrowedBy },
       { header: 'Format', value: r => r.format },
       { header: 'Read-only', value: r => r.readOnly },
       { header: 'Active', value: r => r.active },

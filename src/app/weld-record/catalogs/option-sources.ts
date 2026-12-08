@@ -6,7 +6,7 @@
 import { getProcedureFillerMetalSizes, getProcedureFillerMetalTypes } from '../../future/weld-engineering/procedure-service/procedure-catalog-service';
 import { defectCodeOptions } from '../../data/defect-codes';
 import { inspectionProcedureOptions } from '../../data/inspection-procedures';
-import { penetrantManufacturerOptions, penetrantTypeOptions } from '../../data/penetrants';
+import { penetrantManufacturerOptions, penetrantPairs, penetrantTypeOptions } from '../../data/penetrants';
 import { weldColorOptions } from '../../data/weld-colors';
 import { FieldOption } from '../../data/signoff-form-fields';
 import { repairCodeOptions } from '../signoff-forms-logic/repair-code-options';
@@ -22,6 +22,9 @@ export interface OptionSource {
   all?: () => FieldOption[];
   /* an EWACC source: the field on the EWACC service whose values the droplist offers */
   ewaccField?: string;
+  /* one half of a paired table: a field with this source can be "Narrowed by" a field whose Options
+     from is `source`, and then offers only the values paired with that field's value */
+  pairedWith?: { source: string; values: (other: string) => string[] };
 }
 
 /* the wider list an EWACC field falls back to when EWACC isn't asked or a Foreman Override opens
@@ -39,8 +42,10 @@ export function optionSources(): OptionSource[] {
   return sources ??= [
     { id: 'Admin > Defect Codes', group: 'Admin', all: () => defectCodeOptions('', true) },
     { id: 'Admin > Inspection Procedures', group: 'Admin', all: () => inspectionProcedureOptions() },
-    { id: 'Admin > Penetrant Types: Manufacturer', group: 'Admin', all: () => penetrantManufacturerOptions() },
-    { id: 'Admin > Penetrant Types: Type', group: 'Admin', all: () => penetrantTypeOptions() },
+    { id: 'Admin > Penetrant Types: Manufacturer', group: 'Admin', all: () => penetrantManufacturerOptions(),
+      pairedWith: { source: 'Admin > Penetrant Types: Type', values: type => penetrantPairs('type', type, 'manufacturer') } },
+    { id: 'Admin > Penetrant Types: Type', group: 'Admin', all: () => penetrantTypeOptions(),
+      pairedWith: { source: 'Admin > Penetrant Types: Manufacturer', values: maker => penetrantPairs('manufacturer', maker, 'type') } },
     { id: 'Admin > Repair Codes', group: 'Admin', all: () => repairCodeOptions(true) },
     { id: 'Admin > Weld Colors', group: 'Admin', all: () => weldColorOptions() },
     { id: 'Navwald > Weld Positions', group: 'Navwald', all: () => weldPositionOptions() },

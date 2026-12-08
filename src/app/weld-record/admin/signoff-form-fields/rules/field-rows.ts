@@ -1,4 +1,4 @@
-/* Admin > Signoff Form Fields: one table row per catalog field, with its Type, Options from and
+/* Admin > Signoff Form Fields: one table row per catalog field, with its Type, Options from (and Narrowed by) and
    Format as the page and its export show them. */
 import { isNumberOrNc } from '../../../../data/signoff-form-fields';
 import { deviationsOn } from '../../../deviation-logic/deviations-switch';
@@ -9,6 +9,8 @@ export interface SignoffFormFieldRow {
   label: string;
   typeLabel: string;
   optionsFrom: string;
+  /* the label of the field it's Narrowed by ('' = not narrowed) */
+  narrowedBy: string;
   format: string;
   /* Yes for a Read-only field, else No */
   readOnly: string;
@@ -40,6 +42,7 @@ export function signoffFormFieldRow(f: SignoffFormEntry): SignoffFormFieldRow {
     label: f.label,
     typeLabel: catalogFieldTypeLabel(f),
     optionsFrom: catalogFieldOptionsFrom(f),
+    narrowedBy: f.narrowedBy ? labelOf(f.narrowedBy) : '',
     format: fieldFormat(f),
     readOnly: f.disabled ? 'Yes' : 'No',
     active: f.inactive ? 'No' : 'Yes',

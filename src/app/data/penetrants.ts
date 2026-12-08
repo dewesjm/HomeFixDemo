@@ -33,3 +33,7 @@ export function penetrantManufacturerOptions(): { label: string; value: string }
 export function penetrantTypeOptions(): { label: string; value: string }[] {
   return Array.from(new Set(getPenetrants().map(p => p.type))).map(toOption);
 }
+/* the other half of every pair whose `by` is `value` (the types a manufacturer makes, or the reverse) */
+export function penetrantPairs(by: keyof PenetrantEntry, value: string, give: keyof PenetrantEntry): string[] {
+  return Array.from(new Set(getPenetrants().filter(p => p[by] === value).map(p => p[give])));
+}

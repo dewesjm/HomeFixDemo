@@ -76,13 +76,26 @@ describe('Signoff Form Fields: what admin may change', () => {
     const toSource = saved({ ...field('weldProcess'), options: undefined, optionsFrom: 'EWACC > Weld Process' }).field;
     expect(toSource.optionsFrom).toBe('EWACC > Weld Process');
     expect(toSource.options).toBeUndefined();
-    const { optionsFrom: _f, ...typed } = field('penetrantManufacturer');
+    const { optionsFrom: _f, ...typed } = field('procedureUsed');
     expect(problem(typed)).toBe('Add at least one choice');
     expect(saved({ ...typed, options: [{ label: 'Acme' }] }).field).toEqual(jasmine.objectContaining({ options: [{ label: 'Acme', value: 'acme' }] }));
     expect(problem({ ...field('weldProcess'), optionsFrom: 'Somewhere' })).toContain('optionsFrom must be a source');
     expect(saved({ ...field('weldProcess'), optionsFrom: 'Admin > Weld Colors' }).field.options).toBeUndefined();
     expect(saved({ label: 'Shift Lead Color', type: 'select', optionsFrom: 'Admin > Weld Colors' }).field.optionsFrom).toBe('Admin > Weld Colors');
     expect(problem({ label: 'X', type: 'text', optionsFrom: 'Admin > Weld Colors' })).toBe('optionsFrom can only be set on a select or radio field');
+  });
+
+  it('saves a Narrowed by only on half of a paired table, by a field with the other half', () => {
+    expect(field('penetrantType').narrowedBy).toBe('penetrantManufacturer');
+    expect(saved({ ...field('penetrantType'), narrowedBy: undefined }).field.narrowedBy).toBeUndefined();
+    expect(problem({ ...field('penetrantManufacturer'), narrowedBy: 'penetrantType' })).toBe('Penetrant Type is already narrowed by Penetrant Manufacturer');
+    expect(problem({ ...field('penetrantType'), narrowedBy: 'weldColor' })).toBe("Weld Color doesn't take its options from Admin > Penetrant Types: Manufacturer");
+    expect(problem({ ...field('weldColor'), narrowedBy: 'penetrantType' })).toContain('Narrowed by needs an Options from that is half of a pair');
+    expect(problem({ ...field('penetrantType'), narrowedBy: 'nothing' })).toBe('No field has the key nothing');
+    expect(problem({ ...field('penetrantType'), narrowedBy: 3 })).toBe('narrowedBy must be a field key, or left out');
+    /* the field narrowing another can't leave the pair */
+    const { optionsFrom: _f, ...typed } = field('penetrantManufacturer');
+    expect(problem({ ...typed, options: [{ label: 'Acme' }] })).toBe('Penetrant Type is narrowed by this field: change its Narrowed by first');
   });
 
   it('lets any Text field take Number or NC, PH/IP included', () => {

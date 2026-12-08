@@ -1,5 +1,6 @@
 /* What happens when a value changes on the joint page's sign-off form, before Signoff is pressed: the
-   value is saved to the step, fields it hides are blanked, fill rules and the GWP/WTN cascade run, and the
+   value is saved to the step, fields it hides are blanked, fill rules and the GWP/WTN cascade run, a
+   field Narrowed by it loses a value it no longer allows, and the
    field's red message is updated (SignoffFormErrorsService). Covers the step's fields, its sign-off
    fields, Type and SAT/UNSAT. The rules themselves are in this folder and
    signoff-forms-logic/. Provided by JointPageComponent, one per joint page. */
@@ -17,6 +18,7 @@ import { fillChanges } from '../signoff-forms-logic/field-fill';
 import { REQUIREMENT_KEYS, hiddenFieldsWithValues } from './stage-form';
 import { requiredError } from './sign-validation';
 import { selectChangeCascade, typedRequirementChanges } from './weld-cascade';
+import { narrowedFieldsToClear } from '../signoff-forms-logic/narrowed-by';
 import { typeChange } from '../signoff-forms-logic/stage-rules';
 import { typesForAccessibleAnswer } from '../attribute-codes-logic/exception-effects';
 import { JointOverridesService } from '../joint-page/joint-overrides.service';
@@ -89,6 +91,8 @@ export class SignoffFormEditsService {
     const v = value ?? '';
     if (this.src && v !== (stage.inputs[field.key] ?? '')) {
       const { changes, matchedProc } = selectChangeCascade(stage, field, v, this.overrides.offListUnlocked(stage));
+      /* a field Narrowed by this one loses a value the new value isn't paired with */
+      changes.push(...narrowedFieldsToClear(formInputFields(stage), { ...stage.inputs, [field.key]: v }, field.key).map(f => ({ field: f, value: '' })));
       this.wfService.setStageInputs(this.src.job, stage.id, changes);
       this.applyFills(stage);
       this.clearHidden(stage);

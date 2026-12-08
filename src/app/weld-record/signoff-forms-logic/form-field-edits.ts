@@ -1,12 +1,13 @@
 /* What admin may change on a Signoff Form Fields row, used by Admin > Signoff Form Fields and by
    Reference Data Service's saveSignoffFormField. Key and Type are fixed once a field exists; the label,
-   format, Options from and typed choices can change where the field's type allows it, any field but a
+   format, Options from (and its Narrowed by) and typed choices can change where the field's type allows it, any field but a
    Special one can be made Read-only, and any field can be made Inactive. The seeded fields are treated like any admin's fields (AGENTS.md: seeded data
    is configuration): where a built-in rule reads one, the page says so (field-code-uses.ts) instead of
    locking it. A field's rules are set per form on Signoff Type Forms. Also a new field's key, a new
    choice's stored value and the checks before a save. */
 import { FieldOption, isNumberOrNc, SignoffFormField, SignoffFormFieldType } from '../../data/signoff-form-fields';
 import { optionSource } from '../catalogs/option-sources';
+import { narrowedByProblem } from './narrowed-by';
 
 /* Special fields (drawn by their own code) keep their label only */
 const isSpecial = (f: SignoffFormField) => !!f.ownComponent;
@@ -74,6 +75,7 @@ const CHANGEABLE: Partial<Record<Prop, (f: SignoffFormField) => boolean>> = {
   label: () => true,
   textFormat: canSetTextFormat,
   optionsFrom: hasOptionsFrom,
+  narrowedBy: hasOptionsFrom,
   maxLength: hasTextFormat,
   decimals: hasNumberFormat,
   min: hasNumberFormat,
@@ -111,6 +113,7 @@ function shapeProblem(f: Record<string, unknown>): string {
   if (f['unit'] !== undefined && typeof f['unit'] !== 'string') return 'unit must be text';
   if (f['textFormat'] !== undefined && f['textFormat'] !== 'numberOrNc') return 'textFormat must be numberOrNc or left out';
   if (f['optionsFrom'] !== undefined && !optionSource(f['optionsFrom'] as string)) return `optionsFrom must be a source on Admin > Signoff Form Fields, or left out for a typed list`;
+  if (f['narrowedBy'] !== undefined && typeof f['narrowedBy'] !== 'string') return 'narrowedBy must be a field key, or left out';
   if (f['inactive'] !== undefined && f['inactive'] !== true) return 'inactive must be true or false';
   if (f['disabled'] !== undefined && f['disabled'] !== true) return 'disabled (Read-only) must be true or false';
   const options = f['options'];
@@ -191,7 +194,7 @@ export function savedFormFields(rows: SignoffFormField[], sent: unknown):
   const options = withOptionValues(row.options);
   if (typeof options === 'string') return { problem: options };
   row = { ...row, label: row.label.trim(), ...(options ? { options } : {}) };
-  const problem = fieldProblem(row);
+  const problem = fieldProblem(row) || narrowedByProblem(row, rows);
   if (problem) return { problem };
   return existing
     ? { field: row, rows: rows.map(r => r.key === row.key ? row : r), added: false }

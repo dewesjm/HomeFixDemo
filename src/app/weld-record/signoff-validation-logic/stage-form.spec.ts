@@ -18,6 +18,8 @@ import {
 } from './stage-form';
 import { typeChange, typeValues } from '../signoff-forms-logic/stage-rules';
 import { testJob } from '../../testing/test-job';
+import { narrowedFieldsToClear } from '../signoff-forms-logic/narrowed-by';
+import { SignoffFormField } from '../../data/signoff-form-fields';
 
 const job = (over: Partial<Job> = {}): Job => ({ ...JOBS[0], mcl1: 'STD', mcl2: 'STD', nInd: '3', ...over });
 const ctxFor = (j: Job, offListUnlocked = false): StageFormContext => ({ job: j, stages: buildStages(j), offListUnlocked });
@@ -25,6 +27,23 @@ const stageOf = (j: Job, id: string, change: Partial<WorkflowStage> = {}): Workf
 const field = (s: WorkflowStage, key: string) => formInputFields(s).find(f => f.key === key)!;
 
 describe('joint-form stage-form', () => {
+  it('Penetrant Type offers only the types paired with the Penetrant Manufacturer picked, every type while it is blank', () => {
+    const j = job();
+    const pt = (inputs: Record<string, string>) => stageOf(j, 'root-weld', { inspectionType: 'pt', inputs });
+    const typeField: SignoffFormField = { key: 'penetrantType', label: 'Penetrant Type', type: 'select', optionsFrom: 'Admin > Penetrant Types: Type', narrowedBy: 'penetrantManufacturer',
+      options: [{ label: 'Type I - Fluorescent', value: 'Type I - Fluorescent' }, { label: 'Type II - Visible', value: 'Type II - Visible' }, { label: 'Type III - Water Washable', value: 'Type III - Water Washable' }] };
+    const offered = (inputs: Record<string, string>) => stageFieldOptions(typeField, pt(inputs), ctxFor(j)).options!.map(o => o.value);
+    expect(offered({})).toEqual(['Type I - Fluorescent', 'Type II - Visible', 'Type III - Water Washable']);
+    expect(offered({ penetrantManufacturer: 'Magnaflux' })).toEqual(['Type I - Fluorescent', 'Type II - Visible']);
+    /* a saved type the manufacturer doesn't make stays on the list so the droplist isn't blank */
+    expect(offered({ penetrantManufacturer: 'Magnaflux', penetrantType: 'Type III - Water Washable' }))
+      .toEqual(['Type I - Fluorescent', 'Type II - Visible', 'Type III - Water Washable']);
+    const fields = [typeField];
+    expect(narrowedFieldsToClear(fields, { penetrantManufacturer: 'Magnaflux', penetrantType: 'Type III - Water Washable' }, 'penetrantManufacturer')).toEqual(fields);
+    expect(narrowedFieldsToClear(fields, { penetrantManufacturer: 'NDT Systems', penetrantType: 'Type III - Water Washable' }, 'penetrantManufacturer')).toEqual([]);
+    expect(narrowedFieldsToClear(fields, { penetrantManufacturer: '', penetrantType: 'Type III - Water Washable' }, 'penetrantManufacturer')).toEqual([]);
+  });
+
   it('offers active lookup choices while preserving recorded inactive labels; Weld Position offers Navwald’s list plus a saved code no longer on it', () => {
     try {
       setDefectCodes([{ type: 'RT', code: 'PO', description: 'Porosity', active: false }]);

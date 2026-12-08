@@ -140,6 +140,37 @@ test('Penetrant Types: a new pair fills the PT form\'s Penetrant Type and Manufa
   expect(await optionTexts(maker)).not.toContain('Acme Labs');
 });
 
+test('Penetrant Type is narrowed by Penetrant Manufacturer: only paired types, a type the new maker lacks is cleared; Not narrowed offers every type', async ({ page }) => {
+  await ptForm(page);
+  const type = signoffPanel(page).getByRole('combobox', { name: /^Penetrant Type\*?$/ });
+  const maker = signoffPanel(page).getByRole('combobox', { name: /^Penetrant Manufacturer\*?$/ });
+  expect(await optionTexts(type)).toContain('Type III - Water Washable');
+  await maker.selectOption('Magnaflux');
+  expect((await optionTexts(type)).filter(t => t.startsWith('Type'))).toEqual(['Type I - Fluorescent', 'Type II - Visible']);
+  await type.selectOption('Type I - Fluorescent');
+  /* NDT Systems makes Type I too: kept */
+  await maker.selectOption('NDT Systems');
+  await expect(type.locator('option:checked')).toHaveText('Type I - Fluorescent');
+  /* Sherwin-Williams makes only Type II: cleared */
+  await maker.selectOption('Sherwin-Williams');
+  await expect(type.locator('option:checked')).toHaveCount(0);
+  expect((await optionTexts(type)).filter(t => t.startsWith('Type'))).toEqual(['Type II - Visible']);
+
+  await page.goto('/admin/signoff-form-fields');
+  const row = rowWith(page, 'Penetrant Type');
+  await expect(row).toContainText('Admin > Penetrant Types: Type, narrowed by Penetrant Manufacturer');
+  await row.getByRole('button', { name: 'Edit Penetrant Type' }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByRole('combobox', { name: 'Narrowed by' }).selectOption('Not narrowed');
+  await dialog.getByRole('button', { name: 'Save' }).click();
+  await expect(toast(page)).toContainText('Saved');
+  await expect(row).not.toContainText('narrowed by');
+
+  await ptForm(page);
+  await maker.selectOption('Sherwin-Williams');
+  expect(await optionTexts(type)).toContain('Type III - Water Washable');
+});
+
 test('Locations: a new location fills Fabrication\'s Location; Shipboard decides whether the ship location fields show', async ({ page }) => {
   await page.goto('/admin/locations');
   const before = await rows(page).count();
