@@ -29,7 +29,7 @@ function fieldUses(on: boolean): Record<string, string> {
     qualificationCheck: on
       ? 'Shows the qualification check, worked out by code; a failed check is a deviation.'
       : 'Shows the qualification check, worked out by code; a failed check locks the form and blocks signing.',
-    degreeRt: 'Checked against the joint\'s required RT degree.',
+    degreeRt: 'Its "(Required: N)" label shows the highest of its At least Checks and any Attribute Code Exceptions minimum RT, and that minimum is checked against it.',
     repairType: 'Refit # goes up when a Repair coded Cut sends the joint back to Fit. Correct can\'t change it.',
     allowableThicknessExceededN1: 'Correct can\'t change it.',
     allowableThicknessExceededN23: 'Correct can\'t change it.',

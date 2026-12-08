@@ -40,8 +40,9 @@ export interface DeviationAcceptRequest { stageLabel: string; items: DeviationIt
                       [ngModel]="reason()" (ngModelChange)="reason.set($event)"></textarea>
           </label>
           <p class="py-3">
-            By signing, I certify that all recorded values are accurate and that the deviations above are what was
-            actually done.
+            The person designated to sign for an action verifies, based on personal observation or certified records,
+            and certifies his signature that the action has actually been performed in accordance with the specified
+            requirements
           </p>
           <label class="block">
             <span class="meta mb-1 block">Password</span>
