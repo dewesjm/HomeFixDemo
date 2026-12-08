@@ -3,7 +3,7 @@
    errors are keyed `${stageId}:${fieldKey}`; Type uses a synthetic key (__inspectionType). */
 import { formInputFields } from '../signoff-forms-logic/form-fields';
 import { FormField, isVerifyRow } from '../catalogs/field-catalog';
-import { attributeAccessError } from '../attribute-codes-logic/attribute-validation';
+import { typeNotAllowedError } from '../attribute-codes-logic/type-allowed';
 import { Job } from '../../data/jobs';
 import { WorkflowStage } from '../model/workflow-types';
 import { checksFabrication } from '../fabrication-logic/fabrication-steps';
@@ -88,9 +88,9 @@ export function signProblems(stage: WorkflowStage, ctx: SignContext): SignProble
   const out: SignProblem[] = [];
   const onField = (field: string, message: string) => out.push({ field, message });
 
-  const accessError = attributeAccessError(stage);
-  if (accessError) onField('idAccessible', accessError);
   if (inspectionTypeRequired(stage) && !stage.inspectionType) onField('__inspectionType', 'Select the type of work performed');
+  const typeError = typeNotAllowedError(stage, { job: ctx.job, stages: ctx.stages ?? [], fab: ctx.fab });
+  if (typeError) onField('__inspectionType', typeError);
 
   /* Fabrication: its fields are red on the Fabrication panel all the time; a step that checks it
      stops on any of them, with a line beside Signoff */

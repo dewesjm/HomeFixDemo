@@ -12,15 +12,17 @@ import { NQC_SPLIT_STEP_IDS, baseStepId } from '../../data/welding-step-ids';
 import { getSignoffTypes } from '../../data/signoff-types';
 import { signoffTypeOptions } from '../signoff-forms-logic/signoff-type-routing-rules';
 import { jointCodeSlots } from './attribute-context';
-import { AccessibleAnswer, AttributeCodeException, getAttributeCodeExceptions } from '../../data/attribute-code-exceptions';
+import { AttributeCodeException, TypeAllowedWhen, getAttributeCodeExceptions } from '../../data/attribute-code-exceptions';
 
 /* what the exceptions left on one routing of a joint, kept on its stage for the form and signoff checks */
 export interface AttributeStageRules {
   codes: string[];
-  accessible: { type: string; answer: AccessibleAnswer }[];
-  askAccessible?: boolean;
-  /* a Type change keeps the "ID is accessible" answer */
-  keepAccessible?: boolean;
+  /* fields asked, required, above the Type */
+  asks?: string[];
+  /* asked fields whose answers a Type change keeps */
+  keep?: string[];
+  /* Types allowed only while their condition matches (a Type with several needs all of them) */
+  typeAllowedWhen?: TypeAllowedWhen[];
   minRt?: number;
 }
 
@@ -35,9 +37,9 @@ export interface RoutingEffect {
   drop: boolean;
   only?: string[];
   added: string[];
-  accessible: AttributeStageRules['accessible'];
-  askAccessible: boolean;
-  keepAccessible: boolean;
+  asks: string[];
+  keep: string[];
+  typeAllowedWhen: TypeAllowedWhen[];
   minRt?: number;
 }
 
@@ -77,8 +79,6 @@ export function routingEffect(routingId: string, job: Job, stages: WorkflowStage
   const rows = rowsFor(routingId, job).filter(r => applies(r, job, stages, fab));
   if (!rows.length) return null;
   const only = rows.filter(r => r.typesMode === 'only').flatMap(r => r.types ?? []);
-  const accessible: RoutingEffect['accessible'] = [];
-  for (const rule of rows.flatMap(r => r.accessible ?? [])) if (!accessible.some(a => a.type === rule.type)) accessible.push(rule);
   const minRt = Math.max(0, ...rows.map(r => r.minRt ?? 0));
   return {
     codes: [...new Set(rows.map(r => r.code.trim().toUpperCase()))],
@@ -86,9 +86,9 @@ export function routingEffect(routingId: string, job: Job, stages: WorkflowStage
     drop: rows.some(r => r.routingChange === 'drop'),
     ...(only.length ? { only: [...new Set(only)] } : {}),
     added: [...new Set(rows.filter(r => r.typesMode === 'add').flatMap(r => r.types ?? []))],
-    accessible,
-    askAccessible: rows.some(r => r.askAccessible),
-    keepAccessible: rows.some(r => r.keepAccessible),
+    asks: [...new Set(rows.flatMap(r => r.asks ? [r.asks] : []))],
+    keep: [...new Set(rows.flatMap(r => r.asks && r.keepAnswer ? [r.asks] : []))],
+    typeAllowedWhen: rows.flatMap(r => r.typeAllowedWhen ?? []),
     ...(minRt ? { minRt } : {}),
   };
 }
@@ -117,8 +117,9 @@ function withExceptionTypes(jointType: JointType, options: StageOption[] | undef
 
 function stageRules(effect: RoutingEffect | null): AttributeStageRules | undefined {
   return effect ? {
-    codes: effect.codes, accessible: effect.accessible,
-    ...(effect.askAccessible ? { askAccessible: true } : {}), ...(effect.keepAccessible ? { keepAccessible: true } : {}),
+    codes: effect.codes,
+    ...(effect.asks.length ? { asks: effect.asks } : {}), ...(effect.keep.length ? { keep: effect.keep } : {}),
+    ...(effect.typeAllowedWhen.length ? { typeAllowedWhen: effect.typeAllowedWhen } : {}),
     ...(effect.minRt ? { minRt: effect.minRt } : {}),
   } : undefined;
 }
@@ -128,11 +129,4 @@ export function attributeTypeSettings(stageId: string, job: Job, stages: Workflo
   inputs: Record<string, string> = {}): { typeOptions: StageOption[] | undefined; attributeRules: AttributeStageRules | undefined } {
   const effect = routingEffect(stageId, job, stages, fab);
   return { typeOptions: withExceptionTypes(job.jointType, signoffTypeOptions(job.jointType, stageId, job, inputs), effect), attributeRules: stageRules(effect) };
-}
-
-/* the Types left to pick once "ID is accessible" is answered on the signoff */
-export function typesForAccessibleAnswer(stage: Pick<WorkflowStage, 'typeOptions' | 'inputs' | 'attributeRules'>): StageOption[] {
-  const answer = stage.inputs['idAccessible'];
-  const rules = stage.attributeRules?.accessible ?? [];
-  return (stage.typeOptions ?? []).filter(o => !answer || !rules.some(r => r.type === o.value && r.answer !== answer));
 }

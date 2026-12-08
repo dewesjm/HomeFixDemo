@@ -18,11 +18,12 @@ import { ConditionEditorComponent } from '../../condition-editor/condition-edito
 import { catalogSections } from '../../catalogs/editor-sections';
 import { getSignoffTypes } from '../../../data/signoff-types';
 import { getSignoffTypeRoutingRows } from '../../../data/signoff-type-routing';
+import { AttributeCodeException, getAttributeCodeExceptions, setAttributeCodeExceptions } from '../../../data/attribute-code-exceptions';
+import { activeFormFields } from '../../catalogs/field-catalog';
+import { EditorSection } from '../../conditions-logic/condition-fields';
 import {
-  AccessibleAnswer, AttributeCodeException, getAttributeCodeExceptions, setAttributeCodeExceptions,
-} from '../../../data/attribute-code-exceptions';
-import {
-  accessibleText, appliesWhenText, exceptionConditionFields, minRtText, routingChangeText, typesText,
+  appliesWhenText, asksText, exceptionConditionFields, minRtText, routingChangeText, typeAllowedConditionFields,
+  typeAllowedText, typesText,
 } from '../../attribute-codes-logic/exception-text';
 
 interface ExceptionRow extends AttributeCodeException {
@@ -52,7 +53,10 @@ export class AdminAttributeCodeExceptionsComponent {
   readonly typeChoices = getSignoffTypes('pipe');
   readonly conditionSections = catalogSections(exceptionConditionFields());
   readonly noCondition = NO_CONDITION;
-  readonly text = { appliesWhenText, routingChangeText, typesText, accessibleText, minRtText };
+  /* the fields a row can ask above the Type: active Signoff Form fields an ordinary form input draws */
+  readonly askChoices = activeFormFields().filter(f => !f.ownComponent)
+    .sort((a, b) => a.label.localeCompare(b.label));
+  readonly text = { appliesWhenText, routingChangeText, typesText, asksText, typeAllowedText, minRtText };
 
   rows = signal<ExceptionRow[]>(getAttributeCodeExceptions().map(r => this.toRow(r)));
   editingUid = signal<string | null>(null);
@@ -75,23 +79,37 @@ export class AdminAttributeCodeExceptionsComponent {
     return this.codes.find(c => c.code === code)?.description ?? '';
   }
 
-  /* the Types an accessible rule can name: the row's own and the routing's (Signoff Type to Routing) */
-  accessibleChoices(row: ExceptionRow): string[] {
+  /* the Types a Type allowed when rule can name: the row's own and the routing's (Signoff Type to Routing) */
+  allowedChoices(row: ExceptionRow): string[] {
     const configured = getSignoffTypeRoutingRows('pipe').find(r => r.stepId === row.routing)?.types.map(t => t.type) ?? [];
-    return [...new Set([...(row.types ?? []), ...configured, ...(row.accessible ?? []).map(a => a.type)])];
+    return [...new Set([...(row.types ?? []), ...configured, ...(row.typeAllowedWhen ?? []).map(a => a.type)])];
   }
+
+  /* what the row's Type allowed when conditions can read (its routing's answers, the asked field) */
+  allowedSections(row: ExceptionRow): EditorSection[] {
+    const key = `${row.routing}|${row.asks ?? ''}`;
+    let sections = this.allowedSectionCache.get(key);
+    if (!sections) this.allowedSectionCache.set(key, sections = catalogSections(typeAllowedConditionFields(row)));
+    return sections;
+  }
+  /* one list per routing and asked field, so the editors get the same list on every check */
+  private allowedSectionCache = new Map<string, EditorSection[]>();
 
   typeName(value: string): string {
     return this.typeChoices.find(t => t.value === value)?.label ?? value;
   }
 
-  accessibleOf(row: ExceptionRow, type: string): string {
-    return row.accessible?.find(a => a.type === type)?.answer ?? '';
+  allowedWhenOf(row: ExceptionRow, type: string): ConditionGroup {
+    return row.typeAllowedWhen?.find(a => a.type === type)?.when ?? NO_CONDITION;
   }
 
-  setAccessible(row: ExceptionRow, type: string, answer: string) {
-    const rest = (row.accessible ?? []).filter(a => a.type !== type);
-    row.accessible = answer ? [...rest, { type, answer: answer as AccessibleAnswer }] : rest;
+  setAllowedWhen(row: ExceptionRow, type: string, when: ConditionGroup) {
+    const rest = (row.typeAllowedWhen ?? []).filter(a => a.type !== type);
+    row.typeAllowedWhen = hasClauses(when) ? [...rest, { type, when }] : rest;
+  }
+
+  setAsks(row: ExceptionRow, key: string) {
+    this.rows.update(r => r.map(x => x.uid === row.uid ? { ...x, asks: key || undefined, ...(key ? {} : { keepAnswer: false }) } : x));
   }
 
   hasType(row: ExceptionRow, value: string): boolean {
@@ -122,7 +140,8 @@ export class AdminAttributeCodeExceptionsComponent {
       { header: 'Applies when', value: appliesWhenText },
       { header: 'Routing change', value: routingChangeText },
       { header: 'Types offered', value: typesText },
-      { header: 'Type needs ID accessible', value: accessibleText },
+      { header: 'Asks before the Type', value: asksText },
+      { header: 'Type allowed when', value: typeAllowedText },
       { header: 'Minimum RT', value: minRtText },
     ], this.table.sorted());
   }
@@ -145,7 +164,7 @@ export class AdminAttributeCodeExceptionsComponent {
       this.messages.add({ severity: 'warn', summary: 'Pick a code and a routing' });
       return;
     }
-    if (current.when && !groupComplete(current.when)) {
+    if ([current.when, ...(current.typeAllowedWhen ?? []).map(a => a.when)].some(w => w && !groupComplete(w))) {
       this.messages.add({ severity: 'warn', summary: 'Enter or select a value for every clause' });
       return;
     }
@@ -182,9 +201,8 @@ export class AdminAttributeCodeExceptionsComponent {
         ...(hasClauses(row.when) ? { when: pruneConditionGroup(row.when) } : {}),
         ...(row.routingChange ? { routingChange: row.routingChange } : {}),
         ...(row.typesMode && row.types?.length ? { typesMode: row.typesMode, types: row.types } : {}),
-        ...(row.accessible?.length ? { accessible: row.accessible } : {}),
-        ...(row.askAccessible ? { askAccessible: true } : {}),
-        ...(row.keepAccessible ? { keepAccessible: true } : {}),
+        ...(row.asks ? { asks: row.asks, ...(row.keepAnswer ? { keepAnswer: true } : {}) } : {}),
+        ...(row.typeAllowedWhen?.length ? { typeAllowedWhen: row.typeAllowedWhen.map(a => ({ type: a.type, when: pruneConditionGroup(a.when) })) } : {}),
         ...(row.minRt ? { minRt: Number(row.minRt) } : {}),
       }];
     }));

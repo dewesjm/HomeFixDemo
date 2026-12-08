@@ -29,7 +29,6 @@ function fieldUses(on: boolean): Record<string, string> {
     qualificationCheck: on
       ? 'Shows the qualification check, worked out by code; a failed check is a deviation.'
       : 'Shows the qualification check, worked out by code; a failed check locks the form and blocks signing.',
-    idAccessible: 'The inner-surface (ID accessible) attribute rules read the answer.',
     degreeRt: 'Checked against the joint\'s required RT degree.',
     repairType: 'Refit # goes up when a Repair coded Cut sends the joint back to Fit. Correct can\'t change it.',
     allowableThicknessExceededN1: 'Correct can\'t change it.',
@@ -43,7 +42,6 @@ function fieldUses(on: boolean): Record<string, string> {
 
 const CHOICE_USES: Record<string, string> = {
   weldProcess: 'The WTN fills Weld Process by stored value: a removed choice can no longer be filled.',
-  idAccessible: 'The attribute rules read the stored yes / no.',
   degreeRt: 'An Attribute Code Exceptions minimum compares these stored values as numbers (NA counts as none).',
 };
 

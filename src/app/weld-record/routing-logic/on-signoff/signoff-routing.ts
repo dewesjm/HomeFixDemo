@@ -1,6 +1,6 @@
 /* Signoff routing decisions; SignoffService owns saving and History. */
 import { repairCodeRoutingError } from './repair-code-rules';
-import { attributeAccessError } from '../../attribute-codes-logic/attribute-validation';
+import { typeNotAllowedError } from '../../attribute-codes-logic/type-allowed';
 import { attributeTypeSettings } from '../../attribute-codes-logic/exception-effects';
 import { resolveInsertion } from '../inserted-routing/generic-insertion';
 import { RoutingConfigurationError } from '../routing-configuration-error';
@@ -76,8 +76,8 @@ export function routeSignoff(wf: JobWorkflow, job: Job, stageId: string, enginee
   /* a field hidden on the form can't steer the route */
   wf = { ...wf, stages: wf.stages.map(s => s.id === stageId ? withoutHiddenAnswers(s, job, wf.stages, wf.fabricationData) : s) };
   const signing = wf.stages.find(s => s.id === stageId)!;
-  const accessError = recorded ? '' : attributeAccessError(signing);
-  if (accessError) throw new RoutingConfigurationError(accessError);
+  const typeError = recorded ? '' : typeNotAllowedError(signing, { job, stages: wf.stages, fab: wf.fabricationData });
+  if (typeError) throw new RoutingConfigurationError(typeError);
   /* a Type that loads a later step's definition (Layer's Final Weld) is that step's signoff */
   const asStepId = recorded ? recorded.asStep?.id ?? '' : signedAsStep(wf.stages, signing);
   /* rejected as Rejected when says; a Type that signs a later step is that step's accepted signoff */

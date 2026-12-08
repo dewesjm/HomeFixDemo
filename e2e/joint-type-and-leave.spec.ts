@@ -114,6 +114,30 @@ test('with Keep the answer when the Type changes unticked on the code row, a Typ
   await expect(idAccessible).toHaveValue('');
 });
 
+/* IR's rows ask ID accessible above the Type and allow PT and MT only with Yes, each by its own condition */
+test('Attribute Code Exceptions: a Type allowed when condition is edited per Type and saved with the row', async ({ page }) => {
+  await page.goto('/admin/attribute-code-exceptions');
+  const search = page.getByPlaceholder('Search codes or routings…');
+  await search.fill('IN LIEU OF RT');
+  const row = page.getByRole('row').filter({ has: page.getByRole('cell', { name: 'IR PT/MT ID IN LIEU OF RT IF ACCESSIBLE', exact: true }) })
+    .filter({ has: page.getByRole('cell', { name: 'Root NDT RT/UT', exact: true }) });
+  await expect(row).toContainText('Inner surface of the weld / ID is accessible; Kept when the Type changes');
+  await expect(row).toContainText('PT: This routing: Inner surface of the weld / ID is accessible is Yes');
+  await expect(row).toContainText('MT: This routing: Inner surface of the weld / ID is accessible is Yes');
+  await row.getByRole('button', { name: 'Edit', exact: true }).click();
+  const editing = page.locator('tbody tr').filter({ has: page.getByRole('button', { name: 'Save', exact: true }) });
+  await expect(editing.getByRole('combobox', { name: 'Asks before the Type' })).toHaveValue('idAccessible');
+  /* the first Type's editor is PT's: take its clause out */
+  await editing.getByText('PT allowed when', { exact: true }).locator('..').getByRole('button', { name: 'Remove clause' }).click();
+  await editing.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(row).not.toContainText('PT: This routing');
+  await expect(row).toContainText('MT: This routing: Inner surface of the weld / ID is accessible is Yes');
+  await page.reload();
+  await search.fill('IN LIEU OF RT');
+  await expect(row).toContainText('MT: This routing');
+  await expect(row).not.toContainText('PT: This routing');
+});
+
 test('References show on RT and not on MT, PT or VT/5X forms', async ({ page }) => {
   const references = () => signoffPanel(page).getByText('References', { exact: true });
   await openJoint(page, ROOT_RT_JOINT);

@@ -20,7 +20,7 @@ import { requiredError } from './sign-validation';
 import { selectChangeCascade, typedRequirementChanges } from './weld-cascade';
 import { filteredFieldsToClear } from '../signoff-forms-logic/filtered-by';
 import { typeChange } from '../signoff-forms-logic/stage-rules';
-import { typesForAccessibleAnswer } from '../attribute-codes-logic/exception-effects';
+import { typeAllowed } from '../attribute-codes-logic/type-allowed';
 import { JointOverridesService } from '../joint-page/joint-overrides.service';
 import { SignoffFormErrorsService } from './signoff-form-errors.service';
 
@@ -67,6 +67,7 @@ export class SignoffFormEditsService {
       this.wfService.setStageInput(this.src.job, stage.id, field, value);
       this.clearHidden(stage);
       this.applyFills(stage);
+      this.clearTypeNotAllowed(stage);
     }
     this.errors.afterBlur(stage, field);
     /* clear required error if now filled */
@@ -96,7 +97,7 @@ export class SignoffFormEditsService {
       this.wfService.setStageInputs(this.src.job, stage.id, changes);
       this.applyFills(stage);
       this.clearHidden(stage);
-      if (field.key === 'idAccessible') this.clearTypeNotAllowed(stage, v);
+      this.clearTypeNotAllowed(stage);
       /* the WTN filled in Weld Process */
       if (field.key === 'wtn' && matchedProc) this.errors.clearFieldError(stage.id, 'weldProcess');
     }
@@ -142,13 +143,16 @@ export class SignoffFormEditsService {
     this.formFill.apply(job, stage.id);
   }
 
-  /* "ID is accessible" changed: a picked Type the new answer doesn't allow (Attribute Code Exceptions) is cleared */
-  private clearTypeNotAllowed(stage: WorkflowStage, answer: string) {
-    if (!this.src || !stage.inspectionType) return;
-    const after = { ...stage, inputs: { ...stage.inputs, idAccessible: answer } };
-    if (typesForAccessibleAnswer(after).some(o => o.value === stage.inspectionType)) return;
+  /* after a field change: a picked Type the form's answers no longer allow (Attribute Code Exceptions' Type
+     allowed when) is cleared */
+  private clearTypeNotAllowed(before: WorkflowStage) {
+    if (!this.src || !before.attributeRules?.typeAllowedWhen?.length) return;
+    const { job, wf } = this.src;
+    const stages = wf().stages;
+    const stage = stages.find(s => s.id === before.id);
+    if (!stage?.inspectionType || typeAllowed(stage, stage.inspectionType, { job, stages, fab: wf().fabricationData })) return;
     this.errors.clearStageErrors(stage.id);
-    this.signoffService.updateStageSignoff(this.src.job, stage.id, typeChange(after, ''), { action: `${stage.label} - Type cleared` });
+    this.signoffService.updateStageSignoff(job, stage.id, typeChange(stage, ''), { action: `${stage.label} - Type cleared` });
   }
 
   /* a sign-off field's new value (text blur, select or checkbox); a value clears that field's error */

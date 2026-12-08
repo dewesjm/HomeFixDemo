@@ -9,10 +9,11 @@ import { routeSignoff } from '../routing-logic/on-signoff/signoff-routing';
 import { rtDegreeRequired } from '../signoff-forms-logic/rt-degree-minimum';
 import { formReader } from '../signoff-forms-logic/condition-context';
 import { DEFAULT_TYPE_DEFINITIONS, setStepFieldConfig, resetStepFieldConfig } from '../../data/signoff-type-forms';
-import { typeValues } from '../signoff-forms-logic/stage-rules';
-import { attributeAccessError } from './attribute-validation';
+import { typeChange, typeValues } from '../signoff-forms-logic/stage-rules';
 import { SEED_EXCEPTIONS, setAttributeCodeExceptions } from '../../data/attribute-code-exceptions';
-import { typesForAccessibleAnswer } from './exception-effects';
+import { all, is } from '../conditions-logic/condition-builders';
+import { allowedTypes, TYPE_NOT_ALLOWED, typeNotAllowedError } from './type-allowed';
+import { formInputFields } from '../signoff-forms-logic/form-fields';
 
 /* the stages recalculated with these signed answers and Fabrication values */
 const recalculate = (stages: WorkflowStage[], job: Job, fab: Record<string, string> = {}) => calculateRouting(job, { stages, fabricationData: fab });
@@ -77,8 +78,8 @@ describe('Attribute Code Exceptions', () => {
     const stages = buildStages(j);
     const mtpt = stage(stages, 'final-ndt-mtpt')!;
     expect(stage(stages, 'final-ndt-utrt')!.required).toBeTrue();
-    expect(attributeAccessError({ ...mtpt, ...typeValues('pt') })).toBe('Answer ID accessibility for this signoff');
-    expect(attributeAccessError({ ...mtpt, ...typeValues('pt'), inputs: { idAccessible: 'no' } })).toBe('');
+    const asked = formInputFields({ ...mtpt, ...typeValues('pt') });
+    expect(asked[0]).toEqual(jasmine.objectContaining({ key: 'idAccessible', required: true }));
     expect(stage(recalculate(signed(stages, 'final-ndt-mtpt', { idAccessible: 'no' }), j), 'final-ndt-utrt')!.required).toBeTrue();
     expect(stage(recalculate(signed(stages, 'final-ndt-mtpt', { idAccessible: 'yes' }), j), 'final-ndt-utrt')!.required).toBeFalse();
     expect(stage(stages, 'root-ndt-utrt')?.attributeRules).toBeUndefined();
@@ -93,8 +94,36 @@ describe('Attribute Code Exceptions', () => {
   it('IA offers PT or MT and asks ID accessible without narrowing them', () => {
     const s = stage(buildStages(job('IA')), 'final-ndt-mtpt')!;
     expect(types(s)).toEqual(['pt', 'mt']);
-    expect(attributeAccessError({ ...s, ...typeValues('mt') })).toBe('Answer ID accessibility for this signoff');
-    expect(typesForAccessibleAnswer({ ...s, inputs: { idAccessible: 'no' } }).map(o => o.value)).toEqual(['pt', 'mt']);
+    expect(formInputFields({ ...s, ...typeValues('mt') }).find(f => f.key === 'idAccessible')?.required).toBeTrue();
+    const ctx = { job: job('IA'), stages: [s] };
+    expect(allowedTypes({ ...s, inputs: { idAccessible: 'no' } }, ctx).map(o => o.value)).toEqual(['pt', 'mt']);
+  });
+
+  it('IR offers PT and MT on Root RT/UT only while ID accessible is Yes on the same signoff', () => {
+    const j = job('IR', { rtRoot: '100' });
+    const s = stage(buildStages(j), 'root-ndt-utrt')!;
+    const ctx = { job: j, stages: [s] };
+    expect(allowedTypes({ ...s, inputs: { idAccessible: 'no' } }, ctx).map(o => o.value)).not.toContain('pt');
+    expect(allowedTypes({ ...s, inputs: { idAccessible: 'yes' } }, ctx).map(o => o.value)).toEqual(jasmine.arrayContaining(['pt', 'mt']));
+    expect(typeNotAllowedError({ ...s, ...typeValues('mt'), inputs: { idAccessible: 'no' } }, ctx)).toBe(TYPE_NOT_ALLOWED);
+    expect(typeNotAllowedError({ ...s, ...typeValues('mt'), inputs: { idAccessible: 'yes' } }, ctx)).toBe('');
+  });
+
+  it('a row can ask any field above the Type, keep it, and allow a Type by any condition', () => {
+    setAttributeCodeExceptions([{ code: 'PU', routing: 'final-ndt-mtpt', routingChange: 'add', typesMode: 'only', types: ['pt', 'mt'],
+      asks: 'penetrantManufacturer', keepAnswer: true,
+      typeAllowedWhen: [{ type: 'mt', when: all(is('self.penetrantManufacturer', 'Magnaflux'), is('ndtFinal', 'VT')) }] }]);
+    const j = job('PU');
+    const s = stage(buildStages(j), 'final-ndt-mtpt')!;
+    expect(s.attributeRules).toEqual(jasmine.objectContaining({ asks: ['penetrantManufacturer'], keep: ['penetrantManufacturer'] }));
+    expect(formInputFields({ ...s, ...typeValues('mt') })[0]).toEqual(jasmine.objectContaining({ key: 'penetrantManufacturer', required: true }));
+    const ctx = { job: j, stages: [s] };
+    expect(allowedTypes(s, ctx).map(o => o.value)).toEqual(['pt']);
+    expect(allowedTypes({ ...s, inputs: { penetrantManufacturer: 'Magnaflux' } }, ctx).map(o => o.value)).toEqual(['pt', 'mt']);
+    /* the joint is read too: NDT Final isn't VT here */
+    expect(allowedTypes({ ...s, inputs: { penetrantManufacturer: 'Magnaflux' } }, { ...ctx, job: { ...j, ndtFinal: 'PT' } }).map(o => o.value)).toEqual(['pt']);
+    expect(typeChange({ ...s, inputs: { penetrantManufacturer: 'Magnaflux', procedureUsed: 'x' } }, 'pt').inputs).toEqual({ penetrantManufacturer: 'Magnaflux' });
+    setAttributeCodeExceptions(SEED_EXCEPTIONS);
   });
 
   it('GV waits for the recorded Weld Process: GTAW on Root drops Root MT/PT and leaves only 5X', () => {

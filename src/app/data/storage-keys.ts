@@ -53,7 +53,7 @@ export const STORAGE = {
   featureToggles: 'welding:feature-toggles:v1',
   stepFieldConfig: 'welding:step-field-config:v33',
   signoffFormFields: 'welding:signoff-form-fields:v7',
-  attributeCodeExceptions: 'welding:attribute-code-exceptions:v2',
+  attributeCodeExceptions: 'welding:attribute-code-exceptions:v3',
 } as const;
 
 /* Caches that must be rebuilt when stage definitions change (new app version or new build activated).

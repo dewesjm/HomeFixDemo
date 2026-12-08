@@ -52,10 +52,10 @@ describe('Repair round Type changes', () => {
 });
 
 describe('ID accessible on a Type change', () => {
-  const ndt = (keepAccessible: boolean) => ({
+  const ndt = (keep: boolean) => ({
     ...stageFromTemplate('pipe', excavationNdtStage('5x', 'repair-2', testJob()), {}),
     id: 'root-ndt-mtpt', inputs: { idAccessible: 'yes', procedureUsed: 'old' },
-    attributeRules: { codes: ['IA'], accessible: [], askAccessible: true, ...(keepAccessible ? { keepAccessible } : {}) },
+    attributeRules: { codes: ['IA'], asks: ['idAccessible'], ...(keep ? { keep: ['idAccessible'] } : {}) },
   });
   it('keeps the answer when an Attribute Code Exceptions row says to', () => {
     expect(typeChange(ndt(true), 'mt').inputs).toEqual({ idAccessible: 'yes' });

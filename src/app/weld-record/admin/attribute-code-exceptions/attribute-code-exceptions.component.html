@@ -13,7 +13,8 @@
         <th class="min-w-48">Applies when</th>
         <th class="whitespace-nowrap">Routing change</th>
         <th class="min-w-40">Types offered</th>
-        <th class="min-w-40">Type needs ID accessible</th>
+        <th class="min-w-48">Asks before the Type</th>
+        <th class="min-w-64">Type allowed when</th>
         <th class="whitespace-nowrap">Minimum RT</th>
         <th class="min-w-11"></th>
       </tr>
@@ -88,29 +89,34 @@
           </td>
           <td>
             @if (editing) {
-              <label class="flex items-center gap-1 text-xs mb-1 cursor-pointer">
-                <input type="checkbox" class="checkbox checkbox-xs" [(ngModel)]="row.askAccessible" />
-                Always asked
-              </label>
-              <label class="flex items-center gap-1 text-xs mb-1 cursor-pointer">
-                <input type="checkbox" class="checkbox checkbox-xs" [(ngModel)]="row.keepAccessible" />
-                Keep the answer when the Type changes
-              </label>
-              @for (type of accessibleChoices(row); track type) {
-                <label class="flex items-center justify-between gap-1 text-xs mb-0.5">
-                  {{ typeName(type) }}
-                  <select class="select select-bordered select-xs" [attr.aria-label]="typeName(type) + ' needs ID accessible'"
-                          [ngModel]="accessibleOf(row, type)" (ngModelChange)="setAccessible(row, type, $event)">
-                    <option value="">Either</option>
-                    <option value="yes">Yes</option>
-                    <option value="no">No</option>
-                  </select>
+              <select class="select select-sm select-bordered w-full min-w-0 mb-1" aria-label="Asks before the Type"
+                      [ngModel]="row.asks ?? ''" (ngModelChange)="setAsks(row, $event)">
+                <option value="">Nothing</option>
+                @for (f of askChoices; track f.key) { <option [value]="f.key">{{ f.label }}</option> }
+              </select>
+              @if (row.asks) {
+                <label class="flex items-center gap-1 text-xs cursor-pointer">
+                  <input type="checkbox" class="checkbox checkbox-xs" [(ngModel)]="row.keepAnswer" />
+                  Keep the answer when the Type changes
                 </label>
+              }
+            } @else {
+              <span class="text-sm">{{ text.asksText(row) }}</span>
+            }
+          </td>
+          <td>
+            @if (editing) {
+              @for (type of allowedChoices(row); track type) {
+                <div class="mb-1">
+                  <div class="text-xs font-semibold">{{ typeName(type) }} allowed when</div>
+                  <app-condition-editor [group]="allowedWhenOf(row, type)" [sections]="allowedSections(row)"
+                    emptyText="Always" (changed)="setAllowedWhen(row, type, $event)" />
+                </div>
               } @empty {
                 <span class="text-xs">Pick a routing or Types first</span>
               }
             } @else {
-              <span class="text-sm">{{ text.accessibleText(row) }}</span>
+              <span class="text-sm">{{ text.typeAllowedText(row) }}</span>
             }
           </td>
           <td>

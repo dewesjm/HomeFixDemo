@@ -27,12 +27,12 @@ export function typeValues(value: string): Pick<WorkflowStage, 'inspectionType' 
 }
 
 /* Picking a Type updates both stored Type values and clears the form's entered values.
-   Repair-round origin survives the change; inspection facts use the selected Type. "ID is accessible" is
-   kept too when an Attribute Code Exceptions row for the routing says to (Keep the answer when the Type changes). */
+   Repair-round origin survives the change; inspection facts use the selected Type. A field an Attribute Code
+   Exceptions row asks above the Type is kept too when the row says to (Keep the answer when the Type changes). */
 export function typeChange(stage: WorkflowStage, value: string): Partial<WorkflowStage> {
   const kept = isRepairStageId(stage.id) || isExcavationNdtStageId(stage.id)
     ? ['originPhase', 'originStageId', 'originInspectionType']
-    : ['returningInspectionType', ...(stage.attributeRules?.keepAccessible ? ['idAccessible'] : [])];
+    : ['returningInspectionType', ...(stage.attributeRules?.keep ?? [])];
   return {
     ...typeValues(value),
     inputs: Object.fromEntries(kept.filter(k => k in stage.inputs).map(k => [k, stage.inputs[k]])),

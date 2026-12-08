@@ -1,5 +1,5 @@
 /* The Type droplist on a step's form: options from Admin > Signoff Type to Routing and Attribute Code
-   Exceptions, narrowed by the "ID is accessible" answer and to the Types the viewer may sign; blank to
+   Exceptions, narrowed to the Types the form's answers allow (Type allowed when) and the viewer may sign; blank to
    start when none is the default (inspectionTypeRequired) or the default is not one the viewer signs */
 import { Component, input } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -7,7 +7,7 @@ import { WorkflowStage } from '../model/workflow-types';
 import { SignoffContext } from './signoff-context';
 import { lookupCatalogField } from '../catalogs/field-catalog';
 import { TYPE_KEY } from '../../data/signoff-type-forms';
-import { typesForAccessibleAnswer } from '../attribute-codes-logic/exception-effects';
+import { allowedTypes } from '../attribute-codes-logic/type-allowed';
 
 @Component({
   selector: 'app-signoff-type',
@@ -43,7 +43,9 @@ export class SignoffTypeComponent {
   /* only the Types this viewer may sign on this routing; someone who can sign none still sees the
      routing's current Type (the droplist is then disabled) */
   options = () => {
-    const all = typesForAccessibleAnswer(this.stage());
+    const ctx = this.ctx();
+    const { stages, fabricationData } = ctx.wf();
+    const all = allowedTypes(this.stage(), { job: ctx.job, stages, fab: fabricationData });
     const signable = all.filter(option => this.ctx().canSignType(this.stage(), option.value));
     return signable.length ? signable : all.filter(option => option.value === this.stage().inspectionType);
   };

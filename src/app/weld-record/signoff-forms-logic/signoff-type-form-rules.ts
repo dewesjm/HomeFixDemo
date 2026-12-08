@@ -69,13 +69,15 @@ export function definitionHas(step: StepRef, key: string): boolean {
 /* the definition a step reads, or an empty one when it has none */
 export function getActivationForStep(step: StepRef): TypeDefinition {
   const definition = findDefinition(step) ?? { typeId: definitionId(step) ?? '', fields: [] };
-  if ('typeId' in step || !(step.attributeRules?.accessible.length || step.attributeRules?.askAccessible)) return definition;
-  /* Attribute Code Exceptions accessible rules: "ID is accessible" is asked above the Type, on its own line */
-  const fields = definition.fields.filter(f => f.key !== 'idAccessible');
+  const asks = 'typeId' in step ? [] : step.attributeRules?.asks ?? [];
+  if (!asks.length) return definition;
+  /* Attribute Code Exceptions' Asks: each asked field goes above the Type, required, on its own line */
+  const fields = definition.fields.filter(f => !asks.includes(f.key));
   const at = Math.max(0, fields.findIndex(f => f.key === TYPE_KEY));
   const line = fields[at]?.line ?? 1;
-  fields.splice(at, 0, { key: 'idAccessible', required: true, fills: [], line });
-  return { ...definition, fields: fields.map((f, i) => i > at && f.line !== undefined && f.line >= line ? { ...f, line: f.line + 1 } : f) };
+  fields.splice(at, 0, ...asks.map((key, i) => ({ key, required: true, fills: [], line: line + i })));
+  const after = at + asks.length;
+  return { ...definition, fields: fields.map((f, i) => i >= after && f.line !== undefined && f.line >= line ? { ...f, line: f.line + asks.length } : f) };
 }
 
 /* what the step's verify-grid rows are checked against */
