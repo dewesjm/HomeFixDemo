@@ -59,12 +59,13 @@ describe('field catalog', () => {
     expect(lookupCatalogField('degreeRt')?.options?.length).toBeGreaterThan(0);
   });
 
-  it('builds the fixed answers from their Signoff Form rows', () => {
+  it('reads Defer Tack and Release to welding as ordinary routing answers, blank until signed', () => {
     const signed = (id: string, signoffInputs: Record<string, string>, inputs: Record<string, string> = {}) => [{ id, signed: true, inputs, signoffInputs }];
-    expect(catalogField('fitDeferTack', 'pipe')?.get(job(), signed('fit', { deferTack: 'yes' }))).toBe('Yes');
-    expect(catalogField('inspReleaseToWelding', 'pipe')?.get(job(), signed('nqc-fitup-insp', {}, { releaseToWelding: 'yes' }))).toBe('Yes');
-    expect(catalogField('inspReleaseToWelding', 'pipe')?.get(job(), [])).toBe('');
-    expect(keysOf(allStepAnswerFields('pipe')).filter(k => /deferTack|releaseToWelding/i.test(k))).toEqual(['fitDeferTack', 'inspReleaseToWelding', 'inspReleaseToWelding']);
+    expect(catalogField('step.fit.deferTack', 'pipe')?.get(job(), signed('fit', { deferTack: 'yes' }))).toBe('Yes');
+    expect(catalogField('step.nqc-fitup-insp.releaseToWelding', 'pipe')?.get(job(), signed('nqc-fitup-insp', {}, { releaseToWelding: 'yes' }))).toBe('Yes');
+    expect(catalogField('step.fitup-insp.releaseToWelding', 'pipe')?.get(job(), [])).toBe('');
+    expect(keysOf(allStepAnswerFields('pipe')).filter(k => /deferTack|releaseToWelding/i.test(k)))
+      .toEqual(['step.fit.deferTack', 'step.fitup-insp.releaseToWelding', 'step.nqc-fitup-insp.releaseToWelding']);
   });
 
   it('treats only Fabrication-dependent rows as reading Fabrication', () => {
@@ -97,7 +98,7 @@ describe('what each screen offers', () => {
     expect(fieldChoiceLabel(catalogField('nInd', 'pipe')!)).toBe('Joint Details: N Ind.');
     expect(fieldChoiceLabel(catalogField('controlledMaterial', 'pipe')!)).toBe('Calculated: Controlled Material');
     expect(fieldChoiceLabel(catalogField('fab.id1', 'pipe')!)).toBe('Fabrication: Joining Item MIC');
-    expect(fieldChoiceLabel(catalogField('fitDeferTack', 'pipe')!)).toBe('Fit: Defer Tack (once Fit is signed)');
+    expect(fieldChoiceLabel(catalogField('step.fit.deferTack', 'pipe')!)).toBe('Fit: Defer Tack');
     expect(fieldChoiceLabel({ label: 'Returning inspection Type' })).toBe('Returning inspection Type');
     expect(catalogField('nInd', 'pipe')!.label).toBe('N Ind.');
   });

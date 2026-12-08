@@ -27,7 +27,7 @@ import { WorkflowStage } from '../model/workflow-types';
 import { fabricationSigned } from '../fabrication-logic/fabrication-steps';
 import { ConditionGroup } from '../conditions-logic/condition-group';
 /* the stored Signoff Form Fields table and the shape of one of its rows */
-import { FixedAnswer, getSignoffFormFields, SignoffFormField } from '../../data/signoff-form-fields';
+import { getSignoffFormFields, SignoffFormField } from '../../data/signoff-form-fields';
 import { optionSource } from './option-sources';
 
 /* ── What an entry is ── */
@@ -77,9 +77,6 @@ const FIELD_TYPE_LABELS = { text: 'Text', number: 'Number', select: 'Droplist', 
    fieldKey is the field to copy from; `from` picks which of the five sources (unset = another step). */
 export type FieldFill = { fieldKey: string; when: ConditionGroup }
   & ({ from?: 'step'; stepId: string } | { from: 'thisStep' } | { from: 'wtn' } | { from: 'ewacc' } | { from: 'joint' });
-
-/* passed through so code that imports the catalog doesn't also need data/signoff-form-fields.ts */
-export type { FixedAnswer };
 
 /* A catalog field with the form's rules evaluated for this signoff. Never stored on a routing. */
 export interface FormField extends SignoffFormField {

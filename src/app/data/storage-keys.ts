@@ -3,7 +3,7 @@ export const STORAGE = {
   appVersion: 'welding:app-version',
   workflows: 'welding:workflows:v9',
   offlineJointPrefix: 'welding:offline-joint:v2:',
-  stageTemplates: 'welding:stage-templates:v8',
+  stageTemplates: 'welding:stage-templates:v9',
   signoffTypeRouting: 'welding:signoff-type-routing:v2',
   signoffTypes: 'welding:signoff-types:v7',
   /* Structural's own copies of the four per-joint-type settings tables (Pipe uses the keys above) */

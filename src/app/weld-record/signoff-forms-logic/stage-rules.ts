@@ -3,7 +3,6 @@ import { WorkflowStage } from '../model/workflow-types';
 import { baseStepId, isRepairStageId, isExcavationNdtStageId } from '../../data/welding-step-ids';
 import { TYPE_KEY } from '../../data/signoff-type-forms';
 import { definitionHas, hasStepActivation } from './signoff-type-form-rules';
-import { WELD_BUILDUP_TYPE } from '../../data/signoff-types';
 
 /* whether the Type droplist shows: the step has Type options (Admin > Signoff Type to Routing) and
    the definition of the Type it's on lists Type (a step with no definition, or whose Type isn't picked
@@ -54,30 +53,16 @@ export function initialInspectionType(stage: Pick<WorkflowStage, 'typeOptions'>)
    moment a stage is signed, to decide what to insert or route back to. Changing the stored value afterward
    doesn't re-run that decision, so the record and the actual stage list would silently diverge.
    Keyed by stage id since these are only special on the stage that actually branches on them.
-   The fields a routing's Rejected when reads are locked too (routing-logic/rejection.ts readsRejection).
+   The fields a routing's Rejected when or a Routing Settings Included when reads are locked too
+   (routing-logic/rejection.ts readsRejection, routing-logic/included-when-reads.ts readsIncludedWhen).
    Type isn't in here because Correct never touches `inspectionType`/`signoffType` -- only `inputs`/`signoffInputs`. */
 const ROUTING_LOCKED_FIELD_KEYS: Record<string, string[]> = {
   repair: ['repairType', 'allowableThicknessExceededN1', 'allowableThicknessExceededN23'],
-  'fitup-insp': ['releaseToWelding'],
-  fit: ['deferTack'],
 };
 
 export function isRoutingLockedField(stageId: string, key: string): boolean {
   return (ROUTING_LOCKED_FIELD_KEYS[isRepairStageId(stageId) ? 'repair' : baseStepId(stageId)] ?? []).includes(key);
 }
-
-/* routing-read fields an admin may still take off a Signoff Type Form, with what that does;
-   the stored value then stays at the one the step starts with */
-export const DEFINITION_REMOVAL_NOTES: Record<string, string> = {
-  releaseToWelding: 'Unticked: every joint is released to welding and Fit-Up Release never comes up.',
-  deferTack: 'Unticked: Tack is never deferred; Tack always follows Fit and Deferred Tack never comes up.',
-};
-
-/* routing-read fields on any other step: shown and saved there, but routing reads only the home step's */
-const OTHER_STEP_NOTES: Record<string, string> = {
-  releaseToWelding: "Only Fit-Up Insp's Release to welding decides Fit-Up Release; on this signoff type it's saved but routing ignores it.",
-  deferTack: "Only Fit's Defer Tack decides whether Tack is deferred; on this signoff type it's saved but routing ignores it.",
-};
 
 /* what the signoff section's fields and the joint's References show */
 const OWN_SPOT_NOTES: Record<string, string> = {
@@ -86,18 +71,13 @@ const OWN_SPOT_NOTES: Record<string, string> = {
   signoffHistory: "The joint's History table, where the Layout list places it.",
 };
 
-/* what a field means on a Type's definition: where the panel draws it, or for a routing-read field,
-   what taking it off does on its home step's Type or that routing ignores it on any other Type. The
-   Types named after a step have that step's id as their value. Weld Build-Up is signed on the Fit
-   step, so routing reads a Defer Tack there too: no note. */
-export function definitionFieldNote(typeId: string, key: string): string {
-  if (key in OWN_SPOT_NOTES) return OWN_SPOT_NOTES[key];
-  if (typeId === WELD_BUILDUP_TYPE) return '';
-  if (isRoutingLockedField(typeId, key)) return DEFINITION_REMOVAL_NOTES[key] ?? '';
-  return OTHER_STEP_NOTES[key] ?? '';
+/* where the panel draws a field drawn by its own code ('' for any other field) */
+export function definitionFieldNote(key: string): string {
+  return OWN_SPOT_NOTES[key] ?? '';
 }
 
-/* routing-read fields that can't be taken off a Type's definition */
+/* routing-read fields that can't be taken off a Type's definition. The Types named after a step have
+   that step's id as their value. */
 export function isDefinitionLockedField(typeId: string, key: string): boolean {
-  return isRoutingLockedField(typeId, key) && !(key in DEFINITION_REMOVAL_NOTES);
+  return isRoutingLockedField(typeId, key);
 }

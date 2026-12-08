@@ -67,7 +67,8 @@ describe('Catalog and Type forms as the only field definitions', () => {
     expect(checkbox.get({ job: job(), step: { signoffInputs: { deferTack: 'yes' } } })).toBe('Yes');
     const j = job();
     const tack = { ...buildStages(j).find(s => s.id === 'tack')!, signed: true, inputs: { wtn: '123' } };
-    expect(conditionsMatch(all(is('step.tack.wtn', '123')), j, [tack])).toBeFalse();
+    /* a rule that reads a field no longer on the form still reads the answer saved with the signoff */
+    expect(conditionsMatch(all(is('step.tack.wtn', '123')), j, [tack])).toBeTrue();
     resetStepFieldConfig('pipe');
     expect(conditionsMatch(all(is('step.tack.wtn', '123')), j, [tack])).toBeTrue();
   });

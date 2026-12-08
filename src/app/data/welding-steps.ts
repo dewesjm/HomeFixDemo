@@ -66,9 +66,10 @@ const mtptRule = (ndtKey: string) => any(is(ndtKey, 'MT', 'PT', 'MT/PT'));
 /* the rules the app was built with, before the NQC split below (Structural's rows use them as they are) */
 export const BUILT_IN_CONDITIONS: Record<string, ConditionGroup> = {
   'pre-fit': any(is('nInd', '1', '2'), is('jdInsert', 'Yes'), is('jdRing', 'Yes')),
-  'tack': all(isNot('fitDeferTack', 'Yes')),
-  'fitup-release': all(is('inspReleaseToWelding', 'No')),
-  'deferred-tack': all(is('fitDeferTack', 'Yes')),
+  /* Fit's Defer Tack and Fit-Up Insp's Release to welding, read as routing answers (blank until signed) */
+  'tack': all(isNot('step.fit.deferTack', 'Yes')),
+  'fitup-release': any(is('step.fitup-insp.releaseToWelding', 'No'), is(`step.${nqcStepId('fitup-insp')}.releaseToWelding`, 'No')),
+  'deferred-tack': all(is('step.fit.deferTack', 'Yes')),
   'root-ndt-mtpt': mtptRule('ndtRoot'),
   'root-ndt-utrt': utrtRule('ndtRoot', 'rtRoot'),
   /* Layer NDT comes up only when NDT Each is set */

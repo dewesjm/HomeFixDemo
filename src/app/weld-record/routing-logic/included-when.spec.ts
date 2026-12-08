@@ -12,7 +12,8 @@ import { NQC_SPLIT_STEP_IDS, nqcStepId } from '../../data/welding-step-ids';
 import { conditionsMatch } from '../conditions-logic/joint-conditions';
 import { describeConditions } from '../conditions-logic/condition-text';
 import { DEFAULT_STEP_CONDITIONS } from '../../data/welding-steps';
-import { stepAnswerFieldsBefore } from '../catalogs/field-choices';
+import { catalogField, stepAnswerFieldsBefore } from '../catalogs/field-choices';
+import { DEFAULT_TYPE_DEFINITIONS, resetStepFieldConfig, setStepFieldConfig } from '../../data/signoff-type-forms';
 
 /* the stages recalculated with these signed answers and Fabrication values */
 const recalculate = (stages: WorkflowStage[], job: Job, fab: Record<string, string> = {}) => calculateRouting(job, { stages, fabricationData: fab });
@@ -153,7 +154,18 @@ describe('every field as a condition (Admin > Routing Settings)', () => {
     expect(keys).toContain('step.root-ndt-vt5x.weldColor');
     expect(keys).toContain('step.root-weld.weldPosition');
     expect(keys.some(k => k.startsWith('step.root-layer.'))).toBeFalse();
-    expect(keys).not.toContain('step.fit.deferTack');   /* already offered as Fit: Defer Tack */
+    expect(keys).toContain('step.fit.deferTack');
+  });
+
+  it("still reads Fit's Defer Tack when Fit's form no longer lists it", () => {
+    const fit = DEFAULT_TYPE_DEFINITIONS.find(d => d.typeId === 'fit')!;
+    try {
+      setStepFieldConfig('pipe', [{ ...fit, fields: fit.fields.filter(f => f.key !== 'deferTack') }]);
+      const field = catalogField('step.fit.deferTack', 'pipe');
+      expect(field?.stepAnswer).toBeTrue();
+      expect(field?.get(job, [{ id: 'fit', signed: true, inputs: {}, signoffInputs: { deferTack: 'yes' } }])).toBe('Yes');
+      expect(field?.get(job, [{ id: 'fit', signed: true, inputs: {}, signoffInputs: {} }])).toBe('No');
+    } finally { resetStepFieldConfig('pipe'); }
   });
 
   it('a step answer (Root NDT Weld Color is Straw) turns a later step on once signed', () => {

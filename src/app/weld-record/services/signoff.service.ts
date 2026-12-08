@@ -16,6 +16,7 @@ import { routeSignoff } from '../routing-logic/on-signoff/signoff-routing';
 import { fabricationSnapshot } from '../fabrication-logic/fabrication-fields';
 import { isRoutingLockedField } from '../signoff-forms-logic/stage-rules';
 import { outcomeText, readsRejection } from '../routing-logic/rejection';
+import { readsIncludedWhen } from '../routing-logic/included-when-reads';
 import { labelFor, snapshotInputs, displayValue } from '../signoff-forms-logic/stage-display';
 import { fieldsShown, shownInspecting, visibleSignoffFields } from '../signoff-forms-logic/shown-fields';
 import { isUserEditable } from '../signoff-forms-logic/field-locks';
@@ -165,14 +166,14 @@ export class SignoffService {
      distinct from Deprogress, which undoes the sign-off itself and everything it triggered). Only `inputs`/`signoffInputs` are touched, never `outcome`/`inspectionType`/
      `signoffType` -- those drive routing directly and are never offered here. Individual
      field keys that fed a routing decision at the original signoff (see ROUTING_LOCKED_FIELD_KEYS, and the
-     fields the routing's Rejected when reads) are refused even if the caller passes one -- the dialog already disables them, this is
+     fields the routing's Rejected when or any Included when reads) are refused even if the caller passes one -- the dialog already disables them, this is
      defense in depth against a stale form. */
   correctStage(job: Job, stageId: string, patch: { inputs?: Record<string, string>; signoffInputs?: Record<string, string> }, reason: string) {
     this.store.update(job, wf => {
       const st = wf.stages.find(s => s.id === stageId);
       if (!st || !st.signed) return wf;
 
-      const open = ([k]: [string, string]) => !isRoutingLockedField(stageId, k) && !readsRejection(st, k);
+      const open = ([k]: [string, string]) => !isRoutingLockedField(stageId, k) && !readsRejection(st, k) && !readsIncludedWhen(st, k);
       const inputPatch = Object.fromEntries(Object.entries(patch.inputs ?? {}).filter(open));
       const signoffPatch = Object.fromEntries(Object.entries(patch.signoffInputs ?? {}).filter(open));
 

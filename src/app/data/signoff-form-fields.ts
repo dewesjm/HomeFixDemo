@@ -7,18 +7,10 @@
    admin can add fields of its own. Fields are never deleted, only made Inactive. */
 import { STORAGE } from './storage-keys';
 import { RT_DEGREE_OPTIONS } from './jobs';
-import { nqcStepId } from './welding-step-ids';
 
 export type SignoffFormFieldType = 'text' | 'number' | 'select' | 'checkbox' | 'radio';
 
 export interface FieldOption { label: string; value: string; detail?: string }
-
-/* a Signoff Form field the built-in rules read by a fixed key, once its routing is signed */
-export interface FixedAnswer {
-  key: string;
-  stageIds: string[];
-  label: string;
-}
 
 export interface SignoffFormField {
   key: string;
@@ -59,7 +51,6 @@ export interface SignoffFormField {
   personSearch?: boolean;
   /* the Type shown in admin when it isn't a plain input (References, Signoff History, Affected Item: 'Special') */
   typeLabel?: string;
-  fixedAnswer?: FixedAnswer;
   /* a field taken out of use (any field, seeded ones included): off every form and its values hidden on screen, while the
      values already saved stay on the joint records */
   inactive?: boolean;
@@ -139,8 +130,7 @@ const DEFAULT_SIGNOFF_FORM_FIELDS: SignoffFormField[] = [
   { key: 'consumableInsertId', label: 'Consumable Insert MIC', type: 'text', ownFormSteps: FIT_STEPS },
   { key: 'backingRingType', label: 'Backing Ring Type', type: 'select', options: BACKING_RING_OPTIONS, ownFormSteps: FIT_STEPS },
   { key: 'backingRingId', label: 'Backing Ring MIC', type: 'text', ownFormSteps: FIT_STEPS },
-  { key: 'deferTack', label: 'Defer Tack', type: 'checkbox', ownFormSteps: ['fit'],
-    fixedAnswer: { key: 'fitDeferTack', stageIds: ['fit'], label: 'Fit: Defer Tack (once Fit is signed)' } },
+  { key: 'deferTack', label: 'Defer Tack', type: 'checkbox', ownFormSteps: ['fit'] },
 
   /* ── Weld Build-Up ── */
   /* the joint's two members, read-only (Prepopulated from the joint on Signoff Type Forms), each with a
@@ -173,8 +163,7 @@ const DEFAULT_SIGNOFF_FORM_FIELDS: SignoffFormField[] = [
   { key: 'comments', label: 'Comments', type: 'text', signoffValue: true },
 
   /* ── Fit-Up Insp ── */
-  { key: 'releaseToWelding', label: 'Release to welding upon inspection', type: 'checkbox',
-    fixedAnswer: { key: 'inspReleaseToWelding', stageIds: ['fitup-insp', nqcStepId('fitup-insp')], label: 'Fit-Up Insp: Release to welding (once Fit-Up Insp is signed)' } },
+  { key: 'releaseToWelding', label: 'Release to welding upon inspection', type: 'checkbox' },
   /* verify-grid rows: shown when the Fabrication value they check applies; Required = must be checked */
   { key: 'verifyMic1', label: 'Joining Item MIC verified', type: 'checkbox' },
   { key: 'verifyMic2', label: 'Join To Item MIC verified', type: 'checkbox' },

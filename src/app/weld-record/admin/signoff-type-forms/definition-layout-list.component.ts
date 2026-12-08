@@ -33,7 +33,7 @@ export class DefinitionLayoutListComponent {
   }
 
   fieldNote(a: FieldActivation): string {
-    return definitionFieldNote(this.typeId(), a.key);
+    return definitionFieldNote(a.key);
   }
 
   blockNote(a: FieldActivation): string {

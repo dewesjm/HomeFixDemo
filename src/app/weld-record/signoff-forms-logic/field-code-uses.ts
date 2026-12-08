@@ -29,14 +29,11 @@ function fieldUses(on: boolean): Record<string, string> {
     qualificationCheck: on
       ? 'Shows the qualification check, worked out by code; a failed check is a deviation.'
       : 'Shows the qualification check, worked out by code; a failed check locks the form and blocks signing.',
-    performed5x: 'Yes signs Root NDT 5X/VT as 5X SAT together with Root.',
     idAccessible: 'The inner-surface (ID accessible) attribute rules read the answer.',
     degreeRt: 'Checked against the joint\'s required RT degree.',
     repairType: 'Repair routing: Cut sends the joint back to Fit, and other codes follow Routing Settings.',
     allowableThicknessExceededN1: 'Checked, the Repair goes on to that phase\'s RT/UT.',
     allowableThicknessExceededN23: 'Checked, the Repair goes on to that phase\'s RT/UT.',
-    releaseToWelding: 'Unchecked holds the joint for Fit-Up Release.',
-    deferTack: 'Read once Fit is signed (Defer Tack).',
     type: 'The routing\'s Type droplist: picking a Type loads that Type\'s form.',
     references: 'Drawn by its own code: the joint\'s References.',
     signoffHistory: 'Drawn by its own code: the joint\'s History table.',
@@ -46,7 +43,6 @@ function fieldUses(on: boolean): Record<string, string> {
 
 const CHOICE_USES: Record<string, string> = {
   weldProcess: 'The WTN fills Weld Process by stored value: a removed choice can no longer be filled.',
-  performed5x: 'Root NDT 5X/VT signs with Root when the answer is stored as yes.',
   idAccessible: 'The attribute rules read the stored yes / no.',
   degreeRt: 'The required RT degree check compares these stored values.',
 };

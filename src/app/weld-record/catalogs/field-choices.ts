@@ -18,7 +18,7 @@
 import { Job, JointType } from '../../data/jobs';
 import { getSignoffTypes } from '../../data/signoff-types';
 import { isExcavationNdtStageId, isRepairStageId } from '../../data/welding-step-ids';
-import { ConditionCatalogField, fieldCatalog, formFields, RuleEntry, StageAnswers } from './field-catalog';
+import { ConditionCatalogField, fieldCatalog, lookupCatalogField, RuleEntry, StageAnswers } from './field-catalog';
 
 const YES_NO = ['Yes', 'No'];
 const yesNo = (b: boolean) => b ? 'Yes' : 'No';
@@ -52,26 +52,8 @@ export const JOINT_AND_FABRICATION_FIELDS: ConditionCatalogField[] = RULE_ROWS;
 /* a rule row by key */
 export const jointOrFabricationField = (key: string) => JOINT_AND_FABRICATION_FIELDS.find(f => f.key === key);
 
-/* Yes/No from a signed routing's checkbox, blank until that routing is signed. Reads the first of
-   `stageIds` on the joint; `signoff` says the checkbox is saved with the sign-off rather than as an
-   ordinary field. */
-const signedAnswer = (stageIds: string[], key: string, signoff: boolean) => (_: Job, stages: StageAnswers[]) => {
-  const s = stages.find(st => stageIds.includes(st.id));
-  if (!s?.signed) return '';
-  return yesNo((signoff ? s.signoffInputs : s.inputs)[key] === 'yes');
-};
-
-/* the Signoff Form rows built-in rules read by a fixed key (Fit's Defer Tack, Fit-Up Insp's Release to welding) */
-const FIXED_ANSWERS = formFields().flatMap(row => row.fixedAnswer ? [{ row, answer: row.fixedAnswer }] : []);
-/* each as a Routing answers field under its fixed key and label. It's read from the sign-off values when
-   its first routing lists the field as one of its own sign-off fields (ownFormSteps). */
-const FIXED_ANSWER_FIELDS = FIXED_ANSWERS.map(({ row, answer }): ConditionCatalogField => ({
-  key: answer.key, label: answer.label, source: 'Routing answers', values: YES_NO, stepAnswer: true,
-  get: signedAnswer(answer.stageIds, row.key, !!row.ownFormSteps?.includes(answer.stageIds[0])),
-}));
-
-/* everything a Routing Settings rule can test apart from routing answers' own per-routing fields */
-export const ROUTING_CONDITION_FIELDS = [...JOINT_AND_FABRICATION_FIELDS, ...FIXED_ANSWER_FIELDS];
+/* everything a Routing Settings rule can test apart from routing answers (step.<routing id>.<key>, below) */
+export const ROUTING_CONDITION_FIELDS = JOINT_AND_FABRICATION_FIELDS;
 
 /* a checkbox on a form stores 'yes' or blank, and reads Yes / No in every condition */
 const CHECKBOX_VALUES = [{ label: 'Yes', value: 'yes' }, { label: 'No', value: '' }];
@@ -111,32 +93,34 @@ export const routingAnswerFields = (jointType: JointType, stage: StageShape) => 
 let stepTemplates: (jointType: JointType) => StepTemplateShape[] = () => [];
 export function registerStepTemplates(fn: (jointType: JointType) => StepTemplateShape[]) { stepTemplates = fn; }
 
-/* covered by the fixed fields above (the built-in rules use those keys) */
-const isFixedAnswer = (stageId: string, key: string) => FIXED_ANSWERS.some(({ row, answer }) => row.key === key && answer.stageIds.includes(stageId));
+/* a routing's answer to one field as a condition field; blank until that routing is signed */
+function answerField(t: StepTemplateShape, key: string, label: string, type: string,
+    opts?: { label: string; value: string }[], signoff = false): ConditionCatalogField {
+  const labels = new Map((opts ?? []).map(o => [o.value, o.label]));   /* stored value -> shown label */
+  const checkbox = type === 'checkbox';
+  return {
+    key: `step.${t.id}.${key}`, label: `${t.label}: ${label}`, source: 'Routing answers', stepAnswer: true,
+    values: checkbox ? YES_NO : (opts ?? []).map(o => o.value),
+    valueLabel: checkbox ? undefined : v => labels.get(v) ?? v,
+    get: (_: Job, stages: StageAnswers[]) => {
+      /* only a signed copy of this routing counts */
+      const s = stages.find(st => st.signed && st.id === t.id);
+      if (!s) return '';
+      /* the Type is kept on the stage, not among its field values */
+      if (key === 'inspectionType') return s.inspectionType ?? '';
+      /* look where the field is normally saved first, then the other place */
+      const v = (signoff ? s.signoffInputs : s.inputs)[key] ?? (signoff ? s.inputs : s.signoffInputs)[key] ?? '';
+      return checkbox ? yesNo(v === 'yes') : v;
+    },
+  };
+}
 
-/* one routing's answers as condition fields; blank until that routing is signed */
+/* one routing's answers as condition fields */
 function answersOf(jointType: JointType, t: StepTemplateShape): ConditionCatalogField[] {
   const out: ConditionCatalogField[] = [];
-  /* adds one field unless it's a fixed answer or already added (a field can appear under several Types) */
+  /* adds one field unless already added (a field can appear under several Types) */
   const add = (key: string, label: string, type: string, opts?: { label: string; value: string }[], signoff = false) => {
-    if (isFixedAnswer(t.id, key) || out.some(f => f.key === `step.${t.id}.${key}`)) return;
-    const labels = new Map((opts ?? []).map(o => [o.value, o.label]));   /* stored value -> shown label */
-    const checkbox = type === 'checkbox';
-    out.push({
-      key: `step.${t.id}.${key}`, label: `${t.label}: ${label}`, source: 'Routing answers', stepAnswer: true,
-      values: checkbox ? YES_NO : (opts ?? []).map(o => o.value),
-      valueLabel: checkbox ? undefined : v => labels.get(v) ?? v,
-      get: (_: Job, stages: StageAnswers[]) => {
-        /* only a signed copy of this routing counts */
-        const s = stages.find(st => st.signed && st.id === t.id);
-        if (!s) return '';
-        /* the Type is kept on the stage, not among its field values */
-        if (key === 'inspectionType') return s.inspectionType ?? '';
-        /* look where the field is normally saved first, then the other place */
-        const v = (signoff ? s.signoffInputs : s.inputs)[key] ?? (signoff ? s.inputs : s.signoffInputs)[key] ?? '';
-        return checkbox ? yesNo(v === 'yes') : v;
-      },
-    });
+    if (!out.some(f => f.key === `step.${t.id}.${key}`)) out.push(answerField(t, key, label, type, opts, signoff));
   };
   /* the routing's Type, when it has more than one to pick from */
   if ((t.typeOptions?.length ?? 0) > 1) add('inspectionType', 'Type', 'select', t.typeOptions);
@@ -156,12 +140,9 @@ export function stepAnswerFieldsBefore(jointType: JointType, stageId: string): C
   return (at < 0 ? list : list.slice(0, at)).flatMap(t => answersOf(jointType, t));
 }
 
-/* every routing's answers, in routing order, with Fit's and Fit-Up Insp's fixed ones under
-   their own routing (Advanced Search) */
+/* every routing's answers, in routing order (Advanced Search) */
 export function allStepAnswerFields(jointType: JointType): ConditionCatalogField[] {
-  /* the fixed answers whose routings include this one */
-  const fixedOf = (stageId: string) => FIXED_ANSWER_FIELDS.filter((_, i) => FIXED_ANSWERS[i].answer.stageIds.includes(stageId));
-  return stepTemplates(jointType).flatMap(t => [...fixedOf(t.id), ...answersOf(jointType, t)]);
+  return stepTemplates(jointType).flatMap(t => answersOf(jointType, t));
 }
 
 /* a joint type's routings' answers, for looking a saved clause's field up by key. Cached per joint type
@@ -177,7 +158,17 @@ function stepAnswerField(jointType: JointType, key: string): ConditionCatalogFie
     entry = { src, fields, version: fieldsVersion() };
     cache.set(jointType, entry);
   }
-  return entry.fields.get(key);
+  return entry.fields.get(key) ?? offFormAnswer(src, key);
+}
+
+/* A saved rule can read a routing's answer to a field no form of that routing lists any more (taken off
+   on Signoff Type Forms): it still reads, as that field's Signoff Form Fields row describes it, so the
+   rule keeps meaning what it did (a checkbox never answered reads No). */
+function offFormAnswer(templates: StepTemplateShape[], key: string): ConditionCatalogField | undefined {
+  const m = /^step\.(.+)\.([^.]+)$/.exec(key);
+  const t = m && templates.find(r => r.id === m[1]);
+  const row = m && lookupCatalogField(m[2]);
+  return t && row ? answerField(t, row.key, row.label, row.type, row.options, !!row.ownFormSteps?.includes(t.id)) : undefined;
 }
 
 /* a saved clause's field, wherever in the catalog it lives; routing answers come from the joint type's routings */
