@@ -6,6 +6,7 @@ import { FormsModule } from '@angular/forms';
 import { LucideBadgeCheck, LucideCheck, LucideTriangleAlert, LucideX } from '@lucide/angular';
 import { WorkflowStage } from '../model/workflow-types';
 import { FOREMAN_OVERRIDE_ENABLED } from '../signoff-forms-logic/weld-fields';
+import { WTN_SOURCE } from '../signoff-forms-logic/procedure-fields';
 import { canReject } from '../routing-logic/rejection';
 import { isEngineeringHoldId } from '../../data/welding-step-ids';
 import { closesJoint } from '../routing-logic/current-routing';
@@ -41,6 +42,6 @@ export class SignoffPanelComponent {
 
   /* a step that records a WTN: the Foreman Override button (switched off) shows there */
   recordsWtn(st: WorkflowStage): boolean {
-    return this.ctx().visibleFields(st).some(f => f.key === 'wtn');
+    return this.ctx().visibleFields(st).some(f => f.optionsFrom === WTN_SOURCE);
   }
 }

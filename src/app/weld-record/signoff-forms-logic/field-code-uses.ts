@@ -14,17 +14,12 @@ function fieldUses(on: boolean): Record<string, string> {
   const PH_IP_ACTUAL = on
     ? 'Checked against its PH/IP requirement (out of range = a deviation, unless a field Check blocks it); while it reads NC, no error is shown on it.'
     : 'While it reads NC, no error is shown on it.';
-  const OFF_LIST_FILLER = on
-    ? "A value the WTN doesn't allow is a deviation; "
-    : "A value the WTN doesn't allow is recorded with the Foreman Override that opened the list; ";
   return {
-    weldProcedure: `The WTN and Filler Metal Type/Size lists follow the GWP picked here; the WTN fill, filler checks${on ? ' and deviations' : ''} read it.`,
-    wtn: `Filler Metal Type/Size lists, the Weld Process and PH/IP fills and the filler ${on ? 'deviation ' : ''}check read the WTN.`,
     weldProcess: 'Filled from the WTN by its stored value.',
     phMin: PH_IP_REQUIREMENT, phMax: PH_IP_REQUIREMENT, ipMin: PH_IP_REQUIREMENT, ipMax: PH_IP_REQUIREMENT,
     actualPhMin: PH_IP_ACTUAL, actualPhMax: PH_IP_ACTUAL, actualIpMin: PH_IP_ACTUAL, actualIpMax: PH_IP_ACTUAL,
-    fillerMetalType: OFF_LIST_FILLER + 'Root copies Fit\'s Consumable Insert into it when Only Consumable Insert is checked.',
-    fillerMetalSize: OFF_LIST_FILLER + 'Root copies Fit\'s Consumable Insert into it when Only Consumable Insert is checked.',
+    fillerMetalType: 'Root copies Fit\'s Consumable Insert into it when Only Consumable Insert is checked.',
+    fillerMetalSize: 'Root copies Fit\'s Consumable Insert into it when Only Consumable Insert is checked.',
     consumableInsertOnly: 'Checked, Root\'s Filler Metal Type/Size/MIC come from Fit\'s Consumable Insert.',
     qualificationCheck: on
       ? 'Shows the qualification check, worked out by code; a failed check is a deviation.'

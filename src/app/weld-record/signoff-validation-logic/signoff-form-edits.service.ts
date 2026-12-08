@@ -18,7 +18,6 @@ import { fillChanges } from '../signoff-forms-logic/field-fill';
 import { REQUIREMENT_KEYS, hiddenFieldsWithValues } from './stage-form';
 import { requiredError } from './sign-validation';
 import { selectChangeCascade, typedRequirementChanges } from './weld-cascade';
-import { filteredFieldsToClear } from '../signoff-forms-logic/filtered-by';
 import { typeChange } from '../signoff-forms-logic/stage-rules';
 import { typeAllowed } from '../attribute-codes-logic/type-allowed';
 import { JointOverridesService } from '../joint-page/joint-overrides.service';
@@ -91,15 +90,16 @@ export class SignoffFormEditsService {
   stageSelectChange(stage: WorkflowStage, field: FormField, value: string | null) {
     const v = value ?? '';
     if (this.src && v !== (stage.inputs[field.key] ?? '')) {
-      const { changes, matchedProc } = selectChangeCascade(stage, field, v, this.overrides.offListUnlocked(stage));
-      /* a field Filtered by this one loses a value the new value isn't paired with */
-      changes.push(...filteredFieldsToClear(formInputFields(stage), { ...stage.inputs, [field.key]: v }, field.key).map(f => ({ field: f, value: '' })));
+      const changes = selectChangeCascade(stage, field, v, this.overrides.offListUnlocked(stage), this.src.job);
       this.wfService.setStageInputs(this.src.job, stage.id, changes);
-      this.applyFills(stage);
+      /* a field a rule filled in (e.g. Weld Process from the WTN) loses its required error */
+      for (const filled of this.applyFills(stage)) {
+        if (filled.value && this.errors.fieldError(stage.id, filled.field.key) === requiredError(filled.field)) {
+          this.errors.clearFieldError(stage.id, filled.field.key);
+        }
+      }
       this.clearHidden(stage);
       this.clearTypeNotAllowed(stage);
-      /* the WTN filled in Weld Process */
-      if (field.key === 'wtn' && matchedProc) this.errors.clearFieldError(stage.id, 'weldProcess');
     }
     this.errors.afterSelect(stage.id, field.key);
   }
@@ -114,18 +114,19 @@ export class SignoffFormEditsService {
      change on the step: copied in when a rule starts holding or its source changes, blanked when none
      holds any more (e.g. Root's filler takes EWACC's values again, its next rule, once "Only
      Consumable Insert used as filler" is unchecked). */
-  private applyFills(before: WorkflowStage) {
-    if (!this.src) return;
+  private applyFills(before: WorkflowStage): { field: FormField; value: string }[] {
+    if (!this.src) return [];
     const { job, wf } = this.src;
     const stages = wf().stages;
     const after = stages.find(s => s.id === before.id);
-    if (!after) return;
+    if (!after) return [];
     const { values } = fillChanges(before, after, stages, { job, fab: wf().fabricationData });
     const changes = Object.entries(values).flatMap(([key, value]) => {
       const field = formInputFields(after).find(f => f.key === key);
       return field ? [{ field, value }] : [];
     });
     if (changes.length) this.wfService.setStageInputs(job, after.id, changes);
+    return changes;
   }
 
   /* ── Type, SAT/UNSAT and the sign-off fields ── */

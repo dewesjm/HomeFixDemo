@@ -9,7 +9,7 @@ import { WorkflowStage } from '../model/workflow-types';
 import { setStepFieldConfig, resetStepFieldConfig, DEFAULT_TYPE_DEFINITIONS } from '../../data/signoff-type-forms';
 import { procedures } from '../../data/procedures';
 import { getFillerMetalTypeOptions } from '../../future/weld-engineering/procedure-service/procedure-usage';
-import { getGwpOptions } from '../../future/weld-engineering/procedure-service/procedure-usage';
+import { getGwpOptions, getWtnOptions } from '../../future/weld-engineering/procedure-service/procedure-usage';
 import {
   visibleStageFields, stageFieldOptions, hiddenFieldsWithValues,
   StageFormContext,
@@ -198,6 +198,18 @@ describe('joint-form stage-form', () => {
     expect(stageFieldOptions(field(tack, 'weldProcedure'), offList, ctxFor(j)).options!.map(o => o.value)).toEqual([...qualified, 'W-OFF']);
     const all = new Set(procedures().map(p => p.gwp));
     expect(stageFieldOptions(field(tack, 'weldProcedure'), tack, ctxFor(j, true)).options!.length).toBe(all.size);
+  });
+
+  it('WTN is Filtered by the GWP: only that GWP’s WTNs for the joint, nothing while the GWP is blank', () => {
+    const j = job();
+    const gwp = getGwpOptions(j.materialType1, j.materialType2)[0].value;
+    const tack = (inputs: Record<string, string>) => stageOf(j, 'tack', { inputs });
+    const offered = (inputs: Record<string, string>) => stageFieldOptions(field(tack(inputs), 'wtn'), tack(inputs), ctxFor(j)).options!.map(o => o.value);
+    expect(field(tack({}), 'wtn').filteredBy).toBe('weldProcedure');
+    expect(offered({ weldProcedure: gwp })).toEqual(getWtnOptions(gwp, j.materialType1, j.materialType2).map(o => o.value));
+    expect(offered({})).toEqual([]);
+    /* nothing while the WTN is blank either */
+    expect(stageFieldOptions(field(tack({ weldProcedure: gwp }), 'fillerMetalType'), tack({ weldProcedure: gwp }), ctxFor(j)).options).toEqual([]);
   });
 
   it('Filler Metal Type narrows to the WTN the GWP+WTN resolves to', () => {

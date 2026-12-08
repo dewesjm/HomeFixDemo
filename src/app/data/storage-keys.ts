@@ -52,7 +52,7 @@ export const STORAGE = {
   qualConditions: 'welding:qual-conditions:v10',
   featureToggles: 'welding:feature-toggles:v1',
   stepFieldConfig: 'welding:step-field-config:v34',
-  signoffFormFields: 'welding:signoff-form-fields:v9',
+  signoffFormFields: 'welding:signoff-form-fields:v10',
   attributeCodeExceptions: 'welding:attribute-code-exceptions:v3',
 } as const;
 

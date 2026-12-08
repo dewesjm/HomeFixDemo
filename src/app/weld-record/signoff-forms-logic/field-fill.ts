@@ -15,6 +15,7 @@ import { isDisabledByOwnRule } from './field-locks';
 import { fieldActivation } from './signoff-type-form-rules';
 import { effectiveFills } from './field-rules';
 import { getWtnFillValue } from '../../future/weld-engineering/procedure-service/procedure-usage';
+import { procedurePair } from './procedure-fields';
 
 /* what a Prepopulated from the joint rule reads: the joint and its Fabrication values. Left out, a
    joint rule leaves its field alone. */
@@ -65,7 +66,10 @@ function ewaccValue(fill: FieldFill, stage: WorkflowStage, key: string): string 
 function fillValue(fill: FieldFill, stage: WorkflowStage, stages: WorkflowStage[], key: string, joint?: JointValues): string | undefined {
   if (fill.from === 'ewacc') return ewaccValue(fill, stage, key);
   if (fill.from === 'joint') return joint ? lookupRuleField(fill.fieldKey)?.get(joint.job, stages, joint.fab) ?? '' : undefined;
-  if (fill.from === 'wtn') return getWtnFillValue(stage.inputs['weldProcedure'] ?? '', stage.inputs['wtn'] ?? '', fill.fieldKey);
+  if (fill.from === 'wtn') {
+    const { gwp, wtn } = procedurePair(stage);
+    return getWtnFillValue(gwp, wtn, fill.fieldKey);
+  }
   if (fill.from === 'thisStep') return stage.inputs[fill.fieldKey] || undefined;
   const src = stages.find(s => s.id === fill.stepId);
   return src?.signoffInputs[fill.fieldKey] || src?.inputs[fill.fieldKey] || undefined;

@@ -12,6 +12,7 @@ import { ewaccInputs, isFilledByRule, usesEwacc, withFills } from '../signoff-fo
 import { heldQuals } from '../qualifications-logic/qual-conditions';
 import { getEwaccAssignment } from '../ewacc-service/ewacc-service';
 import { getProcedureOverride } from '../../future/weld-engineering/procedure-service/procedure-usage';
+import { procedurePair } from '../signoff-forms-logic/procedure-fields';
 import { WorkflowStore } from './workflow-store.service';
 
 @Injectable({ providedIn: 'root' })
@@ -61,7 +62,8 @@ export class WeldAssignmentService {
    do when a WTN is picked (weld-cascade.ts). Kept so they can be turned back on without a rewrite. */
 function overrideInputs(stage: WorkflowStage): Record<string, string> {
   if (!SHOW_WELD_OVERRIDES) return {};
-  const ov = getProcedureOverride(stage.inputs['weldProcedure'] ?? '', stage.inputs['wtn'] ?? '');
+  const { gwp, wtn } = procedurePair(stage);
+  const ov = getProcedureOverride(gwp, wtn);
   const values: Record<string, string> = {
     overridePhMin: ov?.overridePhMin ?? '', overridePhMax: ov?.overridePhMax ?? '',
     overrideIpMin: ov?.overrideIpMin ?? '', overrideIpMax: ov?.overrideIpMax ?? '', overrideNote: ov?.overrideNote ?? '',

@@ -9,6 +9,7 @@ import { JobWorkflow, WorkflowStage } from '../model/workflow-types';
 import { DeviationItem } from '../model/deviation';
 import { ACTUAL_REQUIREMENT, ENGINEERING_ENTRY_KEYS } from '../signoff-forms-logic/weld-fields';
 import { displayValue } from '../signoff-forms-logic/stage-display';
+import { procedurePair } from '../signoff-forms-logic/procedure-fields';
 import { detectDeviations, isActualOutOfRange, BaseMetals } from '../deviation-logic/deviations';
 import { deviationsOn } from '../deviation-logic/deviations-switch';
 import { conditionRequirements, heldQuals } from '../qualifications-logic/qual-conditions';
@@ -79,8 +80,7 @@ export class JointOverridesService {
   fieldWarning(stage: WorkflowStage, key: string): string {
     /* with deviations off, out of range is the field's Check error instead */
     if (deviationsOn() && isActualOutOfRange(stage, key)) return 'Out of Range';
-    if ((key === 'weldProcedure' || key === 'fillerMetalType' || key === 'fillerMetalSize')
-        && stage.inputs[key] && this.isOffList(stage, key)) {
+    if (stage.inputs[key] && this.mayBeOffList(stage, key) && this.isOffList(stage, key)) {
       return 'Foreman override';
     }
     return '';
@@ -95,6 +95,12 @@ export class JointOverridesService {
 
   private detect(stage: WorkflowStage, visibleKeys: ReadonlySet<string>): DeviationItem[] {
     return detectDeviations(stage, visibleKeys, heldQuals(), this.baseMetals(), conditionRequirements(this.src?.job, stage, this.src?.wf().fabricationData, this.src?.wf().stages));
+  }
+
+  /* the fields an off-list deviation can be on: the GWP, and the fields Filtered by the WTN */
+  private mayBeOffList(stage: WorkflowStage, key: string): boolean {
+    const { gwpField, wtnField } = procedurePair(stage);
+    return key === gwpField?.key || (!!wtnField && formInputFields(stage).some(f => f.key === key && f.filteredBy === wtnField.key));
   }
 
   private isOffList(stage: WorkflowStage, key: string): boolean {

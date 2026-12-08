@@ -95,7 +95,7 @@ const BACKING_RING_OPTIONS: FieldOption[] = [
 const DEFAULT_SIGNOFF_FORM_FIELDS: SignoffFormField[] = [
   /* ── Welding ── */
   { key: 'weldProcedure', label: 'GWP', type: 'select', optionsFrom: 'EWACC > GWP' },
-  { key: 'wtn', label: 'WTN', type: 'select', optionsFrom: 'EWACC > WTN' },
+  { key: 'wtn', label: 'WTN', type: 'select', optionsFrom: 'EWACC > WTN', filteredBy: 'weldProcedure' },
   { key: 'weldProcess', label: 'Weld Process', type: 'select',
     options: [{ label: 'SMAW', value: 'smaw' }, { label: 'GMAW', value: 'gmaw' },
       { label: 'GTAW', value: 'gtaw' }, { label: 'FCAW', value: 'fcaw' }] },
@@ -113,8 +113,8 @@ const DEFAULT_SIGNOFF_FORM_FIELDS: SignoffFormField[] = [
   { key: 'actualIpMax', label: 'Actual IP Max', type: 'text', textFormat: 'numberOrNc',
     minField: 'ipMin', maxField: 'ipMax' },
   { key: 'weldPosition', label: 'Weld Position', type: 'select', optionsFrom: 'Navwald > Weld Positions' },
-  { key: 'fillerMetalType', label: 'Filler Metal Type', type: 'select', optionsFrom: 'EWACC > Filler Metal Type' },
-  { key: 'fillerMetalSize', label: 'Filler Metal Size', type: 'select', optionsFrom: 'EWACC > Filler Metal Size' },
+  { key: 'fillerMetalType', label: 'Filler Metal Type', type: 'select', optionsFrom: 'EWACC > Filler Metal Type', filteredBy: 'wtn' },
+  { key: 'fillerMetalSize', label: 'Filler Metal Size', type: 'select', optionsFrom: 'EWACC > Filler Metal Size', filteredBy: 'wtn' },
   { key: 'fillerMetalMic', label: 'Filler Metal MIC', type: 'text' },
   { key: 'consumableInsertOnly', label: 'Only Consumable Insert used as filler', type: 'checkbox' },
   /* The stored key is shared by the Root VT/5X question; wording follows NDT Root. */

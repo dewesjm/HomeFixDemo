@@ -1,10 +1,10 @@
 /* Deviations: out-of-spec values a person can accept at sign-off instead of being blocked.
    Accepted kinds: Actual PH/IP out of range, a failed Qualification
-   Check, a Filler Metal Type/Size the WTN doesn't allow, and a GWP not qualified for the base
-   metals (the last two pickable only after a Foreman Override). Everything else stays a hard stop.
+   Check, a value in a field Filtered by the WTN (Filler Metal Type/Size) that the WTN doesn't allow,
+   and a GWP not qualified for the base metals (the last two pickable only after a Foreman Override).
+   The GWP and WTN are the routing's procedure pair (procedure-fields.ts). Everything else stays a hard stop.
    Foreman Override text is typed in ('reported' items). DeviationService records them. Values typed
    on an engineering override step (engineeringEntry) are never off-list: there's no list to be off. */
-import { getProcedureFillerMetalTypes, getProcedureFillerMetalSizes } from '../../future/weld-engineering/procedure-service/procedure-catalog-service';
 import { formInputFields } from '../signoff-forms-logic/form-fields';
 import { WorkflowStage } from '../model/workflow-types';
 import { DeviationItem } from '../model/deviation';
@@ -12,13 +12,12 @@ import { ACTUAL_REQUIREMENT } from '../signoff-forms-logic/weld-fields';
 import { isCopiedByRule } from '../signoff-forms-logic/field-fill';
 import { labelFor } from '../signoff-forms-logic/stage-display';
 import { QualGroup, missingText, requirementText } from '../qualifications-logic/qual-requirements';
-import {
-  getFillerMetalTypeOptions, getFillerMetalSizeOptions, getGwpOptions, hasProcedure,
-} from '../../future/weld-engineering/procedure-service/procedure-usage';
+import { getGwpOptions, hasProcedure } from '../../future/weld-engineering/procedure-service/procedure-usage';
+import { procedurePair } from '../signoff-forms-logic/procedure-fields';
+import { filteredOptions } from '../signoff-forms-logic/filtered-by';
+import { optionSource } from '../catalogs/option-sources';
 
 export interface BaseMetals { type1: string; type2: string }
-
-const FILLER_KEYS = ['fillerMetalType', 'fillerMetalSize'] as const;
 
 function limit(raw: string | undefined): number {
   return raw && raw !== 'NC' ? Number(raw) : NaN;
@@ -56,9 +55,8 @@ export function detectDeviations(stage: WorkflowStage, visibleKeys: ReadonlySet<
       items.push({ kind: 'out-of-range', label: labelFor(stage, key), entered: stage.inputs[key], required: rangeText(stage, key) });
     }
   }
-  const gwp = stage.inputs['weldProcedure'] ?? '';
-  const gwpField = formInputFields(stage).find(ff => ff.key === 'weldProcedure');
-  if (gwp && gwpField && baseMetals && visibleKeys.has('weldProcedure') && !stage.engineeringEntry) {
+  const { gwp, wtn, gwpField, wtnField } = procedurePair(stage);
+  if (gwp && gwpField && baseMetals && visibleKeys.has(gwpField.key) && !stage.engineeringEntry) {
     const allowed = getGwpOptions(baseMetals.type1, baseMetals.type2);
     if (!allowed.some(o => o.value === gwp)) {
       items.push({
@@ -67,7 +65,6 @@ export function detectDeviations(stage: WorkflowStage, visibleKeys: ReadonlySet<
       });
     }
   }
-  const wtn = stage.inputs['wtn'] ?? '';
   /* the check runs when the step shows it */
   if (visibleKeys.has('qualificationCheck')) {
     const missing = requiredQuals.map(g => missingText(g, heldQuals)).filter(Boolean);
@@ -77,13 +74,13 @@ export function detectDeviations(stage: WorkflowStage, visibleKeys: ReadonlySet<
     }
   }
   if (!hasProcedure(gwp, wtn) || stage.engineeringEntry) return items;
-  for (const key of FILLER_KEYS) {
-    const value = stage.inputs[key] ?? '';
-    const f = formInputFields(stage).find(ff => ff.key === key);
-    if (!value || !f || !visibleKeys.has(key) || isCopiedByRule(stage, key)) continue;
-    const allowed = key === 'fillerMetalType' ? getFillerMetalTypeOptions(gwp, wtn) : getFillerMetalSizeOptions(gwp, wtn);
-    if (allowed.some(o => o.value === value)) continue;
-    const all = key === 'fillerMetalType' ? getProcedureFillerMetalTypes() : getProcedureFillerMetalSizes();
+  for (const f of formInputFields(stage).filter(ff => !!wtnField && ff.filteredBy === wtnField.key)) {
+    const value = stage.inputs[f.key] ?? '';
+    if (!value || !visibleKeys.has(f.key) || isCopiedByRule(stage, f.key)) continue;
+    const allowed = filteredOptions(f, stage.inputs);
+    if (!allowed || allowed.some(o => o.value === value)) continue;
+    const source = optionSource(f.optionsFrom);
+    const all = source?.routingAll?.() ?? source?.all?.() ?? [];
     items.push({
       kind: 'off-list', label: f.label,
       entered: all.find(o => o.value === value)?.label ?? value,
