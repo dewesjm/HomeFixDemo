@@ -6,7 +6,8 @@ import { FormField } from '../catalogs/field-catalog';
 import { Injectable, signal } from '@angular/core';
 import { Job } from '../../data/jobs';
 import { JobWorkflow, WorkflowStage } from '../model/workflow-types';
-import { ACTUAL_REQUIREMENT } from '../signoff-forms-logic/weld-fields';
+import { formInputFields } from '../signoff-forms-logic/form-fields';
+import { isNumberOrNc } from '../../data/signoff-form-fields';
 import { errorsAfterBlur, errorsAfterSelect, withoutMootErrors } from './sign-validation';
 import { formReader } from '../signoff-forms-logic/condition-context';
 import { fieldsShown } from '../signoff-forms-logic/shown-fields';
@@ -31,9 +32,11 @@ export class SignoffFormErrorsService {
   }
 
   fieldError(stageId: string, fieldKey: string): string | undefined {
-    /* an actual set to NC by its requirement has nothing to check; drops an error left from an
-       earlier Signoff attempt, before the WTN made it NC */
-    if (fieldKey in ACTUAL_REQUIREMENT && this.liveStage(stageId)?.inputs[fieldKey] === 'NC') return undefined;
+    /* a Number or NC field reading NC has nothing to check; drops an error left from an earlier
+       Signoff attempt, before a fill rule made it NC (an actual whose requirement is NC) */
+    const stage = this.liveStage(stageId);
+    const f = stage && stage.inputs[fieldKey] === 'NC' ? formInputFields(stage).find(ff => ff.key === fieldKey) : undefined;
+    if (f && isNumberOrNc(f)) return undefined;
     return this.errors()[`${stageId}:${fieldKey}`];
   }
 

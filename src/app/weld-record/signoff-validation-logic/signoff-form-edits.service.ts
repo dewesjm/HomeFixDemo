@@ -15,9 +15,9 @@ import { WeldAssignmentService } from '../services/weld-assignment.service';
 import { FormFillService } from '../services/form-fill.service';
 import { show } from '../signoff-forms-logic/stage-display';
 import { fillChanges } from '../signoff-forms-logic/field-fill';
-import { REQUIREMENT_KEYS, hiddenFieldsWithValues } from './stage-form';
+import { hiddenFieldsWithValues } from './stage-form';
 import { requiredError } from './sign-validation';
-import { selectChangeCascade, typedRequirementChanges } from './weld-cascade';
+import { selectChangeCascade, typedValue } from './weld-cascade';
 import { typeChange } from '../signoff-forms-logic/stage-rules';
 import { typeAllowed } from '../attribute-codes-logic/type-allowed';
 import { JointOverridesService } from '../joint-page/joint-overrides.service';
@@ -57,11 +57,8 @@ export class SignoffFormEditsService {
   }
 
   /* a typed field lost focus */
-  stageInputBlur(stage: WorkflowStage, field: FormField, value: string) {
-    if (stage.engineeringEntry && REQUIREMENT_KEYS.has(field.key)) {
-      this.typedRequirementBlur(stage, field, value);
-      return;
-    }
+  stageInputBlur(stage: WorkflowStage, field: FormField, raw: string) {
+    const value = typedValue(field, raw);
     if (this.src && value !== (stage.inputs[field.key] ?? '')) {
       this.wfService.setStageInput(this.src.job, stage.id, field, value);
       this.clearHidden(stage);
@@ -73,17 +70,6 @@ export class SignoffFormEditsService {
     if (field.required && value && this.errors.fieldError(stage.id, field.key) === requiredError(field)) {
       this.errors.clearFieldError(stage.id, field.key);
     }
-  }
-
-  /* a typed PH/IP requirement (engineering override); see typedRequirementChanges */
-  private typedRequirementBlur(stage: WorkflowStage, field: FormField, raw: string) {
-    if (!this.src) return;
-    const changes = typedRequirementChanges(stage, field, raw);
-    if (changes.length) {
-      this.wfService.setStageInputs(this.src.job, stage.id, changes);
-      this.applyFills(stage);
-    }
-    this.errors.afterBlur(stage, field);
   }
 
   /* select fields commit on change, clear maps to '' */

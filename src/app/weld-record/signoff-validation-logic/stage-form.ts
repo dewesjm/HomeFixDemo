@@ -6,7 +6,7 @@ import { FormField } from '../catalogs/field-catalog';
 import { ewaccSourceField, optionSource } from '../catalogs/option-sources';
 import { Job } from '../../data/jobs';
 import { WorkflowStage } from '../model/workflow-types';
-import { ACTUAL_REQUIREMENT, SHOW_WELD_OVERRIDES } from '../signoff-forms-logic/weld-fields';
+import { SHOW_WELD_OVERRIDES } from '../signoff-forms-logic/weld-fields';
 import { ewaccChoices, hasEwaccRule, isCopiedByRule, isFilledByRule } from '../signoff-forms-logic/field-fill';
 import { DEGREE_RT_KEY, rtDegreeRequired } from '../signoff-forms-logic/rt-degree-minimum';
 import { formConditionMatches, readsSelfOnly } from '../conditions-logic/form-conditions';
@@ -32,9 +32,6 @@ export interface StageFormContext {
   /* the joint's Fabrication values (Revised Joint Design decides whether an insert is needed) */
   fab?: Record<string, string>;
 }
-
-/* PH/IP requirements: the keys the actuals follow */
-export const REQUIREMENT_KEYS = new Set(Object.values(ACTUAL_REQUIREMENT));
 
 /* Fields listed by the selected Type form, with evaluated rules and runtime option lists. */
 export function visibleStageFields(stage: WorkflowStage, ctx: StageFormContext): FormField[] {

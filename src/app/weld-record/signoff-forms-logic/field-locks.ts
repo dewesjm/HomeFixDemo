@@ -1,11 +1,10 @@
 /* Which fields on a step the user can't type into: a field whose Disabled when rule holds, such as
    Weld Process and PH/IP (prepopulated from the WTN) unless an engineering override has the step, or
-   an actual while its requirement is NC */
+   an actual while its requirement is NC (the starting rules, Admin > Signoff Type Forms) */
 import { formInputFields } from './form-fields';
 import { WorkflowStage } from '../model/workflow-types';
 import { formConditionMatches, readsSelfOnly } from '../conditions-logic/form-conditions';
 import { NEEDS_OTHER_ROUTINGS } from './stage-property-keys';
-import { ACTUAL_REQUIREMENT } from './weld-fields';
 import { fieldActivation } from './signoff-type-form-rules';
 import { effectiveDisabledIf } from './field-rules';
 import { stepOnlyReader } from './condition-context';
@@ -25,15 +24,15 @@ export function isFieldLocked(stage: WorkflowStage, f: { key: string; disabled?:
 
 /* the override values (switched off, see SHOW_WELD_OVERRIDES) come from the WTN and are never typed */
 const OVERRIDE_KEYS = new Set(['overridePhMin', 'overridePhMax', 'overrideIpMin', 'overrideIpMax', 'overrideNote']);
-const LIMIT_KEYS = new Set(Object.values(ACTUAL_REQUIREMENT));
 
-/* PH/IP limits shown as plain text: the overrides, and a requirement while it's disabled (prepopulated
-   from the WTN; an engineering override types them instead) */
-export function isReadonlyLimit(stage: WorkflowStage, key: string): boolean {
-  return OVERRIDE_KEYS.has(key) || (LIMIT_KEYS.has(key) && isDisabledByOwnRule(stage, key));
+/* shown as plain text instead of a box: the overrides, and a Text field while its own Disabled when
+   rule holds (e.g. PH/IP prepopulated from the WTN, an actual while its requirement is NC) */
+export function isReadonlyText(stage: WorkflowStage, key: string): boolean {
+  if (OVERRIDE_KEYS.has(key)) return true;
+  return formInputFields(stage).find(f => f.key === key)?.type === 'text' && isDisabledByOwnRule(stage, key);
 }
 
 /* true when the user can actually type or choose a value for this field */
 export function isUserEditable(stage: WorkflowStage, f: { key: string; disabled?: boolean }): boolean {
-  return f.key !== 'qualificationCheck' && !isReadonlyLimit(stage, f.key) && !isFieldLocked(stage, f);
+  return f.key !== 'qualificationCheck' && !isReadonlyText(stage, f.key) && !isFieldLocked(stage, f);
 }

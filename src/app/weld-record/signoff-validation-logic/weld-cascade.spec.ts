@@ -10,7 +10,7 @@ import { addProcedure, procedures, type Procedure } from '../../data/procedures'
 import { SEEDED_SECTION_IDS } from '../../future/weld-engineering/procedure-sections';
 import { keepProcedureStores } from '../../future/weld-engineering/testing/procedure-test-state';
 import { getWtnFillValue, getFillerMetalTypeOptions } from '../../future/weld-engineering/procedure-service/procedure-usage';
-import { selectChangeCascade, typedRequirementChanges, FieldChange } from './weld-cascade';
+import { selectChangeCascade, typedValue, FieldChange } from './weld-cascade';
 
 const job = JOBS[0];
 const stageOf = (id: string, change: Partial<WorkflowStage> = {}): WorkflowStage => ({ ...buildStages(job).find(s => s.id === id)!, ...change });
@@ -74,14 +74,15 @@ describe('joint-form weld-cascade', () => {
     expect('fillerMetalType' in asRecord(selectChangeCascade(tack, field(tack, 'wtn'), proc.wtn, true))).toBeFalse();
   });
 
-  it('a typed requirement: NC normalized and copied to its actuals, a number frees an NC actual, unchanged is nothing', () => {
+  it('a typed requirement: NC normalized and copied to its actuals, a number frees an NC actual', () => {
     const typed = stageOf('tack', { engineeringEntry: true, inputs: { phMin: '50', actualPhMin: '70' } });
-    const nc = afterChange(typed, typedRequirementChanges(typed, field(typed, 'phMin'), ' nc '));
+    const typedChange = (st: typeof typed, raw: string): FieldChange[] => [{ field: field(st, 'phMin'), value: typedValue(field(st, 'phMin'), raw) }];
+    const nc = afterChange(typed, typedChange(typed, ' nc '));
     expect(nc).toEqual(jasmine.objectContaining({ phMin: 'NC', actualPhMin: 'NC' }));
     const ncStage = { ...typed, inputs: nc };
-    expect(afterChange(ncStage, typedRequirementChanges(ncStage, field(ncStage, 'phMin'), '60')))
+    expect(afterChange(ncStage, typedChange(ncStage, '60')))
       .toEqual(jasmine.objectContaining({ phMin: '60', actualPhMin: '' }));
-    expect(typedRequirementChanges(typed, field(typed, 'phMin'), '50')).toEqual([]);
+    expect(typedValue(field(typed, 'fillerMetalMic'), ' nc ')).toBe(' nc ');
   });
 
   it('Only Consumable Insert fills Root\'s filler from Fit (only the values Fit has) and unchecking blanks it', () => {

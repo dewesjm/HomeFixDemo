@@ -5,15 +5,17 @@
 import { FormField } from '../catalogs/field-catalog';
 import { Component, input } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { ACTUAL_REQUIREMENT, ENGINEERING_ENTRY_KEYS } from '../signoff-forms-logic/weld-fields';
+import { ENGINEERING_ENTRY_KEYS } from '../signoff-forms-logic/weld-fields';
 import { WorkflowStage } from '../model/workflow-types';
-import { isFieldLocked, isReadonlyLimit } from '../signoff-forms-logic/field-locks';
+import { isFieldLocked, isReadonlyText } from '../signoff-forms-logic/field-locks';
 import { isPersonField } from '../catalogs/field-catalog';
 import { qualCheck, QualCheckResult } from '../qualifications-logic/qualifications';
 import { conditionRequirements, heldQuals } from '../qualifications-logic/qual-conditions';
 import { PersonSearchInputComponent } from '../../shared/person-search-input.component';
 import { SignoffContext } from './signoff-context';
 import { numberStep } from '../signoff-validation-logic/field-format';
+import { isNumberOrNc } from '../../data/signoff-form-fields';
+import { fieldActivation } from '../signoff-forms-logic/signoff-type-form-rules';
 
 @Component({
   selector: 'app-definition-field',
@@ -62,8 +64,13 @@ export class DefinitionFieldComponent {
   }
 
   isPerson(): boolean { return isPersonField(this.field().key); }
-  isReadonlyLimit(): boolean { return isReadonlyLimit(this.stage(), this.field().key); }
-  isActual(): boolean { return this.field().key in ACTUAL_REQUIREMENT; }
+  isReadonlyText(): boolean { return isReadonlyText(this.stage(), this.field().key); }
+  /* a Number or NC field Prepopulated from another field on its step (an Actual PH/IP) takes whole
+     numbers only: its NC comes from that field, never typed */
+  digitsOnlyField(): boolean {
+    const f = this.field();
+    return isNumberOrNc(f) && !!fieldActivation(this.stage(), f.key).fills?.some(fill => fill.from === 'thisStep');
+  }
 
   /* GWP/WTN options carry descriptions: the closed select shows just the chosen code over them */
   hasDetails(): boolean {
@@ -73,7 +80,7 @@ export class DefinitionFieldComponent {
     return this.field().options?.find(o => o.value === this.value())?.label ?? '';
   }
 
-  /* Actual PH/IP take whole numbers only: strips anything but digits as it's typed or pasted */
+  /* strips anything but digits as it's typed or pasted (digitsOnlyField) */
   digitsOnly(el: HTMLInputElement) {
     const clean = el.value.replace(/[^0-9]/g, '');
     if (clean !== el.value) el.value = clean;

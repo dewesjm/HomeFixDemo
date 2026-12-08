@@ -8,12 +8,9 @@ import { deviationsOn } from '../deviation-logic/deviations-switch';
 /* the texts that mention deviations have a second wording while they're switched off (Admin > Feature
    Toggles), so the lines are built on each read */
 function fieldUses(on: boolean): Record<string, string> {
-  const PH_IP_REQUIREMENT = on
-    ? 'Its Actual is checked against it as a number (out of range = a deviation, unless a field Check blocks it); NC makes its Actual NC and locked.'
-    : 'NC makes its Actual NC and locked.';
-  const PH_IP_ACTUAL = on
-    ? 'Checked against its PH/IP requirement (out of range = a deviation, unless a field Check blocks it); while it reads NC, no error is shown on it.'
-    : 'While it reads NC, no error is shown on it.';
+  /* only while deviations are on: the deviation reads the Actual's Min/Max field pair (catalog) */
+  const PH_IP_REQUIREMENT = on ? 'Its Actual is checked against it as a number (out of range = a deviation, unless a field Check blocks it).' : '';
+  const PH_IP_ACTUAL = on ? 'Checked against its PH/IP requirement (out of range = a deviation, unless a field Check blocks it).' : '';
   return {
     weldProcess: 'Filled from the WTN by its stored value.',
     phMin: PH_IP_REQUIREMENT, phMax: PH_IP_REQUIREMENT, ipMin: PH_IP_REQUIREMENT, ipMax: PH_IP_REQUIREMENT,

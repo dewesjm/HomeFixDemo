@@ -7,6 +7,7 @@ import { formInputFields } from '../signoff-forms-logic/form-fields';
 import { FormField } from '../catalogs/field-catalog';
 import { WorkflowStage } from '../model/workflow-types';
 import { Job } from '../../data/jobs';
+import { isNumberOrNc } from '../../data/signoff-form-fields';
 import { SHOW_WELD_OVERRIDES } from '../signoff-forms-logic/weld-fields';
 import { isCopiedByRule } from '../signoff-forms-logic/field-fill';
 import { filteredFieldsToClear } from '../signoff-forms-logic/filtered-by';
@@ -38,9 +39,9 @@ export function selectChangeCascade(stage: WorkflowStage, field: FormField, valu
   return changes;
 }
 
-/* A typed PH/IP requirement (engineering override), NC normalized; its actuals follow by their fill
-   rule. Empty when unchanged. */
-export function typedRequirementChanges(stage: WorkflowStage, field: FormField, raw: string): FieldChange[] {
-  const value = raw.trim().toUpperCase() === 'NC' ? 'NC' : raw.trim();
-  return value === (stage.inputs[field.key] ?? '') ? [] : [{ field, value }];
+/* A typed value as saved: a Number or NC field's value trimmed, with nc as NC (a PH/IP requirement
+   typed under an engineering override; its actuals follow by their fill rules) */
+export function typedValue(field: FormField, raw: string): string {
+  if (!isNumberOrNc(field)) return raw;
+  return raw.trim().toUpperCase() === 'NC' ? 'NC' : raw.trim();
 }

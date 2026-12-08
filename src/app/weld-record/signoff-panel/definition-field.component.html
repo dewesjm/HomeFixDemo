@@ -28,10 +28,8 @@
     @if (f.key === 'qualificationCheck') {
       @let qc = qualCheck();
       <div class="stage-readonly-value" [class.text-error]="qc.status === 'failed'" [class.font-semibold]="qc.status === 'failed'">{{ qc.message }}</div>
-    } @else if (!signoff() && isReadonlyLimit()) {
+    } @else if (!signoff() && isReadonlyText()) {
       <div class="stage-readonly-value">{{ value() || '-' }}</div>
-    } @else if (!signoff() && isActual() && value() === 'NC') {
-      <div class="stage-readonly-value">NC</div>
     } @else if (isPerson()) {
       <app-person-search-input [disabled]="disabled()" [hasError]="!!error()" [value]="value()" (commit)="commit($event)" />
     } @else if (f.type === 'select') {
@@ -55,7 +53,7 @@
              [attr.step]="f.type === 'number' ? numberStep(f.decimals) : null"
              [attr.inputmode]="f.textFormat === 'numberOrNc' ? 'decimal' : null"
              [disabled]="disabled()" [ngModel]="value()"
-             (input)="!signoff() && isActual() ? digitsOnly($any($event.target)) : null"
+             (input)="!signoff() && digitsOnlyField() ? digitsOnly($any($event.target)) : null"
              (blur)="commit($any($event.target).value)" />
     }
   </label>

@@ -1,5 +1,5 @@
 /* Deviations: out-of-spec values a person can accept at sign-off instead of being blocked.
-   Accepted kinds: Actual PH/IP out of range, a failed Qualification
+   Accepted kinds: a value outside its field's Min/Max field pair (the Actual PH/IP), a failed Qualification
    Check, a value in a field Filtered by the WTN (Filler Metal Type/Size) that the WTN doesn't allow,
    and a GWP not qualified for the base metals (the last two pickable only after a Foreman Override).
    The GWP and WTN are the routing's procedure pair (procedure-fields.ts). Everything else stays a hard stop.
@@ -8,7 +8,6 @@
 import { formInputFields } from '../signoff-forms-logic/form-fields';
 import { WorkflowStage } from '../model/workflow-types';
 import { DeviationItem } from '../model/deviation';
-import { ACTUAL_REQUIREMENT } from '../signoff-forms-logic/weld-fields';
 import { isCopiedByRule } from '../signoff-forms-logic/field-fill';
 import { labelFor } from '../signoff-forms-logic/stage-display';
 import { QualGroup, missingText, requirementText } from '../qualifications-logic/qual-requirements';
@@ -23,12 +22,12 @@ function limit(raw: string | undefined): number {
   return raw && raw !== 'NC' ? Number(raw) : NaN;
 }
 
-/* true when an Actual PH/IP value falls outside its requirement pair (NC = no limit) */
+/* true when a value falls outside its field's Min/Max field pair, e.g. an Actual PH/IP and its
+   requirements (NC = no limit) */
 export function isActualOutOfRange(stage: WorkflowStage, key: string): boolean {
-  if (!(key in ACTUAL_REQUIREMENT)) return false;
   const f = formInputFields(stage).find(ff => ff.key === key);
   const raw = stage.inputs[key];
-  if (!f || !raw || raw === 'NC') return false;
+  if (!f || (!f.minField && !f.maxField) || !raw || raw === 'NC') return false;
   const num = Number(raw);
   const lo = limit(f.minField ? stage.inputs[f.minField] : undefined);
   const hi = limit(f.maxField ? stage.inputs[f.maxField] : undefined);
@@ -50,7 +49,7 @@ function rangeText(stage: WorkflowStage, key: string): string {
    qual-conditions.ts), checked even with no WTN picked. */
 export function detectDeviations(stage: WorkflowStage, visibleKeys: ReadonlySet<string>, heldQuals: string[], baseMetals?: BaseMetals, requiredQuals: QualGroup[] = []): DeviationItem[] {
   const items: DeviationItem[] = [];
-  for (const key of Object.keys(ACTUAL_REQUIREMENT)) {
+  for (const { key } of formInputFields(stage)) {
     if (visibleKeys.has(key) && isActualOutOfRange(stage, key)) {
       items.push({ kind: 'out-of-range', label: labelFor(stage, key), entered: stage.inputs[key], required: rangeText(stage, key) });
     }

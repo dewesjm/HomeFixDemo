@@ -7,7 +7,7 @@ import { Injectable, inject, signal } from '@angular/core';
 import { Job } from '../../data/jobs';
 import { JobWorkflow, WorkflowStage } from '../model/workflow-types';
 import { DeviationItem } from '../model/deviation';
-import { ACTUAL_REQUIREMENT, ENGINEERING_ENTRY_KEYS } from '../signoff-forms-logic/weld-fields';
+import { ENGINEERING_ENTRY_KEYS } from '../signoff-forms-logic/weld-fields';
 import { displayValue } from '../signoff-forms-logic/stage-display';
 import { procedurePair } from '../signoff-forms-logic/procedure-fields';
 import { detectDeviations, isActualOutOfRange, BaseMetals } from '../deviation-logic/deviations';
@@ -153,7 +153,8 @@ export class JointOverridesService {
     });
   }
 
-  /* the engineering values set this visit (plus an Actual made or unmade NC by a typed requirement) */
+  /* the engineering values set this visit (plus any field a fill rule made or unmade NC, such as an
+     Actual following a typed requirement) */
   engineeringEdits(stage: WorkflowStage): Record<string, string> {
     const snap = this.src?.loaded.stages[stage.id];
     if (!stage.engineeringEntry || !snap || !this.engineeringReason()[stage.id]) return {};
@@ -162,7 +163,7 @@ export class JointOverridesService {
       const v = stage.inputs[f.key] ?? '', was = snap.inputs[f.key] ?? '';
       if (v === was) continue;
       if (ENGINEERING_ENTRY_KEYS.has(f.key)) out[f.key] = v;
-      else if (f.key in ACTUAL_REQUIREMENT && (v === 'NC' || was === 'NC')) out[f.key] = v;
+      else if (v === 'NC' || was === 'NC') out[f.key] = v;
     }
     return out;
   }
