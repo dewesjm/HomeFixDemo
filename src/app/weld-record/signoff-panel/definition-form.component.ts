@@ -16,7 +16,6 @@ import { INSPECTING_KEY } from '../signoff-forms-logic/inspecting';
 import { isVerifyRow, lookupCatalogField } from '../catalogs/field-catalog';
 import { showsType } from '../signoff-forms-logic/stage-rules';
 import { ReferencesPanelComponent } from '../references-panel/references-panel.component';
-import { AffectedItemComponent } from './affected-item.component';
 import { DefinitionFieldComponent } from './definition-field.component';
 import { SignoffContext } from './signoff-context';
 import { SignoffHistoryComponent } from './signoff-history.component';
@@ -24,10 +23,9 @@ import { SignoffTypeComponent } from './signoff-type.component';
 import { VerifyGridComponent } from './verify-grid.component';
 import { ewaccChoices } from '../signoff-forms-logic/field-fill';
 
-/* what a key on the form draws: a step field, a sign-off field (Comments is one), Weld Build-Up's
-   Affected Item, Inspection Results, the verify grid's rows, the joint's Signoff History, Type, Inspecting
+/* what a key on the form draws: a step field, a sign-off field (Comments is one), the verify grid's rows, the joint's Signoff History, Type, Inspecting
    (read-only), or the joint's References */
-type Cell = { kind: 'stage'; field: FormField } | { kind: 'signoff'; field: FormField } | { kind: 'affectedItem' }
+type Cell = { kind: 'stage'; field: FormField } | { kind: 'signoff'; field: FormField }
   | { kind: 'verifyGrid'; rows: FormField[] } | { kind: 'history' } | { kind: 'type' }
   | { kind: 'inspecting'; value: string } | { kind: 'references' };
 
@@ -35,7 +33,7 @@ type Cell = { kind: 'stage'; field: FormField } | { kind: 'signoff'; field: Form
   selector: 'app-definition-form',
   standalone: true,
   /* forwardRef: Correct window -> sign-off form -> Signoff History -> History table -> Correct window import each other */
-  imports: [AffectedItemComponent, DefinitionFieldComponent, ReferencesPanelComponent, forwardRef(() => SignoffHistoryComponent), SignoffTypeComponent,
+  imports: [DefinitionFieldComponent, ReferencesPanelComponent, forwardRef(() => SignoffHistoryComponent), SignoffTypeComponent,
     VerifyGridComponent],
   host: { class: 'block' },
   template: `
@@ -62,9 +60,7 @@ type Cell = { kind: 'stage'; field: FormField } | { kind: 'signoff'; field: Form
                 @for (key of part.keys; track key) {
                   @let cell = cells.get(key)!;
                   @let width = widths.get(key);
-                  @if (cell.kind === 'affectedItem') {
-                    <app-affected-item class="w-full" [ctx]="ctx()" [stage]="st" />
-                  } @else if (cell.kind === 'verifyGrid') {
+                  @if (cell.kind === 'verifyGrid') {
                     <app-verify-grid class="w-full" [ctx]="ctx()" [stage]="st" [rows]="cell.rows" />
                   } @else if (cell.kind === 'history') {
                     <app-signoff-history class="w-full" [ctx]="ctx()" />
@@ -114,7 +110,6 @@ export class DefinitionFormComponent {
     }
     if (st.required) for (const field of this.ctx().visibleSignoffFields(st)) cells.set(field.key, { kind: 'signoff', field });
     const shown = (key: string) => this.rule(key).shown;
-    if (shown('affectedItem')) cells.set('affectedItem', { kind: 'affectedItem' });
     if (shown('signoffHistory')) cells.set('signoffHistory', { kind: 'history' });
     if (showsType(st)) cells.set(TYPE_KEY, { kind: 'type' });
     if (shown('references') && !this.ctx().correcting) cells.set('references', { kind: 'references' });

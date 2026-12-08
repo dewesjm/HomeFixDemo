@@ -600,11 +600,11 @@ describe('SignoffService', () => {
     it('Weld Build-Up is recorded, Fit stays the current routing and starts blank; signing as Fit moves on', () => {
       const job = weldingJob();
       service.signStage(job, 'pre-fit');
-      setStage(job, 'fit', { ...typeValues('weld-buildup'), inputs: { affectedItems: 'joiningItem' } });
+      setStage(job, 'fit', { ...typeValues('weld-buildup'), inputs: { joiningItemAffected: 'yes' } });
       service.signStage(job, 'fit');
       const wf = store.workflowFor(job)();
       expect(stage(job, 'fit').signed).toBeFalse();
-      expect(stage(job, 'fit').inputs['affectedItems']).toBeUndefined();
+      expect(stage(job, 'fit').inputs['joiningItemAffected']).toBeUndefined();
       expect(stage(job, 'fit').signoffType).toBe('fit');
       expect(activeStageId(wf.stages)).toBe('fit');
       expect(wf.stages.filter(s => s.id === 'fit').length).toBe(1);

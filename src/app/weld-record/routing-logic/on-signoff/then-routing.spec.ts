@@ -54,7 +54,7 @@ describe('Then go to routing', () => {
     const j = job();
     let wf = workflowAt(j, 'fit');
     wf.stages = wf.stages.map(s => s.id === 'fit'
-      ? { ...s, ...typeValues('weld-buildup'), inputs: { affectedItems: 'joiningItem' }, repeats: 2 }
+      ? { ...s, ...typeValues('weld-buildup'), inputs: { joiningItemAffected: 'yes' }, repeats: 2 }
       : s.id === 'tack' ? { ...s, inputs: { actualPhMin: '75' } } : s);
     const result = routeSignoff(wf, j, 'fit');
     const fit = result.stages.find(s => s.id === 'fit')!;

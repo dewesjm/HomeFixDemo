@@ -3,7 +3,7 @@
    warning when its Options from and Prepopulated from EWACC name different EWACC fields. */
 import type { FieldActivation } from '../../../../data/signoff-type-forms';
 import type { JointType } from '../../../../data/jobs';
-import { lookupCatalogField, type SignoffFormEntry } from '../../../catalogs/field-catalog';
+import { jointFillFields, lookupCatalogField, type SignoffFormEntry } from '../../../catalogs/field-catalog';
 import { ewaccSourceField } from '../../../catalogs/option-sources';
 import { EWACC_FIELDS } from '../../../ewacc-service/ewacc-fields';
 import { WTN_FILL_FIELDS } from '../../../../future/weld-engineering/procedure-service/procedure-usage';
@@ -11,7 +11,7 @@ import { definitionFields } from '../../../signoff-forms-logic/signoff-type-form
 import { drawnByOwnForm } from '../../../signoff-forms-logic/signoff-parts';
 import { signoffTypeOptions } from '../../../signoff-forms-logic/signoff-type-routing-rules';
 import { isAlwaysReadOnly, effectiveFills } from '../../../signoff-forms-logic/field-rules';
-import { EWACC, THIS_STEP, WTN } from './definition-edits';
+import { EWACC, FABRICATION, JOINT_DETAILS, THIS_STEP, WTN } from './definition-edits';
 
 const label = (key: string) => lookupCatalogField(key)?.label ?? key;
 
@@ -23,12 +23,16 @@ export function ownTypedFields(acts: FieldActivation[], jointType: JointType, ty
     .flatMap(a => { const cat = lookupCatalogField(a.key); return cat ? [cat] : []; });
 }
 
-/* a Prepopulated from source's fields: the WTN's values, what EWACC returns, this step's other
-   fields, or the fields of every Type the routing step offers (`typeFields` gives a Type's fields) */
+/* a Prepopulated from source's fields: the WTN's values, what EWACC returns, the joint's Joint Details
+   or Fabrication values, this step's other fields, or the fields of every Type the routing step offers
+   (`typeFields` gives a Type's fields) */
 export function fillSourceFields(sourceId: string, thisStep: { acts: FieldActivation[]; except: string | null },
   jointType: JointType, typeFields: (typeId: string) => FieldActivation[]): { key: string; label: string }[] {
   if (sourceId === WTN) return WTN_FILL_FIELDS.map(f => ({ key: f.key, label: f.label }));
   if (sourceId === EWACC) return EWACC_FIELDS.map(f => ({ key: f.key, label: f.label }));
+  if (sourceId === JOINT_DETAILS) return jointFillFields().filter(f => f.source === 'Joint Details').map(f => ({ key: f.key, label: f.label }));
+  /* Fabrication rows are labelled "Fabrication: ..." in conditions; here the source names them */
+  if (sourceId === FABRICATION) return jointFillFields().filter(f => f.source === 'Fabrication').map(f => ({ key: f.key, label: f.label.replace(/^Fabrication: /, '') }));
   const acts = sourceId === THIS_STEP ? thisStep.acts.filter(a => a.key !== thisStep.except)
     : (signoffTypeOptions(jointType, sourceId) ?? []).flatMap(o => typeFields(o.value));
   const keys = [...new Set(definitionFields(acts).map(a => a.key))];

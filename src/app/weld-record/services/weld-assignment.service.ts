@@ -35,7 +35,7 @@ export class WeldAssignmentService {
     if (!sent) return stage.engineeringEntry ? wf : this.withEngineeringEntry(wf, stage);
     const asked = { ...stage, ewacc: sent };
     const assigned = { ...asked, inputs: { ...stage.inputs, ...ewaccInputs(asked) } };
-    const filled = withFills(stage, assigned, wf.stages);
+    const filled = withFills(stage, assigned, wf.stages, { job, fab: wf.fabricationData });
     const inputs = { ...filled.inputs, ...overrideInputs(filled) };
     const same = JSON.stringify(stage.ewacc) === JSON.stringify(sent)
       && Object.entries(inputs).every(([k, v]) => (stage.inputs[k] ?? '') === v);

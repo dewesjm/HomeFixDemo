@@ -1,6 +1,7 @@
 /* What stops a step from being signed. Every problem shows somewhere: a red message on a field of the
    sign-off form (after a sign attempt or on blur), or, with no field, a line beside Signoff. Field
    errors are keyed `${stageId}:${fieldKey}`; Type uses a synthetic key (__inspectionType). */
+import { formInputFields } from '../signoff-forms-logic/form-fields';
 import { FormField, isVerifyRow } from '../catalogs/field-catalog';
 import { attributeAccessError } from '../attribute-codes-logic/attribute-validation';
 import { Job } from '../../data/jobs';
@@ -115,23 +116,6 @@ export function signProblems(stage: WorkflowStage, ctx: SignContext): SignProble
     else out.push({ message: REJECTED_NO_TARGET });
   }
 
-  /* Weld Build-Up's Affected Item, while it's shown: at least one while required, and each picked
-     member's MIC verified row checked while its rule makes it required */
-  const affected = drawnRule(stage, ctx, 'affectedItem');
-  if (affected.shown) {
-    const raw = stage.inputs?.['affectedItems'] ?? '';
-    const items = raw ? raw.split(',') : [];
-    const job = ctx.job;
-    if (affected.required && !items.length) onField('affectedItem', affected.requiredMessage || 'Select at least one Affected Item');
-    const mic1 = drawnFieldRule(stage, condCtx, 'affectedMicVerified1');
-    if (items.includes('joiningItem') && mic1.required && stage.inputs?.['micVerified1'] !== 'yes') {
-      onField('affectedItem', mic1.requiredMessage || 'Please verify MIC for ' + (job?.joiningItem || 'item'));
-    }
-    const mic2 = drawnFieldRule(stage, condCtx, 'affectedMicVerified2');
-    if (items.includes('joinToItem') && mic2.required && stage.inputs?.['micVerified2'] !== 'yes') {
-      onField('affectedItem', mic2.requiredMessage || 'Please verify MIC for ' + (job?.joinToItem || 'item'));
-    }
-  }
   const references = drawnRule(stage, ctx, 'references');
   if (references.required && !ctx.referenceCount) onField('references', references.requiredMessage || standardRequiredMessage('references', 'References'));
 
@@ -166,6 +150,22 @@ export function errorsAfterSelect(errors: Record<string, string>, stage: Workflo
   delete next[key];
   const rt = fieldKey === 'degreeRt' && stage?.inputs['degreeRt'] ? rtDegreeError(job, stage) : '';
   if (rt) next[key] = rt;
+  return next;
+}
+
+/* `errors` without the step's messages a change made moot: on a field it hid, or on a field that's
+   empty but no longer required (e.g. "Select at least one Affected Item" on one joint member once the
+   other is ticked). `fields` = the step's shown fields now; `stage` is the live stage. */
+export function withoutMootErrors(errors: Record<string, string>, stage: WorkflowStage | undefined, stageId: string, fields: FormField[]): Record<string, string> {
+  if (!stage) return errors;
+  const shown = new Map(fields.map(f => [f.key, f]));
+  const next = { ...errors };
+  for (const { key } of formInputFields(stage)) {
+    const errorKey = `${stageId}:${key}`;
+    if (!(errorKey in next)) continue;
+    const f = shown.get(key);
+    if (!f || (!f.required && !stage.inputs[key])) delete next[errorKey];
+  }
   return next;
 }
 

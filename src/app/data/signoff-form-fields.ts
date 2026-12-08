@@ -41,7 +41,8 @@ export interface SignoffFormField {
      (weld-record/catalogs/option-sources.ts, e.g. "Admin > Repair Codes", "EWACC > Filler Metal Size");
      unset = the choices typed into this list */
   optionsFrom?: string;
-  /* always read-only */
+  /* Read-only on every form (Admin > Signoff Form Fields): shown but never typed into, e.g. a value
+     Prepopulated from the joint */
   disabled?: boolean;
   minField?: string;
   maxField?: string;
@@ -142,12 +143,12 @@ const DEFAULT_SIGNOFF_FORM_FIELDS: SignoffFormField[] = [
     fixedAnswer: { key: 'fitDeferTack', stageIds: ['fit'], label: 'Fit: Defer Tack (once Fit is signed)' } },
 
   /* ── Weld Build-Up ── */
-  /* the joint members the build-up affects (affected-item.component); at least one must be picked on
-     any step that lists it */
-  { key: 'affectedItem', label: 'Affected Item', type: 'checkbox', typeLabel: 'Special', ownComponent: true },
-  /* drawn under Affected Item, beside its joint member while that one is picked */
-  { key: 'affectedMicVerified1', label: 'Affected Item: Joining Item MIC verified', type: 'checkbox', typeLabel: 'Special', ownComponent: true },
-  { key: 'affectedMicVerified2', label: 'Affected Item: Join To Item MIC verified', type: 'checkbox', typeLabel: 'Special', ownComponent: true },
+  /* the joint's two members, read-only (Prepopulated from the joint on Signoff Type Forms), each with a
+     checkbox for whether the build-up affects it */
+  { key: 'joiningItemName', label: 'Joining Item', type: 'text', disabled: true },
+  { key: 'joiningItemAffected', label: 'Joining Item affected', type: 'checkbox' },
+  { key: 'joinToItemName', label: 'Join To Item', type: 'text', disabled: true },
+  { key: 'joinToItemAffected', label: 'Join To Item affected', type: 'checkbox' },
 
   /* ── Repair ── */
   { key: 'repairType', label: 'Repair Code', type: 'select', optionsFrom: 'Admin > Repair Codes' },

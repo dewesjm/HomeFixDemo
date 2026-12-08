@@ -1,7 +1,7 @@
 /* What happens when a value changes on the joint page's sign-off form, before Signoff is pressed: the
    value is saved to the step, fields it hides are blanked, fill rules and the GWP/WTN cascade run, and the
    field's red message is updated (SignoffFormErrorsService). Covers the step's fields, its sign-off
-   fields, Affected Item, Type and SAT/UNSAT. The rules themselves are in this folder and
+   fields, Type and SAT/UNSAT. The rules themselves are in this folder and
    signoff-forms-logic/. Provided by JointPageComponent, one per joint page. */
 import { formInputFields } from '../signoff-forms-logic/form-fields';
 import { FormField } from '../catalogs/field-catalog';
@@ -11,6 +11,7 @@ import { JobWorkflow, WorkflowStage } from '../model/workflow-types';
 import { RoutingService } from '../services/routing.service';
 import { SignoffService } from '../services/signoff.service';
 import { WeldAssignmentService } from '../services/weld-assignment.service';
+import { FormFillService } from '../services/form-fill.service';
 import { show } from '../signoff-forms-logic/stage-display';
 import { fillChanges } from '../signoff-forms-logic/field-fill';
 import { REQUIREMENT_KEYS, hiddenFieldsWithValues } from './stage-form';
@@ -32,6 +33,7 @@ export class SignoffFormEditsService {
   private wfService = inject(RoutingService);
   private signoffService = inject(SignoffService);
   private weldAssignment = inject(WeldAssignmentService);
+  private formFill = inject(FormFillService);
   private overrides = inject(JointOverridesService);
   private errors = inject(SignoffFormErrorsService);
 
@@ -97,16 +99,6 @@ export class SignoffFormEditsService {
     this.errors.afterSelect(stage.id, field.key);
   }
 
-  toggleAffectedItem(stage: WorkflowStage, item: string, event: Event) {
-    if (!this.src) return;
-    const checked = (event.target as HTMLInputElement).checked;
-    const raw = stage.inputs['affectedItems'] ?? '';
-    const current = raw ? raw.split(',') : [];
-    const next = checked ? [...current, item] : current.filter(i => i !== item);
-    if (next.length) this.errors.clearFieldError(stage.id, 'affectedItem');
-    this.wfService.setStageInput(this.src.job, stage.id, { key: 'affectedItems', type: 'text' } as FormField, next.join(','));
-  }
-
   /* "Only Consumable Insert used as filler": the filler fields' fill rule follows it (applyFills) */
   onConsumableInsertChange(stage: WorkflowStage, value: string) {
     this.setInput(stage, 'consumableInsertOnly', value);
@@ -123,7 +115,7 @@ export class SignoffFormEditsService {
     const stages = wf().stages;
     const after = stages.find(s => s.id === before.id);
     if (!after) return;
-    const { values } = fillChanges(before, after, stages);
+    const { values } = fillChanges(before, after, stages, { job, fab: wf().fabricationData });
     const changes = Object.entries(values).flatMap(([key, value]) => {
       const field = formInputFields(after).find(f => f.key === key);
       return field ? [{ field, value }] : [];
@@ -134,7 +126,7 @@ export class SignoffFormEditsService {
   /* ── Type, SAT/UNSAT and the sign-off fields ── */
 
   /* Type: the form clears and loads the new Type's definition (typeChange), the change is recorded
-     in History, and a form that uses EWACC asks it again */
+     in History, a form that uses EWACC asks it again, and the joint's values go in */
   setType(stage: WorkflowStage, value: string) {
     if (!this.src || value === stage.signoffType || !stage.typeOptions?.some(o => o.value === value)) return;
     const { job } = this.src;
@@ -143,6 +135,7 @@ export class SignoffFormEditsService {
     const name = stage.typeOptions?.find(o => o.value === value)?.label ?? value;
     this.signoffService.updateStageSignoff(job, stage.id, patch, { action: `${stage.label} - Type changed to ${name}` });
     this.weldAssignment.apply(job, stage.id);
+    this.formFill.apply(job, stage.id);
   }
 
   /* "ID is accessible" changed: a picked Type the new answer doesn't allow (Attribute Code Exceptions) is cleared */

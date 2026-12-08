@@ -1,4 +1,5 @@
-import { correctionCheckErrors } from './correction-checks';
+import { correctableFields, correctionCheckErrors } from './correction-checks';
+import { typeValues } from '../signoff-forms-logic/stage-rules';
 import { buildStages } from '../routing-logic/build-stages';
 import { formInputFields } from '../signoff-forms-logic/form-fields';
 import { testJob } from '../../testing/test-job';
@@ -24,5 +25,15 @@ describe('correction checks', () => {
     const errors = correctionCheckErrors(old, j, [old], {}, { inputs: formInputFields(old), signoffInputs: [] },
       { inputs: { actualPhMin: '120' }, signoffInputs: {} });
     expect(errors).toEqual({});
+  });
+
+  it('Weld Build-Up: which items were affected can be corrected; the read-only item names cannot', () => {
+    const job = { ...j, joiningItem: 'Pipe A', joinToItem: 'Pipe B' };
+    const fit = { ...buildStages(job).find(s => s.id === 'fit')!, ...typeValues('weld-buildup'), signed: true,
+      inputs: { joiningItemName: 'Pipe A', joinToItemName: 'Pipe B', joiningItemAffected: 'yes' } };
+    const keys = correctableFields(fit, job, [fit], {}).inputs.map(f => f.key);
+    expect(keys).toContain('joiningItemAffected');
+    expect(keys).toContain('joinToItemAffected');
+    expect(keys).not.toContain('joiningItemName');
   });
 });

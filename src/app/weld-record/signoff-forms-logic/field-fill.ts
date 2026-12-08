@@ -1,18 +1,27 @@
 /* Fields prepopulated from another value (a field's "Prepopulated from" rules, Admin > Signoff Type
    Forms; tried in order, the first that holds fills the field): GWP, WTN and Filler Metal Type/Size
    from EWACC, Weld Process and PH/IP from the WTN, an actual set to NC by its requirement, Root's
-   filler from Fit's Consumable Insert while "Only Consumable Insert used as filler" is checked.
-   Whether the field can then be typed into is its separate Disabled when rule (field-locks.ts). */
+   filler from Fit's Consumable Insert while "Only Consumable Insert used as filler" is checked, and
+   values from the joint (Weld Build-Up's Joining Item and Join To Item). Whether the field can then be
+   typed into is its separate Disabled when rule or Read-only (field-locks.ts). */
 import { ewaccSourceField } from '../catalogs/option-sources';
 import { formInputFields } from './form-fields';
 import { WorkflowStage } from '../model/workflow-types';
-import { FieldFill } from '../catalogs/field-catalog';
+import { Fabrication, FieldFill, lookupRuleField } from '../catalogs/field-catalog';
+import { Job } from '../../data/jobs';
 import { formConditionMatches } from '../conditions-logic/form-conditions';
 import { stepOnlyReader } from './condition-context';
 import { isDisabledByOwnRule } from './field-locks';
 import { fieldActivation } from './signoff-type-form-rules';
 import { effectiveFills } from './field-rules';
 import { getWtnFillValue } from '../../future/weld-engineering/procedure-service/procedure-usage';
+
+/* what a Prepopulated from the joint rule reads: the joint and its Fabrication values. Left out, a
+   joint rule leaves its field alone. */
+export interface JointValues {
+  job: Job;
+  fab: Fabrication;
+}
 
 /* the field's first fill rule that holds right now on this step. An EWACC rule holds only once EWACC
    has answered for the step (stage.ewacc, set when the joint page opens). */
@@ -51,9 +60,11 @@ function ewaccValue(fill: FieldFill, stage: WorkflowStage, key: string): string 
 }
 
 /* the value a fill brings in to field `key`; undefined leaves the field alone (a step or field with
-   nothing recorded). The WTN always sets its values, blank when GWP+WTN matches no procedure. */
-function fillValue(fill: FieldFill, stage: WorkflowStage, stages: WorkflowStage[], key: string): string | undefined {
+   nothing recorded, or a joint rule without the joint). The WTN always sets its values, blank when
+   GWP+WTN matches no procedure; the joint sets its value, blank when the joint has none. */
+function fillValue(fill: FieldFill, stage: WorkflowStage, stages: WorkflowStage[], key: string, joint?: JointValues): string | undefined {
   if (fill.from === 'ewacc') return ewaccValue(fill, stage, key);
+  if (fill.from === 'joint') return joint ? lookupRuleField(fill.fieldKey)?.get(joint.job, stages, joint.fab) ?? '' : undefined;
   if (fill.from === 'wtn') return getWtnFillValue(stage.inputs['weldProcedure'] ?? '', stage.inputs['wtn'] ?? '', fill.fieldKey);
   if (fill.from === 'thisStep') return stage.inputs[fill.fieldKey] || undefined;
   const src = stages.find(s => s.id === fill.stepId);
@@ -62,15 +73,17 @@ function fillValue(fill: FieldFill, stage: WorkflowStage, stages: WorkflowStage[
 
 /* Values to copy in: a fill that holds now but didn't before the change, or whose source value
    changed since, copies its source when that differs from what the step holds; so does any fill on a
-   disabled field, which can't have been typed over. A fill on a field that can be typed into, which
-   went on holding with the same source, leaves the field alone, so a value typed over it stays. */
-function passValues(before: WorkflowStage, stage: WorkflowStage, stages: WorkflowStage[]): Record<string, string> {
+   disabled field, which can't have been typed over, and any fill from the joint, which mirrors it. A
+   fill on a field that can be typed into, which went on holding with the same source, leaves the field
+   alone, so a value typed over it stays. */
+function passValues(before: WorkflowStage, stage: WorkflowStage, stages: WorkflowStage[], joint?: JointValues): Record<string, string> {
   const values: Record<string, string> = {};
   for (const key of filledKeys(stage)) {
     const fill = activeFill(stage, key)!;
-    const value = fillValue(fill, stage, stages, key);
+    const value = fillValue(fill, stage, stages, key, joint);
     const held = activeFill(before, key);
-    const unchanged = !isDisabledByOwnRule(stage, key) && !!held && JSON.stringify(held) === JSON.stringify(fill) && fillValue(held, before, stages, key) === value;
+    const unchanged = fill.from !== 'joint' && !isDisabledByOwnRule(stage, key) && !!held
+      && JSON.stringify(held) === JSON.stringify(fill) && fillValue(held, before, stages, key, joint) === value;
     if (!unchanged && value !== undefined && value !== (stage.inputs[key] ?? '')) values[key] = value;
   }
   return values;
@@ -82,13 +95,13 @@ const MAX_PASSES = 5;
 
 /* The values a change on the step brings in: each fill that starts holding or whose source changed
    copies its source's value, and a field prepopulated before the change but not after it is blanked.
-   `released` lists the blanked ones. */
-export function fillChanges(before: WorkflowStage, after: WorkflowStage, stages: WorkflowStage[]):
+   `released` lists the blanked ones. `joint` is what Prepopulated from the joint rules read. */
+export function fillChanges(before: WorkflowStage, after: WorkflowStage, stages: WorkflowStage[], joint?: JointValues):
     { values: Record<string, string>; released: string[] } {
   const values: Record<string, string> = {};
   let current = after;
   for (let pass = 0; pass < MAX_PASSES; pass++) {
-    const next = passValues(before, current, stages);
+    const next = passValues(before, current, stages, joint);
     if (!Object.keys(next).length) break;
     Object.assign(values, next);
     current = { ...current, inputs: { ...current.inputs, ...next } };
@@ -132,8 +145,9 @@ export function ewaccInputs(stage: WorkflowStage): Record<string, string> {
   return out;
 }
 
-/* the step with its fills applied, e.g. after EWACC or an engineering override set its values */
-export function withFills(before: WorkflowStage, after: WorkflowStage, stages: WorkflowStage[]): WorkflowStage {
-  const { values } = fillChanges(before, after, stages);
+/* the step with its fills applied, e.g. after EWACC or an engineering override set its values, or
+   (the same step as before and after) when the form opens, so the joint's values go in */
+export function withFills(before: WorkflowStage, after: WorkflowStage, stages: WorkflowStage[], joint?: JointValues): WorkflowStage {
+  const { values } = fillChanges(before, after, stages, joint);
   return Object.keys(values).length ? { ...after, inputs: { ...after.inputs, ...values } } : after;
 }

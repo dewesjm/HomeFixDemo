@@ -58,14 +58,15 @@ describe('Comments box', () => {
 });
 
 describe('drawnByOwnForm', () => {
-  it('insert, ring and Defer Tack only on their own steps; Affected Item, References and Signoff History everywhere', () => {
+  it('insert, ring and Defer Tack only on their own steps; References and Signoff History everywhere', () => {
     expect(drawnByOwnForm(step('fit'), 'consumableInsertType')).toBeTrue();
     expect(drawnByOwnForm({ jointType: 'pipe', typeId: 'weld-buildup' }, 'consumableInsertType')).toBeTrue();
     expect(drawnByOwnForm(step('tack'), 'consumableInsertType')).toBeFalse();
     expect(drawnByOwnForm(step('pre-fit'), 'deferTack')).toBeFalse();
     expect(drawnByOwnForm(step('nqc-fitup-insp'), 'releaseToWelding')).toBeFalse();
     expect(drawnByOwnForm(step('review-o63'), 'signoffHistory')).toBeTrue();
-    expect(drawnByOwnForm(step('repair'), 'affectedItem')).toBeTrue();
+    expect(drawnByOwnForm(step('repair'), 'signoffHistory')).toBeTrue();
+    expect(drawnByOwnForm({ jointType: 'pipe', typeId: 'weld-buildup' }, 'joiningItemAffected')).toBeFalse();
     expect(drawnByOwnForm(step('fit'), 'references')).toBeTrue();
     expect(drawnByOwnForm(step('fit'), 'weldProcedure')).toBeFalse();
   });

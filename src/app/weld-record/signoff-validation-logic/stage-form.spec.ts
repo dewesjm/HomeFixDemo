@@ -57,14 +57,14 @@ describe('joint-form stage-form', () => {
     expect(result.options).toEqual([{ label: 'retired-color', value: 'retired-color' }]);
   });
 
-  it('another Type carries its definition\'s fields (Affected Item is drawn by its form); switching back restores the step\'s own', () => {
+  it('another Type carries its definition\'s fields; switching back restores the step\'s own', () => {
     const fit = stageOf(job(), 'fit');
     const buildup = typeChange(fit, 'weld-buildup');
     expect(buildup).toEqual(jasmine.objectContaining({ inspectionType: 'weld-buildup', signoffType: 'weld-buildup' }));
     const keys = formInputFields({ ...fit, ...buildup }).map(f => f.key);
     expect(keys).toContain('weldProcedure');
     expect(keys).toContain('fillerMetalMic');
-    expect(keys).not.toContain('affectedItem');
+    expect(keys).toContain('joiningItemAffected');
     const back = typeChange({ ...fit, ...buildup }, 'fit');
     expect(formInputFields({ ...fit, ...back })).toEqual([]);
     expect(formSignoffFields({ ...fit, ...back }).map(f => f.key)).toContain('deferTack');

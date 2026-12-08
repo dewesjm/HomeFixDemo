@@ -79,12 +79,6 @@ const OTHER_STEP_NOTES: Record<string, string> = {
   deferTack: "Only Fit's Defer Tack decides whether Tack is deferred; on this signoff type it's saved but routing ignores it.",
 };
 
-/* fields drawn inside Affected Item */
-const AFFECTED_ITEM_PART_NOTES: Record<string, string> = {
-  affectedMicVerified1: 'Shown under Affected Item, beside the Joining Item while it is picked.',
-  affectedMicVerified2: 'Shown under Affected Item, beside the Join To Item while it is picked.',
-};
-
 /* what the signoff section's fields and the joint's References show */
 const OWN_SPOT_NOTES: Record<string, string> = {
   type: "Shown when Admin > Signoff Type to Routing gives the routing options. No default there means it must be picked; picking another Type clears the form and loads that Type's definition.",
@@ -98,7 +92,6 @@ const OWN_SPOT_NOTES: Record<string, string> = {
    step, so routing reads a Defer Tack there too: no note. */
 export function definitionFieldNote(typeId: string, key: string): string {
   if (key in OWN_SPOT_NOTES) return OWN_SPOT_NOTES[key];
-  if (key in AFFECTED_ITEM_PART_NOTES) return AFFECTED_ITEM_PART_NOTES[key];
   if (typeId === WELD_BUILDUP_TYPE) return '';
   if (isRoutingLockedField(typeId, key)) return DEFINITION_REMOVAL_NOTES[key] ?? '';
   return OTHER_STEP_NOTES[key] ?? '';

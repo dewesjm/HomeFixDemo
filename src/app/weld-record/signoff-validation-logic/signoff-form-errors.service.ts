@@ -1,12 +1,13 @@
 /* The sign-off form's red field messages on the joint page: set when a field loses focus, a droplist
-   changes or Signoff is pressed, and cleared the moment the field is fixed. What counts as an error
+   changes or Signoff is pressed, and cleared the moment the field is fixed, or once a change hides
+   the field or makes it no longer required. What counts as an error
    is sign-validation.ts. Provided by JointPageComponent, so the messages last as long as the page. */
 import { FormField } from '../catalogs/field-catalog';
 import { Injectable, signal } from '@angular/core';
 import { Job } from '../../data/jobs';
 import { JobWorkflow, WorkflowStage } from '../model/workflow-types';
 import { ACTUAL_REQUIREMENT } from '../signoff-forms-logic/weld-fields';
-import { errorsAfterBlur, errorsAfterSelect } from './sign-validation';
+import { errorsAfterBlur, errorsAfterSelect, withoutMootErrors } from './sign-validation';
 import { formReader } from '../signoff-forms-logic/condition-context';
 import { fieldsShown } from '../signoff-forms-logic/shown-fields';
 
@@ -61,12 +62,16 @@ export class SignoffFormErrorsService {
     const job = this.src?.job;
     const condCtx = live && wf ? formReader(live, job, wf.stages, wf.fabricationData) : undefined;
     const fields = live && wf && job ? fieldsShown(live, job, wf.stages, wf.fabricationData) : [];
-    this.errors.set(errorsAfterBlur(this.errors(), live, stage.id, field, condCtx, fields));
+    this.errors.set(withoutMootErrors(errorsAfterBlur(this.errors(), live, stage.id, field, condCtx, fields), live, stage.id, fields));
   }
 
-  /* a droplist changed */
+  /* a droplist, radio or checkbox changed */
   afterSelect(stageId: string, fieldKey: string) {
-    this.errors.set(errorsAfterSelect(this.errors(), this.liveStage(stageId), this.src?.job, stageId, fieldKey));
+    const live = this.liveStage(stageId);
+    const wf = this.src?.wf();
+    const job = this.src?.job;
+    const fields = live && wf && job ? fieldsShown(live, job, wf.stages, wf.fabricationData) : [];
+    this.errors.set(withoutMootErrors(errorsAfterSelect(this.errors(), live, job, stageId, fieldKey), live, stageId, fields));
   }
 
   /* steps Signoff has been pressed on; their lines beside Signoff then stay up until fixed */

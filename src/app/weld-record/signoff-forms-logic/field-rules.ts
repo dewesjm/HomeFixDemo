@@ -5,7 +5,7 @@ import { FormReader, formConditionMatches, selfField } from '../conditions-logic
 import { ROUTING_PROPERTY_LABELS } from '../catalogs/form-condition-sections';
 import { anyJointTypeField, jointOrFabricationField } from '../catalogs/field-choices';
 import { FieldActivation } from '../../data/signoff-type-forms';
-import { FieldFill, isVerifyRow, lookupCatalogField } from '../catalogs/field-catalog';
+import { FieldFill, isVerifyRow, lookupCatalogField, lookupRuleField } from '../catalogs/field-catalog';
 import { ENGINEERING_OVERRIDE_KEY, REJECTED_PHASE_NQC_UTRT_KEY, REJECTED_PHASE_UTRT_KEY } from './stage-property-keys';
 
 /* Fields whose visibility is decided in code, not by a condition: Type, which picks the form these
@@ -183,8 +183,9 @@ export function builtInShowCondition(key: string): string | undefined {
   return BUILT_IN_SHOW_CONDITION[key];
 }
 
-/* e.g. "Fit's Consumable Insert Type", "WTN's PH Min", "EWACC's GWP" */
+/* e.g. "Fit's Consumable Insert Type", "WTN's PH Min", "EWACC's GWP", "the joint's Joining Item" */
 export function fillSourceText(fill: FieldFill, stepLabel: (stepId: string) => string): string {
+  if (fill.from === 'joint') return `the joint's ${lookupRuleField(fill.fieldKey)?.label ?? fill.fieldKey}`;
   const source = fill.from === 'wtn' ? 'WTN' : fill.from === 'ewacc' ? 'EWACC' : fill.from === 'thisStep' ? 'this signoff' : stepLabel(fill.stepId);
   return `${source}'s ${labelOf(fill.fieldKey)}`;
 }

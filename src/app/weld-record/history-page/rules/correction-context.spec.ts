@@ -34,7 +34,6 @@ describe('Correct window form context', () => {
     expect(ctx.correcting).toBeTrue();
     expect(ctx.fixed(fit, 'deferTack')).toBeTrue();
     expect(ctx.fixed(fit, TYPE_KEY)).toBeTrue();
-    expect(ctx.fixed(fit, 'affectedItem')).toBeTrue();
     const open = [...draftCorrectable(src).inputs, ...draftCorrectable(src).signoffInputs];
     expect(open.length).toBeGreaterThan(0);
     for (const f of open) expect(ctx.fixed(fit, f.key)).withContext(f.key).toBeFalse();

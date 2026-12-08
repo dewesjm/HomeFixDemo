@@ -221,8 +221,22 @@ const FITUP_INSP_FIELDS: FieldActivation[] = [
   { key: 'releaseToWelding' }, INSPECTION_RESULTS, COMMENTS,
 ];
 
-/* Affected Item and its two MIC verified rows, drawn together by the affected-item component */
-const AFFECTED_ITEM_FIELDS: FieldActivation[] = [{ key: 'affectedItem' }, { key: 'affectedMicVerified1' }, { key: 'affectedMicVerified2' }];
+/* Weld Build-Up's Affected Item: each joint member (shown when the joint has one, filled from the joint)
+   with its "affected" checkbox, at least one ticked; a ticked member's MIC verified row (the verify
+   grid, against Fabrication) while its material requires traceability */
+const AT_LEAST_ONE = 'Select at least one Affected Item';
+const fromJoint = (fieldKey: string): Partial<FieldActivation> => ({ fills: [{ from: 'joint', fieldKey, when: all() }] });
+const jointHas = (key: string): ConditionGroup => all({ field: key, op: 'notBlank' });
+const otherUnticked = (key: string): ConditionGroup => all({ field: selfKey(key), op: 'blank' });
+const AFFECTED_ITEM_FIELDS: FieldActivation[] = [
+  heading('affected', 'Affected Item'),
+  { key: 'joiningItemName', width: 320, showIf: jointHas('joiningItem'), ...fromJoint('joiningItem') },
+  { ...same('joiningItemAffected'), showIf: jointHas('joiningItem'), required: true, requiredIf: otherUnticked('joinToItemAffected'), requiredMessage: AT_LEAST_ONE },
+  { key: 'joinToItemName', width: 320, showIf: jointHas('joinToItem'), ...fromJoint('joinToItem') },
+  { ...same('joinToItemAffected'), showIf: jointHas('joinToItem'), required: true, requiredIf: otherUnticked('joiningItemAffected'), requiredMessage: AT_LEAST_ONE },
+  { key: 'verifyMic1', required: true, showIf: all(is(selfKey('joiningItemAffected'), 'yes'), is('part1Traceability', 'Yes')) },
+  { key: 'verifyMic2', required: true, showIf: all(is(selfKey('joinToItemAffected'), 'yes'), is('part2Traceability', 'Yes')) },
+];
 
 /* ── Starting rules ──
    The rules a field starts with on every starting form that lists it, unless that form's own entry
@@ -260,10 +274,6 @@ const STARTING_RULES: Record<string, Partial<FieldActivation>> = {
   consumableInsertId: { ...REQ, requiredIf: jointIs('controlledMaterial', 'Yes'), showIf: jointIs('consumableInsertRequired', 'Yes') },
   backingRingType: { ...REQ, showIf: jointIs('backingRingRequired', 'Yes') },
   backingRingId: { ...REQ, requiredIf: jointIs('controlledMaterial', 'Yes'), showIf: jointIs('backingRingRequired', 'Yes') },
-  /* Weld Build-Up */
-  affectedItem: REQ,
-  affectedMicVerified1: { ...REQ, showIf: jointIs('part1Traceability', 'Yes') },
-  affectedMicVerified2: { ...REQ, showIf: jointIs('part2Traceability', 'Yes') },
   /* Repair: "exceeded" sends the joint to that phase's RT/UT, so it shows only when there is one:
      N Ind 1 and 2 joints have the NQC RT/UT row, N Ind 3 the regular row */
   repairType: REQ,
@@ -291,7 +301,7 @@ const finishForm = (d: TypeDefinition): TypeDefinition => ({ ...d, fields: numbe
 export const DEFAULT_TYPE_DEFINITIONS: TypeDefinition[] = ([
   { typeId: 'pre-fit', fields: [TYPE, ...INSERT_FIELDS, ...RING_FIELDS, COMMENTS] },
   { typeId: 'fit', fields: [TYPE, ...INSERT_FIELDS, ...RING_FIELDS, { key: 'deferTack' }, COMMENTS] },
-  weldType(WELD_BUILDUP_TYPE, [...AFFECTED_ITEM_FIELDS, ...WELD_FIELDS]),
+  { ...weldType(WELD_BUILDUP_TYPE, [...AFFECTED_ITEM_FIELDS, ...WELD_FIELDS]), verifyAgainst: 'fabrication' },
   weldType('tack', TACK_FIELDS),
   { typeId: 'fitup-insp', fields: [TYPE, INSPECTING, ...FITUP_INSP_FIELDS], verifyAgainst: 'fabrication' },
   { typeId: 'fitup-release', fields: [TYPE, COMMENTS] },

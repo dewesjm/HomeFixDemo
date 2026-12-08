@@ -1,18 +1,12 @@
 /* What admin may change on a Signoff Form Fields row, used by Admin > Signoff Form Fields and by
    Reference Data Service's saveSignoffFormField. Key and Type are fixed once a field exists; the label,
-   format, Options from and typed choices can change where the field's type allows it, and any field
-   can be made Inactive. The seeded fields are treated like any admin's fields (AGENTS.md: seeded data
+   format, Options from and typed choices can change where the field's type allows it, any field but a
+   Special one can be made Read-only, and any field can be made Inactive. The seeded fields are treated like any admin's fields (AGENTS.md: seeded data
    is configuration): where a built-in rule reads one, the page says so (field-code-uses.ts) instead of
    locking it. A field's rules are set per form on Signoff Type Forms. Also a new field's key, a new
    choice's stored value and the checks before a save. */
 import { FieldOption, isNumberOrNc, SignoffFormField, SignoffFormFieldType } from '../../data/signoff-form-fields';
 import { optionSource } from '../catalogs/option-sources';
-
-/* fields whose on-screen name comes from somewhere else, so the label here only names them in admin:
-   Affected Item's MIC rows (the joint member) */
-const SCREEN_LABEL_ELSEWHERE = new Set(['affectedMicVerified1', 'affectedMicVerified2']);
-
-export const canEditLabel = (f: SignoffFormField) => !SCREEN_LABEL_ELSEWHERE.has(f.key);
 
 /* Special fields (drawn by their own code) keep their label only */
 const isSpecial = (f: SignoffFormField) => !!f.ownComponent;
@@ -24,6 +18,10 @@ export const hasTextFormat = (f: SignoffFormField) => isPlainText(f) && !isNumbe
 export const hasNumberFormat = (f: SignoffFormField) => !isSpecial(f) && (f.type === 'number' || isNumberOrNc(f));
 /* Any text or Number or NC, on any Text field that isn't a person search */
 export const canSetTextFormat = isPlainText;
+
+/* Read-only: shown on the form but never typed into (a value Prepopulated from somewhere); Special
+   fields draw themselves */
+export const canSetReadOnly = (f: SignoffFormField) => !isSpecial(f);
 
 /* a droplist or radio: its choices are typed in (Typed list) or come from a source (Options from) */
 export const hasOptionsFrom = (f: SignoffFormField) => !isSpecial(f) && (f.type === 'select' || f.type === 'radio');
@@ -73,7 +71,7 @@ type Prop = keyof SignoffFormField;
 
 /* each property a caller may send, and whether this field lets it change */
 const CHANGEABLE: Partial<Record<Prop, (f: SignoffFormField) => boolean>> = {
-  label: canEditLabel,
+  label: () => true,
   textFormat: canSetTextFormat,
   optionsFrom: hasOptionsFrom,
   maxLength: hasTextFormat,
@@ -82,6 +80,7 @@ const CHANGEABLE: Partial<Record<Prop, (f: SignoffFormField) => boolean>> = {
   max: hasNumberFormat,
   unit: hasNumberFormat,
   options: hasTypedOptions,
+  disabled: canSetReadOnly,
   inactive: () => true,
 };
 
@@ -113,6 +112,7 @@ function shapeProblem(f: Record<string, unknown>): string {
   if (f['textFormat'] !== undefined && f['textFormat'] !== 'numberOrNc') return 'textFormat must be numberOrNc or left out';
   if (f['optionsFrom'] !== undefined && !optionSource(f['optionsFrom'] as string)) return `optionsFrom must be a source on Admin > Signoff Form Fields, or left out for a typed list`;
   if (f['inactive'] !== undefined && f['inactive'] !== true) return 'inactive must be true or false';
+  if (f['disabled'] !== undefined && f['disabled'] !== true) return 'disabled (Read-only) must be true or false';
   const options = f['options'];
   if (options !== undefined && !(Array.isArray(options) && options.every(o => isObject(o) && typeof o['label'] === 'string'
     && (o['value'] === undefined || typeof o['value'] === 'string')))) {

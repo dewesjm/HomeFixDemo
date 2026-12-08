@@ -18,11 +18,11 @@ const buildupOf = (j: Job) => stageOf(j, 'fit', { signoffType: 'weld-buildup' })
 describe('shown-fields', () => {
   afterEach(() => resetStepFieldConfig('pipe'));
 
-  it('Fit as Weld Build-Up reads its own definition, and lists Affected Item', () => {
+  it('Fit as Weld Build-Up reads its own definition, and lists the Affected Item fields', () => {
     const j = job();
     const fit = buildupOf(j);
-    expect(definitionHas(fit, 'affectedItem')).toBeTrue();
-    expect(definitionHas(stageOf(j, 'fit'), 'affectedItem')).toBeFalse();
+    expect(definitionHas(fit, 'joiningItemAffected')).toBeTrue();
+    expect(definitionHas(stageOf(j, 'fit'), 'joiningItemAffected')).toBeFalse();
     expect(fieldsShown(fit, j).map(f => f.key)).toContain('weldPosition');
   });
 
@@ -43,20 +43,20 @@ describe('shown-fields', () => {
     it('History and Correct leave out a field taken off the definition', () => {
     const j = job();
     const def = DEFAULT_TYPE_DEFINITIONS.find(a => a.typeId === WELD_BUILDUP_TYPE)!;
-    setStepFieldConfig('pipe', [{ ...def, fields: def.fields.filter(f => f.key !== 'weldPosition' && f.key !== 'affectedItem') }]);
+    setStepFieldConfig('pipe', [{ ...def, fields: def.fields.filter(f => f.key !== 'weldPosition' && f.key !== 'joiningItemAffected') }]);
     const fit = buildupOf(j);
     expect(fieldsShown(fit, j).map(f => f.key)).not.toContain('weldPosition');
-    expect(definitionHas(fit, 'affectedItem')).toBeFalse();
+    expect(definitionHas(fit, 'joiningItemAffected')).toBeFalse();
   });
 
   it('a field drawn by another step form is an ordinary field elsewhere (Consumable Insert and Defer Tack on Tack)', () => {
     const j = job();
     const def = DEFAULT_TYPE_DEFINITIONS.find(a => a.typeId === 'tack')!;
-    setStepFieldConfig('pipe', [{ ...def, fields: [...def.fields, { key: 'consumableInsertType', showIf: { op: 'all' as const, items: [] } }, { key: 'deferTack' }, { key: 'affectedItem' }] }]);
+    setStepFieldConfig('pipe', [{ ...def, fields: [...def.fields, { key: 'consumableInsertType', showIf: { op: 'all' as const, items: [] } }, { key: 'deferTack' }, { key: 'references' }] }]);
     const keys = fieldsShown(stageOf(j, 'tack'), j).map(f => f.key);
     expect(keys).toContain('consumableInsertType');
     expect(keys).toContain('deferTack');
-    expect(keys).not.toContain('affectedItem');
+    expect(keys).not.toContain('references');
   });
 });
 

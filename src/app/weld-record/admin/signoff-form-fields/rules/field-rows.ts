@@ -10,6 +10,8 @@ export interface SignoffFormFieldRow {
   typeLabel: string;
   optionsFrom: string;
   format: string;
+  /* Yes for a Read-only field, else No */
+  readOnly: string;
   /* Yes, or No for a field made Inactive */
   active: string;
 }
@@ -39,6 +41,7 @@ export function signoffFormFieldRow(f: SignoffFormEntry): SignoffFormFieldRow {
     typeLabel: catalogFieldTypeLabel(f),
     optionsFrom: catalogFieldOptionsFrom(f),
     format: fieldFormat(f),
+    readOnly: f.disabled ? 'Yes' : 'No',
     active: f.inactive ? 'No' : 'Yes',
   };
 }

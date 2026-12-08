@@ -61,7 +61,7 @@ export function fieldActivation(step: StepRef, key: string): FieldActivation {
 }
 
 /* whether the step's definition lists the field; used for fields its own form draws (Release to
-   welding, Affected Item), which show only when listed */
+   welding), which show only when listed */
 export function definitionHas(step: StepRef, key: string): boolean {
   return !!findDefinition(step)?.fields.some(a => a.key === key);
 }

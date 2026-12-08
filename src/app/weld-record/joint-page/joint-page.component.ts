@@ -30,6 +30,7 @@ import { ReferenceService } from '../services/reference.service';
 import { JointRecordEditsService } from '../joint-service/joint-record-edits.service';
 import { qualCheckLocked } from '../qualifications-logic/qual-check-lock';
 import { DeviationService } from '../services/deviation.service';
+import { FormFillService } from '../services/form-fill.service';
 import { WeldAssignmentService } from '../services/weld-assignment.service';
 import { WorkflowStore } from '../services/workflow-store.service';
 import { WorkflowStage } from '../model/workflow-types';
@@ -44,8 +45,7 @@ import {
 import { routingPanelSteps } from '../routing-panel/rules/routing-panel-steps';
 import { FabricationField } from '../fabrication-logic/fabrication-fields';
 import { snapshotInputs } from '../signoff-forms-logic/stage-display';
-import { drawnFieldRule, shownInspecting, visibleSignoffFields, withoutHiddenAnswers } from '../signoff-forms-logic/shown-fields';
-import { formReader } from '../signoff-forms-logic/condition-context';
+import { shownInspecting, visibleSignoffFields, withoutHiddenAnswers } from '../signoff-forms-logic/shown-fields';
 import { HistoryRow, historyRows } from '../history-page/rules/history-rows';
 import { inspectionTypeRequired } from '../signoff-forms-logic/stage-rules';
 import { discardUnsignedEdits } from '../routing-logic/route-changes';
@@ -80,6 +80,7 @@ export class JointPageComponent implements OnDestroy {
   private recordEdits = inject(JointRecordEditsService);
   private deviationService = inject(DeviationService);
   private weldAssignment = inject(WeldAssignmentService);
+  private formFill = inject(FormFillService);
   private confirm = inject(ConfirmService);
   private overrides = inject(JointOverridesService);
   private formEdits = inject(SignoffFormEditsService);
@@ -106,11 +107,12 @@ export class JointPageComponent implements OnDestroy {
     }
   }
 
-  /* the routing is recalculated from the current settings, and EWACC's values go on, before the snapshot,
-     so neither is an unsaved edit */
+  /* the routing is recalculated from the current settings, and EWACC's and the joint's values go on,
+     before the snapshot, so none of it is an unsaved edit */
   private assignAndSnapshot(): LoadedJoint {
     if (this.job) this.store.refreshRouting(this.job);
     if (this.job) this.weldAssignment.applyAll(this.job);
+    if (this.job) this.formFill.applyAll(this.job);
     return captureLoaded(this.wf!());
   }
 
@@ -186,6 +188,7 @@ export class JointPageComponent implements OnDestroy {
     if (!this.fabLocked() && this.job && this.wf && value !== (this.fab()[key] ?? '')) {
       const { hull, drawing, joint } = this.job;
       this.recordEdits.setFabricationData({ hull, drawing, joint }, key, value);
+      this.formFill.applyAll(this.job);
     }
   }
   fabSelectChange(key: string, value: string | null) {
@@ -315,7 +318,6 @@ export class JointPageComponent implements OnDestroy {
       blurSignoffField: (s, f, v) => edits.setSignoffInput(s, f, v),
       signoffSelectChange: (s, f, v) => edits.setSignoffInput(s, f, v ?? ''),
       signoffCheckboxChange: (s, f, c) => edits.setSignoffInput(s, f, c ? 'yes' : '', false),
-      toggleAffectedItem: (s, item, e) => edits.toggleAffectedItem(s, item, e),
       onConsumableInsertChange: (s, v) => edits.onConsumableInsertChange(s, v),
       setType: (s, v) => {
         if (this.canSelectType(s, this.selectedRouting()) && this.viewer.canSignRouting(s, v)) edits.setType(s, v);
@@ -378,12 +380,7 @@ export class JointPageComponent implements OnDestroy {
     const stages = this.wf?.().stages ?? [];
     const live = stages.find(s => s.id === stage.id) ?? stage;
     const st = withoutHiddenAnswers(live, this.job, stages, this.fab());
-    const out = snapshotInputs(st, this.visibleFields(live), this.visibleSignoffFields(live), shownInspecting(live, this.job, stages, this.fab()));
-    if (this.job && drawnFieldRule(live, formReader(live, this.job, stages, this.fab()), 'affectedItem').shown) {
-      const names = (st.inputs['affectedItems'] ?? '').split(',').filter(Boolean).map(k => this.job![k as 'joiningItem' | 'joinToItem']);
-      out.push({ label: 'Affected Item', value: names.join(', ') });
-    }
-    return out;
+    return snapshotInputs(st, this.visibleFields(live), this.visibleSignoffFields(live), shownInspecting(live, this.job, stages, this.fab()));
   }
 
   signStage(stage: WorkflowStage) {

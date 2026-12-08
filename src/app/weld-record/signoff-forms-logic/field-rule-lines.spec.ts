@@ -35,8 +35,6 @@ describe('field rule lines', () => {
 
   it('uses the fixed rules of fields set in code', () => {
     expect(fieldRuleLines({ key: 'deferTack' }, label)).toEqual([{ condition: 'Always', behaviors: ['Show'] }]);
-    expect(fieldRuleLines(onForm('weld-buildup', 'affectedItem'), label))
-      .toEqual([{ condition: 'Always', behaviors: ['Show', 'Required'] }]);
     for (const key of ['allowableThicknessExceededN1', 'allowableThicknessExceededN23']) {
       const line = fieldRuleLines(onForm('repair', key), label)[0];
       expect(line.condition).toContain('rejected phase has an NQC RT/UT routing');

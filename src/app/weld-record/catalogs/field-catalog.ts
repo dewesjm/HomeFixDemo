@@ -72,10 +72,11 @@ const FIELD_TYPE_LABELS = { text: 'Text', number: 'Number', select: 'Droplist', 
    and whether an engineering override has it), or its source changes while it holds, the field
    copies the source's value; it's blanked when `when` stops holding. Whether it can be typed into
    is its separate Disabled when rule. The source is another step's recorded value, a field on this
-   same step, the WTN, or what EWACC sent for the step (ewacc-service/).
-   fieldKey is the field to copy from; `from` picks which of the four sources (unset = another step). */
+   same step, the WTN, what EWACC sent for the step (ewacc-service/), or the joint: one of its Joint
+   Details or Fabrication rows below (field-fill.ts keeps a joint fill in step with the joint).
+   fieldKey is the field to copy from; `from` picks which of the five sources (unset = another step). */
 export type FieldFill = { fieldKey: string; when: ConditionGroup }
-  & ({ from?: 'step'; stepId: string } | { from: 'thisStep' } | { from: 'wtn' } | { from: 'ewacc' });
+  & ({ from?: 'step'; stepId: string } | { from: 'thisStep' } | { from: 'wtn' } | { from: 'ewacc' } | { from: 'joint' });
 
 /* passed through so code that imports the catalog doesn't also need data/signoff-form-fields.ts */
 export type { FixedAnswer };
@@ -289,6 +290,16 @@ export function isInactiveFormField(key: string): boolean {
 /* every entry, in Source order: Joint Details, Calculated, Fabrication, Signoff Form */
 export function fieldCatalog(): CatalogEntry[] {
   return [...JOINT_DETAILS, ...CALCULATED, ...FABRICATION, ...formFields()];
+}
+
+/* the rows a field can be prepopulated from the joint by: Joint Details, then Fabrication */
+export function jointFillFields(): RuleEntry[] {
+  return [...JOINT_DETAILS, ...FABRICATION];
+}
+
+/* a Joint Details, Calculated or Fabrication row by key */
+export function lookupRuleField(key: string): RuleEntry | undefined {
+  return [...JOINT_DETAILS, ...CALCULATED, ...FABRICATION].find(f => f.key === key);
 }
 
 /* a Signoff Form field by key */

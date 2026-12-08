@@ -25,10 +25,13 @@ export interface OpenCondition {
   checkIndex?: number;
 }
 
-/* the fill source picker's entries for this same step, the WTN and EWACC, beside the other steps' ids */
+/* the fill source picker's entries for this same step, the WTN, EWACC and the joint (its Joint Details
+   and its Fabrication, both stored as a joint rule), beside the other steps' ids */
 export const THIS_STEP = '@this-step';
 export const WTN = '@wtn';
 export const EWACC = '@ewacc';
+export const JOINT_DETAILS = '@joint-details';
+export const FABRICATION = '@fabrication';
 
 const copyCondition = (c?: ConditionGroup): ConditionGroup | undefined => c ? structuredClone(c) : undefined;
 const copyFill = (f: FieldFill): FieldFill => ({ ...f, when: copyCondition(f.when)! });
@@ -37,8 +40,13 @@ export const copyActivation = (f: FieldActivation): FieldActivation =>
     ...(f.checks ? { checks: structuredClone(f.checks) } : {}) });
 
 /* a fill's source as the picker's value, and back */
-export const fillSourceId = (f: FieldFill | undefined) => !f ? '' : f.from === 'wtn' ? WTN : f.from === 'ewacc' ? EWACC : f.from === 'thisStep' ? THIS_STEP : f.stepId;
+export function fillSourceId(f: FieldFill | undefined): string {
+  if (!f) return '';
+  if (f.from === 'joint') return f.fieldKey.startsWith('fab.') ? FABRICATION : JOINT_DETAILS;
+  return f.from === 'wtn' ? WTN : f.from === 'ewacc' ? EWACC : f.from === 'thisStep' ? THIS_STEP : f.stepId;
+}
 function fillFromSource(sourceId: string, fieldKey: string, when: ConditionGroup): FieldFill {
+  if (sourceId === JOINT_DETAILS || sourceId === FABRICATION) return { from: 'joint', fieldKey, when };
   if (sourceId === WTN) return { from: 'wtn', fieldKey, when };
   if (sourceId === EWACC) return { from: 'ewacc', fieldKey, when };
   if (sourceId === THIS_STEP) return { from: 'thisStep', fieldKey, when };

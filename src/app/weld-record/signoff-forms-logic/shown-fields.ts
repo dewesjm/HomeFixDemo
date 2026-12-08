@@ -23,8 +23,7 @@ export interface DrawnFieldRule {
   requiredMessage?: string;
 }
 
-/* A field drawn by its own component (Inspection Results, Affected Item and its MIC rows, References,
-   Signoff History): the same Show when, Disabled when and Required rules as any other field. Not on
+/* A field drawn by its own component (References, Signoff History): the same Show when, Disabled when and Required rules as any other field. Not on
    the form = not shown. */
 export function drawnFieldRule(stage: WorkflowStage, condCtx: FormReader, key: string): DrawnFieldRule {
   const act = getActivationForStep(stage).fields.find(a => a.key === key);

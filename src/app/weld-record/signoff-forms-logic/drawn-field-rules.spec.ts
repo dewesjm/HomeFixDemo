@@ -29,7 +29,7 @@ describe('form rules on the fields drawn their own way', () => {
     ({ job, fab: {}, fabErrors: {}, visibleFields: [], stages, referenceCount });
 
   it('only Type keeps fixed rules', () => {
-    for (const key of ['comments', 'result', 'references', 'affectedItem', 'deferTack', 'releaseToWelding']) {
+    for (const key of ['comments', 'result', 'references', 'joiningItemAffected', 'deferTack', 'releaseToWelding']) {
       expect(hasFixedRules(key)).withContext(key).toBeFalse();
       expect(hasBuiltInShowRule(key)).withContext(key).toBeFalse();
     }
@@ -86,7 +86,7 @@ describe('form rules on the fields drawn their own way', () => {
 
   it('a field not on the form is not shown', () => {
     const { stage } = fixture('fitup-insp');
-    expect(drawnFieldRule(stage, formReader(stage, job, [stage], {}), 'affectedItem'))
+    expect(drawnFieldRule(stage, formReader(stage, job, [stage], {}), 'signoffHistory'))
       .toEqual({ shown: false, disabled: false, required: false });
   });
 });

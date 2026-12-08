@@ -1,7 +1,7 @@
 /* Admin → Signoff Type Forms: one definition per Type (Admin > Signoff Types), plus
    Excavation NDT's own (one shared by every round). A row expands to one line per field, its rules
    stacked as Conditions | Behaviors; editing picks any field from the catalog and sets when it shows,
-   when it's prepopulated (from a routing step, this step, the WTN or EWACC; several rules are tried in
+   when it's prepopulated (from a routing step, this step, the WTN, EWACC or the joint; several rules are tried in
    order, the first that holds wins), when it's disabled, when it's
    required (Never / Always / When), and its Checks (field-checks-box, check-edits.ts). The dialog's Layout list sets each field's and heading's line
    number (which also places Inspection Results) and the fields' widths, and a definition with
@@ -53,7 +53,7 @@ import type { RequiredMode } from '../../signoff-forms-logic/field-rules';
 import { ConditionGroup, NO_CONDITION } from '../../conditions-logic/condition-group';
 import { EditorField } from '../../conditions-logic/condition-fields';
 import { formEditorField } from '../../catalogs/form-condition-sections';
-import { CondKind, EWACC, OpenCondition, THIS_STEP, WTN, allConditionsComplete, applyOpenCondition, copyActivation, fillChoices, fillSourceId, moveFillUp } from './rules/definition-edits';
+import { CondKind, EWACC, FABRICATION, JOINT_DETAILS, OpenCondition, THIS_STEP, WTN, allConditionsComplete, applyOpenCondition, copyActivation, fillChoices, fillSourceId, moveFillUp } from './rules/definition-edits';
 import { FieldConditionEditorComponent } from './field-condition-editor.component';
 import { FieldChecksBoxComponent } from './field-checks-box.component';
 import { operandChoices, withChecks, withoutIncompleteChecks } from './rules/check-edits';
@@ -338,7 +338,7 @@ export class AdminSignoffTypeFormsComponent {
   /* the standard wording, shown in the empty Error message box */
   requiredMessagePlaceholder(key: string): string {
     const label = lookupCatalogField(key)?.label ?? key;
-    return key.startsWith('affectedMicVerified') ? 'Please verify MIC for <item>' : standardRequiredMessage(key, label);
+    return standardRequiredMessage(key, label);
   }
 
   /* Degree of RT Performed's minimum (rt-degree-minimum.ts); '' = none */
@@ -402,11 +402,12 @@ export class AdminSignoffTypeFormsComponent {
     });
   }
 
-  /* everything a field can be prepopulated from, as one list: this step, the WTN, EWACC, then the routing steps */
+  /* everything a field can be prepopulated from, as one list: this step, the WTN, EWACC, the joint, then the routing steps */
   fillChoiceList = computed(() => {
     const e = this.editing();
     if (!e) return [];
-    const sources = [{ stepId: THIS_STEP, stepLabel: 'This signoff' }, { stepId: WTN, stepLabel: 'WTN' }, { stepId: EWACC, stepLabel: 'EWACC' }, ...this.routingSteps]
+    const sources = [{ stepId: THIS_STEP, stepLabel: 'This signoff' }, { stepId: WTN, stepLabel: 'WTN' }, { stepId: EWACC, stepLabel: 'EWACC' },
+      { stepId: JOINT_DETAILS, stepLabel: 'Joint Details' }, { stepId: FABRICATION, stepLabel: 'Fabrication' }, ...this.routingSteps]
       .map(s => ({ ...s, fields: fillSourceFields(s.stepId, { acts: e.fieldActivations, except: e.condKey }, this.jointType,
         typeId => this.rows().find(r => r.typeId === typeId)?.fieldActivations ?? getActivationForStep({ jointType: this.jointType, typeId }).fields) }));
     return fillChoices(sources, { stepId: e.fillStepId, key: e.fillFieldKey }, key => lookupCatalogField(key)?.label ?? key);

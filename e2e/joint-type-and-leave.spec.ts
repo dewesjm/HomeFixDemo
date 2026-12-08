@@ -13,12 +13,16 @@ test('changing Type clears what was entered and loads the new Type\'s form', asy
 
   await typeSelect(page).selectOption({ label: 'Weld Build-Up' });
   await expect(mic).toHaveCount(0);
-  await expect(panel.getByText('Affected Item*')).toBeVisible();
+  await expect(panel.getByText('Affected Item', { exact: true })).toBeVisible();
+  /* the joint's Joining Item, filled from the joint and read-only */
+  const item = panel.getByRole('textbox', { name: 'Joining Item', exact: true });
+  await expect(item).toBeDisabled();
+  await expect(item).not.toHaveValue('');
   await expect(panel.getByRole('textbox', { name: 'Actual PH Min*' })).toBeVisible();
 
   await typeSelect(page).selectOption({ label: 'Fit' });
   await expect(panel.getByRole('textbox', { name: 'Backing Ring MIC*' })).toHaveValue('');
-  await expect(panel.getByText('Affected Item*')).toHaveCount(0);
+  await expect(panel.getByText('Affected Item', { exact: true })).toHaveCount(0);
 });
 
 test('leaving with unsigned edits: Stay keeps them, Leave discards them', async ({ page }) => {

@@ -4,8 +4,8 @@ import { buildStages } from '../routing-logic/build-stages';
 import { inspectionTypeRequired } from '../signoff-forms-logic/stage-rules';
 import { WorkflowStage } from '../model/workflow-types';
 import { DEFAULT_TYPE_DEFINITIONS, setStepFieldConfig, resetStepFieldConfig } from '../../data/signoff-type-forms';
-import { FABRICATION_PROBLEM, signProblems, generalSignProblems, stageFieldErrors, errorsAfterBlur, errorsAfterSelect, SignContext } from './sign-validation';
-import { visibleSignoffFields } from '../signoff-forms-logic/shown-fields';
+import { FABRICATION_PROBLEM, signProblems, generalSignProblems, stageFieldErrors, errorsAfterBlur, errorsAfterSelect, withoutMootErrors, SignContext } from './sign-validation';
+import { fieldsShown, visibleSignoffFields } from '../signoff-forms-logic/shown-fields';
 import { fabricationErrors } from '../fabrication-logic/fabrication-form';
 import { visibleStageFields } from './stage-form';
 import { isVerifyRow } from '../catalogs/field-catalog';
@@ -127,23 +127,50 @@ describe('joint-form sign-validation', () => {
     expect(errorsAfterBlur({}, tack, 'tack', gwp)['tack:weldProcedure']).toBe('Pick the GWP first');
   });
 
-  it('Weld Build-Up needs an Affected Item, with its MIC verified when traceability applies', () => {
-    const j = job({ mcl1: 'MC-I', joiningItem: 'Pipe A' });
+  it('Weld Build-Up needs an Affected Item ticked, with its MIC verified when traceability applies', () => {
+    const j = job({ mcl1: 'MC-I', mcl2: 'MC-I', joiningItem: 'Pipe A', joinToItem: 'Pipe B' });
     const fit = stageOf(j, 'fit', { signoffType: 'weld-buildup' });
-    expect(stageFieldErrors(fit, ctxFor(j, fit))['fit:affectedItem']).toBe('Select at least one Affected Item');
-    const picked = { ...fit, inputs: { affectedItems: 'joiningItem' } };
-    expect(stageFieldErrors(picked, ctxFor(j, picked))['fit:affectedItem']).toBe('Please verify MIC for Pipe A');
-    const verified = { ...fit, inputs: { affectedItems: 'joiningItem', micVerified1: 'yes' } };
-    expect(stageFieldErrors(verified, ctxFor(j, verified))['fit:affectedItem']).toBeUndefined();
+    const none = stageFieldErrors(fit, ctxFor(j, fit));
+    expect(none['fit:joiningItemAffected']).toBe('Select at least one Affected Item');
+    expect(none['fit:joinToItemAffected']).toBe('Select at least one Affected Item');
+    const picked = { ...fit, inputs: { joiningItemAffected: 'yes' } };
+    const one = stageFieldErrors(picked, ctxFor(j, picked));
+    expect(one['fit:joiningItemAffected']).toBeUndefined();
+    expect(one['fit:joinToItemAffected']).toBeUndefined();
+    expect(one['fit:verifyMic1']).toBeDefined();
+    expect(one['fit:verifyMic2']).toBeUndefined();
+    const verified = { ...fit, inputs: { joiningItemAffected: 'yes', verifyMic1: 'yes' } };
+    expect(stageFieldErrors(verified, ctxFor(j, verified))['fit:verifyMic1']).toBeUndefined();
   });
 
-  it('Weld Build-Up: an Affected Item MIC verified row taken off the definition is no longer required', () => {
+  it('Weld Build-Up: a joint member the joint has none of is neither shown nor required', () => {
+    const j = job({ joiningItem: 'Pipe A', joinToItem: '' });
+    const fit = stageOf(j, 'fit', { signoffType: 'weld-buildup' });
+    const keys = ctxFor(j, fit).visibleFields.map(f => f.key);
+    expect(keys).toContain('joiningItemName');
+    expect(keys).not.toContain('joinToItemName');
+    expect(keys).not.toContain('joinToItemAffected');
+    expect(stageFieldErrors(fit, ctxFor(j, fit))['fit:joiningItemAffected']).toBe('Select at least one Affected Item');
+  });
+
+  it("ticking one Affected Item drops the other one's 'at least one' error; a hidden field's error goes too", () => {
+    const j = job({ mcl1: 'MC-I', joiningItem: 'Pipe A', joinToItem: 'Pipe B' });
+    const fit = stageOf(j, 'fit', { signoffType: 'weld-buildup' });
+    const errors = stageFieldErrors(fit, ctxFor(j, fit));
+    const ticked = { ...fit, inputs: { joiningItemAffected: 'yes' } };
+    const after = withoutMootErrors({ ...errors, 'fit:verifyMic2': 'x' }, ticked, 'fit', fieldsShown(ticked, j));
+    expect(after['fit:joinToItemAffected']).toBeUndefined();
+    expect(after['fit:verifyMic2']).toBeUndefined();
+    expect(after['fit:weldProcedure']).toBe(errors['fit:weldProcedure']);
+  });
+
+  it('Weld Build-Up: a MIC verified row taken off the definition is no longer required', () => {
     const j = job({ mcl1: 'MC-I', joiningItem: 'Pipe A' });
     const def = DEFAULT_TYPE_DEFINITIONS.map(a => a.typeId === 'weld-buildup'
-      ? { ...a, fields: a.fields.filter(f => f.key !== 'affectedMicVerified1') } : a);
+      ? { ...a, fields: a.fields.filter(f => f.key !== 'verifyMic1') } : a);
     setStepFieldConfig('pipe', def);
-    const fit = stageOf(j, 'fit', { signoffType: 'weld-buildup', inputs: { affectedItems: 'joiningItem' } });
-    expect(stageFieldErrors(fit, ctxFor(j, fit))['fit:affectedItem']).toBeUndefined();
+    const fit = stageOf(j, 'fit', { signoffType: 'weld-buildup', inputs: { joiningItemAffected: 'yes' } });
+    expect(stageFieldErrors(fit, ctxFor(j, fit))['fit:verifyMic1']).toBeUndefined();
     resetStepFieldConfig('pipe');
   });
 
@@ -172,7 +199,7 @@ describe('joint-form sign-validation', () => {
   });
 
   it('every field problem is on a field the sign-off form draws, so none is invisible', () => {
-    const drawnByComponents = ['__inspectionType', 'affectedItem', 'references'];
+    const drawnByComponents = ['__inspectionType', 'references'];
     for (const j of JOBS.slice(0, 25)) {
       const stages = buildStages(j);
       for (const st of stages) {

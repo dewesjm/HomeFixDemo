@@ -1,5 +1,5 @@
 /* Admin > Signoff Form Fields: every field a signoff form can show. Edit changes a field's label,
-   Options from, format and typed-in choices, within what that field's type allows
+   Options from, format, typed-in choices and Read-only, within what that field's type allows
    (signoff-forms-logic/form-field-edits.ts); its key and type stay fixed. Add field makes a new one (its
    Type picked once, its key made from the label on Save; the key isn't shown here, only to developers
    and on Admin > Services). Any field can be made Inactive, never deleted; the dialog says what built-in
@@ -21,7 +21,7 @@ import {
   canSetActive, formatNumber, NEW_FIELD_TYPES, NewFieldType, newField, newFieldType, withNewOption,
 } from './rules/field-edits';
 import {
-  canEditLabel, canSetTextFormat, hasNumberFormat, hasOptionsFrom, hasTextFormat, hasTypedOptions,
+  canSetReadOnly, canSetTextFormat, hasNumberFormat, hasOptionsFrom, hasTextFormat, hasTypedOptions,
 } from '../../signoff-forms-logic/form-field-edits';
 import { choiceCodeUses, fieldCodeUses } from '../../signoff-forms-logic/field-code-uses';
 import { OptionSource, optionSources } from '../../catalogs/option-sources';
@@ -46,15 +46,15 @@ interface EditState {
 export class AdminSignoffFormFieldsComponent {
   private toast = inject(ToastService);
 
-  table = new TableState<SignoffFormFieldRow>(['label', 'typeLabel', 'optionsFrom', 'active']);
+  table = new TableState<SignoffFormFieldRow>(['label', 'typeLabel', 'optionsFrom', 'readOnly', 'active']);
   editing = signal<EditState | null>(null);
 
-  readonly canEditLabel = canEditLabel;
   readonly hasTextFormat = hasTextFormat;
   readonly hasNumberFormat = hasNumberFormat;
   readonly canSetTextFormat = canSetTextFormat;
   readonly hasTypedOptions = hasTypedOptions;
   readonly hasOptionsFrom = hasOptionsFrom;
+  readonly canSetReadOnly = canSetReadOnly;
   readonly fieldCodeUses = fieldCodeUses;
   readonly choiceCodeUses = choiceCodeUses;
   /* the Options from select's groups */
@@ -94,6 +94,14 @@ export class AdminSignoffFormFieldsComponent {
     this.updateRow(r => {
       const { inactive: _old, ...rest } = r;
       return active ? rest : { ...rest, inactive: true };
+    });
+  }
+
+  /* Read-only: shown on every form but never typed into */
+  setReadOnly(readOnly: boolean) {
+    this.updateRow(r => {
+      const { disabled: _old, ...rest } = r;
+      return readOnly ? { ...rest, disabled: true } : rest;
     });
   }
 
@@ -188,6 +196,7 @@ export class AdminSignoffFormFieldsComponent {
       { header: 'Type', value: r => r.typeLabel },
       { header: 'Options from', value: r => r.optionsFrom },
       { header: 'Format', value: r => r.format },
+      { header: 'Read-only', value: r => r.readOnly },
       { header: 'Active', value: r => r.active },
     ], this.table.sorted());
   }
