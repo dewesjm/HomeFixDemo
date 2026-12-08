@@ -63,7 +63,6 @@ export interface SignoffContext {
   blurSignoffField: (stage: WorkflowStage, field: FormField, value: string) => void;
   signoffSelectChange: (stage: WorkflowStage, field: FormField, value: string | null) => void;
   signoffCheckboxChange: (stage: WorkflowStage, field: FormField, checked: boolean) => void;
-  onConsumableInsertChange: (stage: WorkflowStage, value: string) => void;
   setType: (stage: WorkflowStage, value: string) => void;
   signStage: (stage: WorkflowStage) => void;
   /* what stops Signoff that has no field on the form, once Signoff has been pressed */

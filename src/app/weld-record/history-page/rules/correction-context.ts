@@ -111,7 +111,6 @@ export function correctionContext(src: CorrectionSource, references: () => Refer
     blurSignoffField: (_s, f, v) => setValue('signoffInputs', f.key, v),
     signoffSelectChange: (_s, f, v) => setValue('signoffInputs', f.key, v ?? ''),
     signoffCheckboxChange: (_s, f, c) => setValue('signoffInputs', f.key, c ? 'yes' : ''),
-    onConsumableInsertChange: (_s, v) => setValue('inputs', 'consumableInsertOnly', v),
     setType: none,
     signStage: none,
     signBlockers: () => [],

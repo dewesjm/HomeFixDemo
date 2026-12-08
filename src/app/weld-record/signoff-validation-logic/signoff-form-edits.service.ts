@@ -90,12 +90,6 @@ export class SignoffFormEditsService {
     this.errors.afterSelect(stage.id, field.key);
   }
 
-  /* "Only Consumable Insert used as filler": the filler fields' fill rule follows it (applyFills) */
-  onConsumableInsertChange(stage: WorkflowStage, value: string) {
-    this.setInput(stage, 'consumableInsertOnly', value);
-    this.applyFills(stage);
-  }
-
   /* Fields prepopulated from another value (Admin > Signoff Type Forms, field-fill.ts) after a
      change on the step: copied in when a rule starts holding or its source changes, blanked when none
      holds any more (e.g. Root's filler takes EWACC's values again, its next rule, once "Only

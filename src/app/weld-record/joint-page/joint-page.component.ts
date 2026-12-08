@@ -318,7 +318,6 @@ export class JointPageComponent implements OnDestroy {
       blurSignoffField: (s, f, v) => edits.setSignoffInput(s, f, v),
       signoffSelectChange: (s, f, v) => edits.setSignoffInput(s, f, v ?? ''),
       signoffCheckboxChange: (s, f, c) => edits.setSignoffInput(s, f, c ? 'yes' : '', false),
-      onConsumableInsertChange: (s, v) => edits.onConsumableInsertChange(s, v),
       setType: (s, v) => {
         if (this.canSelectType(s, this.selectedRouting()) && this.viewer.canSignRouting(s, v)) edits.setType(s, v);
       },

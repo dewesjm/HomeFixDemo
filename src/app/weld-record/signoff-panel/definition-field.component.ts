@@ -89,7 +89,6 @@ export class DefinitionFieldComponent {
   checkboxChange(checked: boolean) {
     const st = this.stage(), f = this.field();
     if (this.signoff()) { this.ctx().signoffCheckboxChange(st, this.signoffField(), checked); return; }
-    if (f.key === 'consumableInsertOnly') { this.ctx().onConsumableInsertChange(st, checked ? 'yes' : ''); return; }
     /* saved like a droplist pick: fill rules run, fields it hides are blanked, errors are redone */
     this.ctx().stageSelectChange(st, this.stageField(), checked ? 'yes' : '');
   }
