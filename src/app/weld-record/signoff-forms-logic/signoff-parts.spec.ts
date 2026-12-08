@@ -1,6 +1,6 @@
 import { formInputFields, formSignoffFields } from './form-fields';
 import { drawnByOwnForm } from './signoff-parts';
-import { StepRef, definitionHas, verifyAgainst } from './signoff-type-form-rules';
+import { StepRef, definitionHas } from './signoff-type-form-rules';
 import { snapshotInputs } from './stage-display';
 import { buildStages } from '../routing-logic/build-stages';
 import { JOBS } from '../../data/jobs';
@@ -13,15 +13,6 @@ const step = (id: string, signoffType = signoffTypeOptions('pipe', id)?.find(o =
 /* a built step on a Type: its own, else its first option (an NDT step starts with none picked) */
 const onType = <T extends { signoffType: string; typeOptions?: { value: string }[] }>(s: T): T =>
   s.typeOptions?.some(o => o.value === s.signoffType) ? s : { ...s, signoffType: s.typeOptions?.[0]?.value ?? s.signoffType };
-
-describe('verifyAgainst', () => {
-  it('Fit-Up Insp checks Fabrication values, Records Review the joint record', () => {
-    expect(verifyAgainst(step('fitup-insp'))).toBe('fabrication');
-    expect(verifyAgainst(step('nqc-fitup-insp'))).toBe('fabrication');
-    expect(verifyAgainst(step('review-o63'))).toBe('record');
-    expect(verifyAgainst(step('review-o04'))).toBe('record');
-  });
-});
 
 describe('Qualification Check', () => {
   it('is an ordinary field of the NDT forms only', () => {

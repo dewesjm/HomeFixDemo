@@ -17,9 +17,11 @@ describe('layoutSections', () => {
     expect(sections[0].parts).toEqual([{ kind: 'line', keys: ['a'] }, { kind: 'heading', text: 'Sub' }, { kind: 'line', keys: ['b'] }]);
   });
 
-  it('keeps verify rows on a line of their own whatever their number', () => {
-    const sections = layoutSections([{ key: 'a', line: 1 }, { key: 'verifyDrawing', line: 1 }, { key: 'b', line: 1 }], all);
-    expect(sections[0].parts).toEqual([{ kind: 'line', keys: ['a'] }, { kind: 'line', keys: ['verifyDrawing'] }, { kind: 'line', keys: ['b'] }]);
+  it('keeps References on a line of its own whatever its number, and a verified checkbox beside its value', () => {
+    const sections = layoutSections([{ key: 'a', line: 1 }, { key: 'references', line: 1 }, { key: 'b', line: 1 }], all);
+    expect(sections[0].parts).toEqual([{ kind: 'line', keys: ['a'] }, { kind: 'line', keys: ['references'] }, { kind: 'line', keys: ['b'] }]);
+    const verify = layoutSections([{ key: 'recordDrawingValue', line: 1 }, { key: 'verifyDrawing', line: 1 }], all);
+    expect(verify[0].parts).toEqual([{ kind: 'line', keys: ['recordDrawingValue', 'verifyDrawing'] }]);
   });
 
   it('starts a box at a box heading and keeps plain headings inside it', () => {

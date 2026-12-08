@@ -318,12 +318,6 @@ export function catalogFieldOptionsFrom(field: Pick<SignoffFormField, 'type' | '
   return field.optionsFrom ?? 'Typed list';
 }
 
-/* a verify-grid row (keys start with "verify"): a checkbox ticked against a value its step's
-   definition says where to read (verifyAgainst); a step's rows are drawn together as one grid */
-export function isVerifyRow(key: string): boolean {
-  return key.startsWith('verify');
-}
-
 /* whether the field is typed with the person search (a name from People) */
 export function isPersonField(key: string): boolean {
   return !!lookupCatalogField(key)?.personSearch;

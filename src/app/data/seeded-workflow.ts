@@ -2,7 +2,7 @@
    different points in their routing. A few are seeded on Fit-Up Release, Deferred Tack, Engineering Hold or Repair.
    Saved (real) workflows always replace this. */
 import { formInputFields, formSignoffFields } from '../weld-record/signoff-forms-logic/form-fields';
-import { FormField } from '../weld-record/catalogs/field-catalog';
+import { FormField, lookupCatalogField } from '../weld-record/catalogs/field-catalog';
 import { Job } from './jobs';
 import { SEEDED_INSPECTOR_NAMES, stampWho } from './people';
 import { inspectionProcedureOptions } from './inspection-procedures';
@@ -149,7 +149,8 @@ export function seededWorkflow(job: Job): JobWorkflow {
     /* a signed step was required when signed (Deferred Tack only turns required once Fit defers the Tack) */
     s = { ...s, ...typeValues(inspectionType), required: true };
     const inputs = { ...s.inputs };
-    for (const f of formInputFields(s)) inputs[f.key] = seededFieldValue(f, rand);
+    /* a Read-only field (Admin > Signoff Form Fields) is filled from the joint, not typed, so it gets no made-up value */
+    for (const f of formInputFields(s)) if (!lookupCatalogField(f.key)?.disabled) inputs[f.key] = seededFieldValue(f, rand);
     /* the checkbox rule above would untick Release to welding; only the joints waiting at Fit-Up Release have it unticked */
     if (isFitupInspId(s.id)) inputs['releaseToWelding'] = awaitingRelease ? '' : 'yes';
     if (ptHoldAt >= 0 && s.id === ptWeldId) inputs['weldProcess'] = 'gtaw';

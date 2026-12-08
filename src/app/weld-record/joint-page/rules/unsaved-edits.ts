@@ -2,6 +2,7 @@
    (the leave-page guard). Signing commits; leaving discards (discardUnsignedEdits). */
 import { JobWorkflow, WorkflowStage } from '../../model/workflow-types';
 import { fabricationSigned } from '../../fabrication-logic/fabrication-steps';
+import { lookupCatalogField } from '../../catalogs/field-catalog';
 
 export interface LoadedJoint {
   fabricationData: Record<string, string>;
@@ -37,15 +38,22 @@ export function rebaselineAfterSignoff(loaded: LoadedJoint, before: JobWorkflow,
   }
 }
 
+/* a step's values without its Read-only fields (Admin > Signoff Form Fields): they follow the joint,
+   nobody types them */
+function typedValues(inputs: Record<string, string>): Record<string, string> {
+  return Object.fromEntries(Object.entries(inputs).filter(([k]) => !lookupCatalogField(k)?.disabled));
+}
+
 /* true when Fab or step data was entered on an unsigned stage and not yet signed. `kept` gives the
-   values on a stage that survive leaving anyway (an engineering override's), so they don't count. */
+   values on a stage that survive leaving anyway (an engineering override's), so they don't count;
+   Read-only fields never count. */
 export function hasUnsavedEdits(wf: JobWorkflow, loaded: LoadedJoint, kept: (stage: WorkflowStage) => Record<string, string>): boolean {
   if (!fabricationSigned(wf.stages) && !recordEquals(wf.fabricationData, loaded.fabricationData)) return true;
   for (const s of wf.stages) {
     if (s.signed) continue;
     const snap = loaded.stages[s.id];
     if (!snap) continue;
-    if (!recordEquals(s.inputs, { ...snap.inputs, ...kept(s) })) return true;
+    if (!recordEquals(typedValues(s.inputs), typedValues({ ...snap.inputs, ...kept(s) }))) return true;
     if (!recordEquals(s.signoffInputs, snap.signoffInputs)) return true;
     if (s.signoffType !== snap.signoffType) return true;
   }

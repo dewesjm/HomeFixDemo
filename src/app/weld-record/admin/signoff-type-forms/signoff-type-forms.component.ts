@@ -4,8 +4,7 @@
    when it's prepopulated (from a routing step, this step, the WTN, EWACC or the joint; several rules are tried in
    order, the first that holds wins), when it's disabled, when it's
    required (Never / Always / When), and its Checks (field-checks-box, check-edits.ts). The dialog's Layout list sets each field's and heading's line
-   number (which also places Inspection Results) and the fields' widths, and a definition with
-   verify-grid rows says what they're checked against. Conditions are AND/OR groups
+   number (which also places Inspection Results) and the fields' widths. Conditions are AND/OR groups
    (field-condition-editor around the shared condition-editor/; their edits are written back by
    definition-edits.ts; which fields a rule can draw on is field-sources.ts); the Layout list is definition-layout-list. Add's list is the Types; picking
    one that already has a definition edits it. Stored by data/signoff-type-forms.ts. */
@@ -25,10 +24,9 @@ import { SortHeaderComponent } from '../../../shared/sort-header.component';
 import { downloadCsv } from '../../../shared/export-csv';
 import {
   defaultTypeDefinitions, TypeDefinition, FieldActivation, getStepFieldConfig, setStepFieldConfig, resetStepFieldConfig,
-  type VerifyAgainst,
 } from '../../../data/signoff-type-forms';
 import { getActivationForStep, definitionFields } from '../../signoff-forms-logic/signoff-type-form-rules';
-import { activeFormFields, catalogFieldOptionsFrom, catalogFieldTypeLabel, isVerifyRow, lookupCatalogField } from '../../catalogs/field-catalog';
+import { activeFormFields, catalogFieldOptionsFrom, catalogFieldTypeLabel, lookupCatalogField } from '../../catalogs/field-catalog';
 import { getTemplates } from '../../routing-logic/routing-settings-rules';
 import {
   isAlwaysReadOnly,
@@ -73,7 +71,6 @@ interface DefRow {
   fieldLabels: string;          // flat text used for table search
   fieldActivations: FieldActivation[];
   fieldRules: { key: string; label: string; typeLabel: string; lines: FieldRuleLine[] }[];
-  verifyAgainst?: VerifyAgainst;
 }
 
 /* the dialog's working copy of a definition, with the condition editor open on at most one field */
@@ -82,7 +79,6 @@ interface EditState extends OpenCondition {
   typeId: string;
   typeLabel: string;
   fieldActivations: FieldActivation[];
-  verifyAgainst?: VerifyAgainst;
 }
 
 let seq = 0;
@@ -144,15 +140,15 @@ export class AdminSignoffTypeFormsComponent {
     const defaults = defaultTypeDefinitions(this.jointType);
     const rows: DefRow[] = defaults.map(def => {
       const act = stored.find(a => a.typeId === def.typeId) ?? def;
-      return this.toRow(def.typeId, act.fields, act.verifyAgainst ?? def.verifyAgainst);
+      return this.toRow(def.typeId, act.fields);
     });
     for (const act of stored) {
-      if (!defaults.some(d => d.typeId === act.typeId)) rows.push(this.toRow(act.typeId, act.fields, act.verifyAgainst));
+      if (!defaults.some(d => d.typeId === act.typeId)) rows.push(this.toRow(act.typeId, act.fields));
     }
     return rows;
   }
 
-  private toRow(typeId: string, fields: FieldActivation[], verifyAgainst?: VerifyAgainst): DefRow {
+  private toRow(typeId: string, fields: FieldActivation[]): DefRow {
     const fieldRules = definitionFields(fields).map(f => ({
       key: f.key,
       /* a form can still list a field made Inactive since; it isn't drawn */
@@ -167,7 +163,6 @@ export class AdminSignoffTypeFormsComponent {
       fieldLabels: fieldRules.map(f => f.label).join(', '),
       fieldActivations: fields.map(f => ({ ...f })),
       fieldRules,
-      ...(verifyAgainst && { verifyAgainst }),
     };
   }
 
@@ -206,7 +201,6 @@ export class AdminSignoffTypeFormsComponent {
       typeId: row.typeId,
       typeLabel: row.typeLabel,
       fieldActivations: row.fieldActivations.map(copyActivation),
-      verifyAgainst: row.verifyAgainst,
       condKey: null,
       condKind: 'show',
       condGroup: NO_CONDITION,
@@ -231,7 +225,7 @@ export class AdminSignoffTypeFormsComponent {
       return;
     }
 
-    const updated = this.toRow(e.typeId, fieldActivations, this.hasVerifyRows(e) ? e.verifyAgainst ?? 'record' : undefined);
+    const updated = this.toRow(e.typeId, fieldActivations);
 
     if (e.uid) {
       this.rows.update(r => r.map(x => x.uid === e.uid ? { ...updated, uid: e.uid } : x));
@@ -275,7 +269,7 @@ export class AdminSignoffTypeFormsComponent {
 
   private toRowFromDefaults(typeId: string, uid: string): DefRow {
     const def = defaultTypeDefinitions(this.jointType).find(d => d.typeId === typeId);
-    const row = this.toRow(typeId, def?.fields ?? [], def?.verifyAgainst);
+    const row = this.toRow(typeId, def?.fields ?? []);
     return { ...row, uid };
   }
 
@@ -507,16 +501,6 @@ export class AdminSignoffTypeFormsComponent {
     return ownTypedFields(e.fieldActivations, this.jointType, e.typeId, e.condKey).map(formEditorField);
   });
 
-  /* ── Verify grid ── */
-
-  hasVerifyRows(e: EditState): boolean {
-    return e.fieldActivations.some(a => isVerifyRow(a.key));
-  }
-
-  setVerifyAgainst(value: VerifyAgainst) {
-    this.editing.update(e => e ? { ...e, verifyAgainst: value } : e);
-  }
-
   /* ── Edit window sections ── */
 
   /* Layout and Fields each collapse from their heading; both start open */
@@ -538,7 +522,7 @@ export class AdminSignoffTypeFormsComponent {
 
   private persist() {
     const config: TypeDefinition[] = this.rows()
-      .map(r => ({ typeId: r.typeId, fields: r.fieldActivations, ...(r.verifyAgainst && { verifyAgainst: r.verifyAgainst }) }));
+      .map(r => ({ typeId: r.typeId, fields: r.fieldActivations }));
     setStepFieldConfig(this.jointType, config);
   }
 

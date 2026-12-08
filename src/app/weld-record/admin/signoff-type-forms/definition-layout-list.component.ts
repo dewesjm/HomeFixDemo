@@ -6,7 +6,7 @@ import { FormsModule } from '@angular/forms';
 import { LucideArrowDown, LucideArrowUp, LucidePlus, LucideX } from '@lucide/angular';
 import { FieldActivation, HEADING_KEY_PREFIX } from '../../../data/signoff-type-forms';
 import { isHeadingItem } from '../../signoff-forms-logic/signoff-type-form-rules';
-import { isVerifyRow, lookupCatalogField } from '../../catalogs/field-catalog';
+import { lookupCatalogField } from '../../catalogs/field-catalog';
 import { definitionFieldNote } from '../../signoff-forms-logic/stage-rules';
 import { inLineOrder, nextLine } from '../../signoff-forms-logic/definition-layout';
 import { swapped } from '../../../shared/swap-items';
@@ -26,10 +26,10 @@ export class DefinitionLayoutListComponent {
 
   readonly isHeading = isHeadingItem;
 
-  /* drawn as a block the width of the form: a verify-grid row (the grid goes where its first shown
-     row is), Signoff History or References; no width, and always on a line of its own */
+  /* drawn as a block the width of the form: Signoff History or References; no width, and always on a
+     line of its own */
   isBlockItem(a: FieldActivation): boolean {
-    return isVerifyRow(a.key) || a.key === 'signoffHistory' || a.key === 'references';
+    return a.key === 'signoffHistory' || a.key === 'references';
   }
 
   fieldNote(a: FieldActivation): string {
@@ -37,7 +37,7 @@ export class DefinitionLayoutListComponent {
   }
 
   blockNote(a: FieldActivation): string {
-    return isVerifyRow(a.key) ? 'A row of the verify grid, which is drawn where its first shown row is.' : this.fieldNote(a);
+    return this.fieldNote(a);
   }
 
   itemLabel(a: FieldActivation): string {

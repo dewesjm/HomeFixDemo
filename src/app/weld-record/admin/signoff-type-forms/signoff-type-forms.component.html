@@ -149,16 +149,6 @@
           }
         </div>
 
-        <!-- the verify grid's Value column: Fabrication (Fit-Up Insp) or the joint's record (Records Review) -->
-        @if (hasVerifyRows(e)) {
-          <label class="flex items-center gap-2 mb-4 text-sm">
-            <span class="font-semibold">Verify grid checks against</span>
-            <select class="select select-bordered select-sm w-auto" [ngModel]="e.verifyAgainst ?? 'record'" (ngModelChange)="setVerifyAgainst($event)">
-              <option value="fabrication">Fabrication values</option>
-              <option value="record">The joint's record</option>
-            </select>
-          </label>
-        }
 
       </div>
 

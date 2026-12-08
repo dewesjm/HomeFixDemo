@@ -5,7 +5,7 @@
    save (localStorage). The rules that read them are in
    weld-record/signoff-forms-logic/signoff-type-form-rules.ts. */
 import { repairCodesVersion } from './repair-codes';
-import { signoffFormFieldsVersion } from './signoff-form-fields';
+import { RECORD_VERIFICATION, signoffFormFieldsVersion } from './signoff-form-fields';
 import { settingsKey } from './storage-keys';
 import type { JointType } from './jobs';
 import { ET_TYPE, WELD_BUILDUP_TYPE } from './signoff-types';
@@ -69,16 +69,10 @@ export interface FieldCheck {
   message?: string;
 }
 
-/* what a step's verify-grid rows are checked against: the joint's Fabrication values (Fit-Up Insp)
-   or its record (Records Review) */
-export type VerifyAgainst = 'fabrication' | 'record';
-
 export interface TypeDefinition {
   /* the Type's value (Signoff Types) */
   typeId: string;
   fields: FieldActivation[];
-  /* unset = the default definition's, else the record */
-  verifyAgainst?: VerifyAgainst;
 }
 
 /* ── Condition shorthands ── */
@@ -102,6 +96,12 @@ const atLeastJointRt = (detail: 'rtRoot' | 'rtFinal', phase: 'root' | 'final'): 
 const ncFrom = (requirement: string): FieldFill => ({ from: 'thisStep', fieldKey: requirement, when: ifNc(requirement) });
 const fieldIs = (key: string, equals: string): ConditionGroup => all(is(selfKey(key), equals));
 const jointIs = (key: string, equals: string): ConditionGroup => all(is(key, equals));
+/* Fit-Up Insp's verified checkboxes that show only when their Fabrication value applies (required too) */
+const STARTING_RULES_VERIFY = {
+  verifyMic1: { required: true, showIf: jointIs('part1Traceability', 'Yes') },
+  verifyMic2: { required: true, showIf: jointIs('part2Traceability', 'Yes') },
+  verifyRevisedJointDesign: { required: true, showIf: jointIs('revisedJointDesignEntered', 'Yes') },
+};
 const ndtRootInspection: ConditionGroup = all(is('ndtRoot', '5X', 'VT'));
 /* Tack's filler is hidden when a consumable insert is used, and when neither part requires
    material traceability (Yes/No fields in catalogs/field-catalog.ts) */
@@ -202,12 +202,22 @@ const NDT_TYPES: TypeDefinition[] = [
   ndtType('rt', [{ key: 'degreeRt', checks: [atLeastJointRt('rtRoot', 'root'), atLeastJointRt('rtFinal', 'final')] }, same('rtFileNumber'), INSPECTION_RESULTS, { key: 'defectCode', width: 320 }, { key: 'references' }]),
 ];
 
+/* Prepopulated from the joint: a Joint Details or Fabrication value, always */
+const fromJoint = (fieldKey: string): Partial<FieldActivation> => ({ fills: [{ from: 'joint', fieldKey, when: all() }] });
+
+/* a Verification row: the value, read-only and Prepopulated from the joint (a Joint Details or
+   Fabrication value), with its "verified" checkbox on the same line */
+const verifyRow = (valueKey: string, jointKey: string, checkKey: string, rules: Partial<FieldActivation> = {}): SameLineItem[] => [
+  { key: valueKey, width: 320, ...fromJoint(jointKey), ...(rules.showIf ? { showIf: rules.showIf } : {}) },
+  { ...same(checkKey), ...rules },
+];
+
+/* Records Review: each Joint Details value with its verified checkbox; none required */
 const RECORDS_REVIEW_FIELDS: FieldActivation[] = [
-  'verifyDrawing', 'verifyDrawingRev', 'verifyJoint', 'verifyJointDesign', 'verifyWeldType',
-  'verifyPipeSize', 'verifyWallThickness', 'verifyMaterial1', 'verifyMaterial2',
-  'verifyMcl1', 'verifyMcl2', 'verifyNInd', 'verifyOrder', 'verifyWorkPackage',
-/* Drawing Rev is also a Fit-Up Insp row, required there; here no row is required */
-].map(key => key === 'verifyDrawingRev' ? { key, required: false } : { key });
+  heading('verification', 'Verification'),
+  ...RECORD_VERIFICATION.flatMap(([value, check]) =>
+    verifyRow(value, value.replace(/^record(.)(.*)Value$/, (_m, first: string, rest: string) => first.toLowerCase() + rest), check)),
+];
 
 function weldType(typeId: string, fields = WELD_FIELDS): TypeDefinition {
   return { typeId, fields: [TYPE, ...fields, ...BOXED_COMMENTS] };
@@ -216,17 +226,22 @@ function weldType(typeId: string, fields = WELD_FIELDS): TypeDefinition {
 /* Tack (also signed at the Deferred Tack routing): the filler hidden as tackFiller says */
 const TACK_FIELDS = WELD_FIELDS.map(f => FILLER_KEYS.has(f.key) ? { ...f, showIf: tackFiller } : f);
 
+/* Fit-Up Insp: each Fabrication value with its verified checkbox (required, shown when the value applies:
+   the checkbox's starting rules) */
 const FITUP_INSP_FIELDS: FieldActivation[] = [
-  { key: 'verifyMic1' }, { key: 'verifyMic2' }, { key: 'verifyDrawingRev' },
-  { key: 'verifyActualThickness' }, { key: 'verifyRevisedJointDesign' },
+  heading('verification', 'Verification'),
+  ...verifyRow('fabId1Value', 'fab.id1', 'verifyMic1', STARTING_RULES_VERIFY.verifyMic1),
+  ...verifyRow('fabId2Value', 'fab.id2', 'verifyMic2', STARTING_RULES_VERIFY.verifyMic2),
+  ...verifyRow('fabDrawingRevValue', 'fab.drawingRev', 'verifyDrawingRev'),
+  ...verifyRow('fabActualThicknessValue', 'fab.actualThickness', 'verifyActualThickness'),
+  ...verifyRow('fabRevisedJointDesignValue', 'fab.revisedJointDesign', 'verifyRevisedJointDesign', STARTING_RULES_VERIFY.verifyRevisedJointDesign),
   { key: 'releaseToWelding' }, INSPECTION_RESULTS, COMMENTS,
 ];
 
 /* Weld Build-Up's Affected Item: each joint member (shown when the joint has one, filled from the joint)
-   with its "affected" checkbox, at least one ticked; a ticked member's MIC verified row (the verify
-   grid, against Fabrication) while its material requires traceability */
+   with its "affected" checkbox, at least one ticked; a ticked member's Fabrication MIC with its verified
+   checkbox while its material requires traceability */
 const AT_LEAST_ONE = 'Select at least one Affected Item';
-const fromJoint = (fieldKey: string): Partial<FieldActivation> => ({ fills: [{ from: 'joint', fieldKey, when: all() }] });
 const jointHas = (key: string): ConditionGroup => all({ field: key, op: 'notBlank' });
 const otherUnticked = (key: string): ConditionGroup => all({ field: selfKey(key), op: 'blank' });
 const AFFECTED_ITEM_FIELDS: FieldActivation[] = [
@@ -235,8 +250,8 @@ const AFFECTED_ITEM_FIELDS: FieldActivation[] = [
   { ...same('joiningItemAffected'), showIf: jointHas('joiningItem'), required: true, requiredIf: otherUnticked('joinToItemAffected'), requiredMessage: AT_LEAST_ONE },
   { key: 'joinToItemName', width: 320, showIf: jointHas('joinToItem'), ...fromJoint('joinToItem') },
   { ...same('joinToItemAffected'), showIf: jointHas('joinToItem'), required: true, requiredIf: otherUnticked('joiningItemAffected'), requiredMessage: AT_LEAST_ONE },
-  { key: 'verifyMic1', required: true, showIf: all(is(selfKey('joiningItemAffected'), 'yes'), is('part1Traceability', 'Yes')) },
-  { key: 'verifyMic2', required: true, showIf: all(is(selfKey('joinToItemAffected'), 'yes'), is('part2Traceability', 'Yes')) },
+  ...verifyRow('fabId1Value', 'fab.id1', 'verifyMic1', { required: true, showIf: all(is(selfKey('joiningItemAffected'), 'yes'), is('part1Traceability', 'Yes')) }),
+  ...verifyRow('fabId2Value', 'fab.id2', 'verifyMic2', { required: true, showIf: all(is(selfKey('joinToItemAffected'), 'yes'), is('part2Traceability', 'Yes')) }),
 ];
 
 /* ── Starting rules ──
@@ -285,12 +300,10 @@ const STARTING_RULES: Record<string, Partial<FieldActivation>> = {
   ) },
   /* inspections */
   result: REQ,
-  /* Fit-Up Insp verify rows: shown when the Fabrication value they check applies */
-  verifyMic1: { ...REQ, showIf: jointIs('part1Traceability', 'Yes') },
-  verifyMic2: { ...REQ, showIf: jointIs('part2Traceability', 'Yes') },
+  /* Fit-Up Insp's Verification checkboxes (required; shown when the Fabrication value they check applies) */
+  ...STARTING_RULES_VERIFY,
   verifyDrawingRev: REQ,
   verifyActualThickness: REQ,
-  verifyRevisedJointDesign: { ...REQ, showIf: jointIs('revisedJointDesignEntered', 'Yes') },
 };
 
 /* a starting form's entry with the starting rules it doesn't set itself; copies, so no two forms share one */
@@ -302,17 +315,17 @@ const finishForm = (d: TypeDefinition): TypeDefinition => ({ ...d, fields: numbe
 export const DEFAULT_TYPE_DEFINITIONS: TypeDefinition[] = ([
   { typeId: 'pre-fit', fields: [TYPE, ...INSERT_FIELDS, ...RING_FIELDS, COMMENTS] },
   { typeId: 'fit', fields: [TYPE, ...INSERT_FIELDS, ...RING_FIELDS, { key: 'deferTack' }, COMMENTS] },
-  { ...weldType(WELD_BUILDUP_TYPE, [...AFFECTED_ITEM_FIELDS, ...WELD_FIELDS]), verifyAgainst: 'fabrication' },
+  { ...weldType(WELD_BUILDUP_TYPE, [...AFFECTED_ITEM_FIELDS, ...WELD_FIELDS]) },
   weldType('tack', TACK_FIELDS),
-  { typeId: 'fitup-insp', fields: [TYPE, INSPECTING, ...FITUP_INSP_FIELDS], verifyAgainst: 'fabrication' },
+  { typeId: 'fitup-insp', fields: [TYPE, INSPECTING, ...FITUP_INSP_FIELDS] },
   { typeId: 'fitup-release', fields: [TYPE, COMMENTS] },
   weldType('root', ROOT_FIELDS),
   ...NDT_TYPES,
   weldType('interim'),
   weldType('final-weld'),
   { typeId: 'repair', fields: [TYPE, { key: 'repairType' }, { key: 'allowableThicknessExceededN1' }, { key: 'allowableThicknessExceededN23' }, { key: 'references' }, COMMENTS] },
-  { typeId: 'review-o63', fields: [TYPE, ...RECORDS_REVIEW_FIELDS, SIGNOFF_HISTORY, INSPECTION_RESULTS, COMMENTS], verifyAgainst: 'record' },
-  { typeId: 'review-o04', fields: [TYPE, ...RECORDS_REVIEW_FIELDS, SIGNOFF_HISTORY, INSPECTION_RESULTS, COMMENTS], verifyAgainst: 'record' },
+  { typeId: 'review-o63', fields: [TYPE, ...RECORDS_REVIEW_FIELDS, SIGNOFF_HISTORY, INSPECTION_RESULTS, COMMENTS] },
+  { typeId: 'review-o04', fields: [TYPE, ...RECORDS_REVIEW_FIELDS, SIGNOFF_HISTORY, INSPECTION_RESULTS, COMMENTS] },
   { typeId: 'sold', fields: [TYPE] },
 ] satisfies TypeDefinition[]).map(finishForm);
 
@@ -322,7 +335,9 @@ export const DEFAULT_TYPE_DEFINITIONS: TypeDefinition[] = ([
    Types it has, Fit without Defer Tack (no Tack), Records Review without Pipe Size / Wall Thickness,
    and ET with the NDT fields every NDT Type has */
 const STRUCTURAL_LEFT_OUT: Record<string, string[]> = {
-  fit: ['deferTack'], 'review-o63': ['verifyPipeSize', 'verifyWallThickness'], 'review-o04': ['verifyPipeSize', 'verifyWallThickness'],
+  fit: ['deferTack'],
+  'review-o63': ['recordPipeSizeValue', 'verifyPipeSize', 'recordWallThicknessValue', 'verifyWallThickness'],
+  'review-o04': ['recordPipeSizeValue', 'verifyPipeSize', 'recordWallThicknessValue', 'verifyWallThickness'],
 };
 const without = (d: TypeDefinition, keys: string[] = []): TypeDefinition => !keys.length ? d
   : { ...d, fields: numberLines(d.fields.filter(f => !keys.includes(f.key)).map(({ line: _line, ...f }) => f)) };

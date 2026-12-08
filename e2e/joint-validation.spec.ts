@@ -6,27 +6,31 @@ import {
   signAndConfirm, answerConfirm, fillAndLeave,
 } from './support/joint-page';
 
-test('Fit-Up Insp: unchecked required Verify rows turn red and block Signoff; checked, it signs and moves on', async ({ page }) => {
+test('Fit-Up Insp: unticked required Verification checkboxes show an error and block Signoff; ticked, it signs and moves on', async ({ page }) => {
   await openJoint(page, FITUP_INSP_JOINT);
   await expectRouting(page, 'Fit-Up Insp');
   const panel = signoffPanel(page);
-  const row = (text: string) => panel.locator('tbody tr').filter({ hasText: text });
+  const box = (label: string) => panel.getByRole('checkbox', { name: new RegExp(`^${label}`) });
+  const error = (label: string) => panel.getByText(`${label} is required`, { exact: true });
+  /* each value read-only beside its checkbox */
+  await expect(panel.getByText('Verification', { exact: true })).toBeVisible();
+  await expect(panel.getByRole('textbox', { name: 'Actual Thickness', exact: true })).toBeDisabled();
   /* Inspecting, under Type: Fit-Up Insp inspects Fit */
   await expect(panel.locator('.stage-field').filter({ hasText: 'Inspecting' })).toContainText('Fit');
   await panel.getByRole('radio', { name: 'SAT', exact: true }).check();
 
   await panel.getByRole('button', { name: 'Signoff' }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
-  await expect(row('Drawing Rev Execution verified')).toHaveClass(/table-error/);
-  await expect(row('Actual Thickness verified')).toHaveClass(/table-error/);
+  await expect(error('Drawing Rev Execution verified')).toBeVisible();
+  await expect(error('Actual Thickness verified')).toBeVisible();
 
-  await row('Drawing Rev Execution verified').getByRole('checkbox').check();
-  await expect(row('Drawing Rev Execution verified')).not.toHaveClass(/table-error/);
+  await box('Drawing Rev Execution verified').check();
+  await expect(error('Drawing Rev Execution verified')).toHaveCount(0);
   await panel.getByRole('button', { name: 'Signoff' }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
-  await expect(row('Actual Thickness verified')).toHaveClass(/table-error/);
+  await expect(error('Actual Thickness verified')).toBeVisible();
 
-  await row('Actual Thickness verified').getByRole('checkbox').check();
+  await box('Actual Thickness verified').check();
   await signAndConfirm(page);
   await openJoint(page, FITUP_INSP_JOINT);
   await expectRouting(page, 'Root');

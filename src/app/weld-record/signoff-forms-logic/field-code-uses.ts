@@ -49,7 +49,6 @@ const CHOICE_USES: Record<string, string> = {
 export function fieldCodeUses(key: string): string {
   const uses = fieldUses(deviationsOn())[key];
   if (uses) return uses;
-  if (key.startsWith('verify')) return 'A verify row: checked against the joint value its step names.';
   if (key.startsWith('override')) return 'A weld override value from the WTN (switched off).';
   return '';
 }

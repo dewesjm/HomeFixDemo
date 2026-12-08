@@ -1,11 +1,11 @@
 /* Admin > Signoff Type Forms rules: which definition a routing reads (its Type's, including
-   Excavation NDT), a field's settings on it, and what its verify-grid rows are checked against. The
+   Excavation NDT) and a field's settings on it. The
    definitions are in data/signoff-type-forms.ts. */
 import type { WorkflowStage } from '../model/workflow-types';
 import { signoffTypeOptions } from './signoff-type-routing-rules';
 import { isExcavationNdtStageId } from '../../data/welding-step-ids';
 import {
-  FieldActivation, TYPE_KEY, TypeDefinition, VerifyAgainst, defaultTypeDefinitions, getStepFieldConfig,
+  FieldActivation, TYPE_KEY, TypeDefinition, defaultTypeDefinitions, getStepFieldConfig,
 } from '../../data/signoff-type-forms';
 import type { JointType } from '../../data/jobs';
 
@@ -78,11 +78,4 @@ export function getActivationForStep(step: StepRef): TypeDefinition {
   fields.splice(at, 0, ...asks.map((key, i) => ({ key, required: true, fills: [], line: line + i })));
   const after = at + asks.length;
   return { ...definition, fields: fields.map((f, i) => i >= after && f.line !== undefined && f.line >= line ? { ...f, line: f.line + asks.length } : f) };
-}
-
-/* what the step's verify-grid rows are checked against */
-export function verifyAgainst(step: StepRef): VerifyAgainst {
-  const id = definitionId(step);
-  return getActivationForStep(step).verifyAgainst
-    ?? defaultTypeDefinitions(step.jointType).find(a => a.typeId === id)?.verifyAgainst ?? 'record';
 }

@@ -3,7 +3,6 @@
    Type, Comments and References are laid out like fields. Fields on a line share its width. */
 import { type FieldActivation } from '../../data/signoff-type-forms';
 import { isHeadingItem } from './signoff-type-form-rules';
-import { isVerifyRow } from '../catalogs/field-catalog';
 
 type LayoutPart = { kind: 'heading'; text: string } | { kind: 'line'; keys: string[] };
 
@@ -15,9 +14,9 @@ export interface LayoutSection {
 
 const isLine = (p: LayoutPart | undefined): p is { kind: 'line'; keys: string[] } => p?.kind === 'line';
 
-/* a verify-grid row, Signoff History and References always get a line of their own */
+/* Signoff History and References always get a line of their own */
 function drawnAlone(key: string): boolean {
-  return isVerifyRow(key) || key === 'signoffHistory' || key === 'references';
+  return key === 'signoffHistory' || key === 'references';
 }
 
 /* the items sorted by line number, keeping list order within a line */

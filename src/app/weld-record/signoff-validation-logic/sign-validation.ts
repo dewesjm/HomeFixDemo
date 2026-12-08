@@ -2,7 +2,7 @@
    sign-off form (after a sign attempt or on blur), or, with no field, a line beside Signoff. Field
    errors are keyed `${stageId}:${fieldKey}`; Type uses a synthetic key (__inspectionType). */
 import { formInputFields } from '../signoff-forms-logic/form-fields';
-import { FormField, isVerifyRow } from '../catalogs/field-catalog';
+import { FormField } from '../catalogs/field-catalog';
 import { typeNotAllowedError } from '../attribute-codes-logic/type-allowed';
 import { Job } from '../../data/jobs';
 import { WorkflowStage } from '../model/workflow-types';
@@ -51,7 +51,7 @@ function attributeRtError(stage: WorkflowStage, ctx: FormReader): string {
   return min > formRtDegree(stage, ctx) && rtDegrees(value) < min ? `Degree of RT Performed must be at least ${min}` : '';
 }
 
-/* the error for a required field left empty (a verify-grid row left unchecked): its definition's
+/* the error for a required field left empty (a checkbox left unticked): its definition's
    message, or the standard wording */
 export function requiredError(f: FormField): string {
   return f.requiredMessage || standardRequiredMessage(f.key, f.label);
@@ -61,11 +61,6 @@ export function requiredError(f: FormField): string {
    its condition context); '' = none */
 function valueError(field: FormField, val: string | undefined, stage?: WorkflowStage, condCtx?: FormReader): string {
   return formatError(field, val) || (stage && condCtx ? stageCheckError(stage, field, val, condCtx) : '');
-}
-
-/* a verify grid's shown rows that are required and not checked */
-function unverifiedRows(stage: WorkflowStage, ctx: SignContext): FormField[] {
-  return ctx.visibleFields.filter(f => isVerifyRow(f.key) && f.required && stage.inputs?.[f.key] !== 'yes');
 }
 
 /* required fields stored with the sign-off (visibleSignoffFields) that are left empty */
@@ -96,7 +91,6 @@ export function signProblems(stage: WorkflowStage, ctx: SignContext): SignProble
      stops on any of them, with a line beside Signoff */
   if (checksFabrication(stage.id) && Object.keys(ctx.fabErrors).length) out.push({ message: FABRICATION_PROBLEM });
   if (qualCheckLocked(stage, ctx.job, ctx.stages ?? [], ctx.fab)) out.push({ message: QUAL_CHECK_FAILED });
-  const unverified = unverifiedRows(stage, ctx);
 
   /* the shown fields, required as their rules say now (a definition's field need not be in the template),
      then their Format and their Checks (field-checks.ts) */
@@ -107,7 +101,6 @@ export function signProblems(stage: WorkflowStage, ctx: SignContext): SignProble
     const problem = f.disabled ? '' : valueError(f, val, stage, condCtx);
     if (problem) onField(f.key, problem);
   }
-  for (const f of unverified) onField(f.key, requiredError(f));
 
   /* a rejection with nowhere to go: on the shown fields its Rejected when reads, else beside Signoff */
   if (rejectedWithoutTarget(stage, ctx)) {

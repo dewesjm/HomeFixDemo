@@ -8,7 +8,6 @@ import { FABRICATION_PROBLEM, signProblems, generalSignProblems, stageFieldError
 import { fieldsShown, visibleSignoffFields } from '../signoff-forms-logic/shown-fields';
 import { fabricationErrors } from '../fabrication-logic/fabrication-form';
 import { visibleStageFields } from './stage-form';
-import { isVerifyRow } from '../catalogs/field-catalog';
 import { testJob } from '../../testing/test-job';
 import { formReader } from '../signoff-forms-logic/condition-context';
 
@@ -53,21 +52,21 @@ describe('joint-form sign-validation', () => {
 
   it('Fit-Up Insp shows MIC rows only for parts needing traceability, Revised Joint Design only when entered', () => {
     const rows = (j: Job, fab: Record<string, string> = {}) =>
-      visibleStageFields(stageOf(j, 'fitup-insp'), { job: j, stages: buildStages(j), offListUnlocked: false, fab }).map(f => f.key).filter(isVerifyRow);
+      visibleStageFields(stageOf(j, 'fitup-insp'), { job: j, stages: buildStages(j), offListUnlocked: false, fab }).map(f => f.key).filter(k => k.startsWith('verify'));
     expect(rows(job())).toEqual(['verifyDrawingRev', 'verifyActualThickness']);
     expect(rows(job({ mcl1: 'MC-I' }), { revisedJointDesign: 'C-24' }))
       .toEqual(['verifyMic1', 'verifyDrawingRev', 'verifyActualThickness', 'verifyRevisedJointDesign']);
   });
 
-  it('a verify grid needs only its shown, required rows checked', () => {
+  it('Verification needs only its shown, required checkboxes ticked', () => {
     const j = job();
     const insp = { ...stageOf(j, 'fitup-insp'), inputs: { result: 'sat', verifyDrawingRev: 'yes', verifyActualThickness: 'yes' } };
     expect(signProblems(insp, ctxFor(j, insp, FULL_FAB))).toEqual([]);
     const review = stageOf(j, 'review-o63');
-    expect(signProblems(review, ctxFor(j, review)).some(p => isVerifyRow(p.field ?? ''))).toBeFalse();
+    expect(signProblems(review, ctxFor(j, review)).some(p => (p.field ?? '').startsWith('verify'))).toBeFalse();
   });
 
-  it('a required field the definition adds to a step is checked on signing; other fields on a verify grid are not verify rows', () => {
+  it('a required field the definition adds to a step is checked on signing', () => {
     const j = job();
     const tack = DEFAULT_TYPE_DEFINITIONS.find(a => a.typeId === 'tack')!;
     const insp = DEFAULT_TYPE_DEFINITIONS.find(a => a.typeId === 'fitup-insp')!;

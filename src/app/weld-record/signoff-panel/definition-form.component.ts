@@ -13,28 +13,26 @@ import { WorkflowStage } from '../model/workflow-types';
 import { formReader } from '../signoff-forms-logic/condition-context';
 import { drawnFieldRule, shownInspecting } from '../signoff-forms-logic/shown-fields';
 import { INSPECTING_KEY } from '../signoff-forms-logic/inspecting';
-import { isVerifyRow, lookupCatalogField } from '../catalogs/field-catalog';
+import { lookupCatalogField } from '../catalogs/field-catalog';
 import { showsType } from '../signoff-forms-logic/stage-rules';
 import { ReferencesPanelComponent } from '../references-panel/references-panel.component';
 import { DefinitionFieldComponent } from './definition-field.component';
 import { SignoffContext } from './signoff-context';
 import { SignoffHistoryComponent } from './signoff-history.component';
 import { SignoffTypeComponent } from './signoff-type.component';
-import { VerifyGridComponent } from './verify-grid.component';
 import { ewaccChoices } from '../signoff-forms-logic/field-fill';
 
-/* what a key on the form draws: a step field, a sign-off field (Comments is one), the verify grid's rows, the joint's Signoff History, Type, Inspecting
+/* what a key on the form draws: a step field, a sign-off field (Comments is one), the joint's Signoff History, Type, Inspecting
    (read-only), or the joint's References */
 type Cell = { kind: 'stage'; field: FormField } | { kind: 'signoff'; field: FormField }
-  | { kind: 'verifyGrid'; rows: FormField[] } | { kind: 'history' } | { kind: 'type' }
+  | { kind: 'history' } | { kind: 'type' }
   | { kind: 'inspecting'; value: string } | { kind: 'references' };
 
 @Component({
   selector: 'app-definition-form',
   standalone: true,
   /* forwardRef: Correct window -> sign-off form -> Signoff History -> History table -> Correct window import each other */
-  imports: [DefinitionFieldComponent, ReferencesPanelComponent, forwardRef(() => SignoffHistoryComponent), SignoffTypeComponent,
-    VerifyGridComponent],
+  imports: [DefinitionFieldComponent, ReferencesPanelComponent, forwardRef(() => SignoffHistoryComponent), SignoffTypeComponent],
   host: { class: 'block' },
   template: `
     @let st = stage();
@@ -60,9 +58,7 @@ type Cell = { kind: 'stage'; field: FormField } | { kind: 'signoff'; field: Form
                 @for (key of part.keys; track key) {
                   @let cell = cells.get(key)!;
                   @let width = widths.get(key);
-                  @if (cell.kind === 'verifyGrid') {
-                    <app-verify-grid class="w-full" [ctx]="ctx()" [stage]="st" [rows]="cell.rows" />
-                  } @else if (cell.kind === 'history') {
+                  @if (cell.kind === 'history') {
                     <app-signoff-history class="w-full" [ctx]="ctx()" />
                   } @else if (cell.kind === 'references') {
                     <app-references-panel class="w-full" [card]="true" [title]="referencesLabel()" [references]="ctx().references()" [disabled]="ctx().jobComplete() || referencesDisabled()"
@@ -103,11 +99,7 @@ export class DefinitionFormComponent {
     const st = this.stage();
     const cells = new Map<string, Cell>();
     const fields = this.ctx().visibleFields(st);
-    const rows = fields.filter(f => isVerifyRow(f.key));
-    for (const field of fields) {
-      if (!isVerifyRow(field.key)) cells.set(field.key, { kind: 'stage', field });
-      else if (field === rows[0]) cells.set(field.key, { kind: 'verifyGrid', rows });
-    }
+    for (const field of fields) cells.set(field.key, { kind: 'stage', field });
     if (st.required) for (const field of this.ctx().visibleSignoffFields(st)) cells.set(field.key, { kind: 'signoff', field });
     const shown = (key: string) => this.rule(key).shown;
     if (shown('signoffHistory')) cells.set('signoffHistory', { kind: 'history' });

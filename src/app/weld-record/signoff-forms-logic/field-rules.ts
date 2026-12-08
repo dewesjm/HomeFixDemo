@@ -5,7 +5,7 @@ import { FormReader, formConditionMatches, selfField } from '../conditions-logic
 import { ROUTING_PROPERTY_LABELS } from '../catalogs/form-condition-sections';
 import { anyJointTypeField, jointOrFabricationField } from '../catalogs/field-choices';
 import { FieldActivation } from '../../data/signoff-type-forms';
-import { FieldFill, isVerifyRow, lookupCatalogField, lookupRuleField } from '../catalogs/field-catalog';
+import { FieldFill, lookupCatalogField, lookupRuleField } from '../catalogs/field-catalog';
 import { ENGINEERING_OVERRIDE_KEY, REJECTED_PHASE_NQC_UTRT_KEY, REJECTED_PHASE_UTRT_KEY } from './stage-property-keys';
 
 /* Fields whose visibility is decided in code, not by a condition: Type, which picks the form these
@@ -91,8 +91,8 @@ export function withRequiredMessage(act: FieldActivation, message: string): Fiel
 }
 
 /* the error a required field left empty shows when its definition sets no message of its own */
-export function standardRequiredMessage(key: string, label: string): string {
-  return isVerifyRow(key) ? `${label} must be verified` : `${label} is required`;
+export function standardRequiredMessage(_key: string, label: string): string {
+  return `${label} is required`;
 }
 
 /* the runtime field's own required error, when its definition sets one */

@@ -74,8 +74,9 @@ test('Correct draws the signoff form: a value that drove routing (Fit-Up Insp: R
   const release = dialog.getByRole('checkbox', { name: /Release to welding upon inspection/ });
   await expect(release).toBeChecked();
   await expect(release).toBeDisabled();
-  /* the form's verify grid, as at signoff */
-  await expect(dialog.getByText('Verify fitting values')).toBeVisible();
+  /* the form's Verification rows, as at signoff */
+  await expect(dialog.getByText('Verification', { exact: true })).toBeVisible();
+  await expect(dialog.getByRole('checkbox', { name: /^Actual Thickness verified/ })).toBeChecked();
   await dialog.getByRole('button', { name: 'Cancel' }).click();
   await expect(dialog).toHaveCount(0);
 });

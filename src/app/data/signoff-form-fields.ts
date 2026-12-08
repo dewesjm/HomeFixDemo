@@ -8,6 +8,25 @@
 import { STORAGE } from './storage-keys';
 import { RT_DEGREE_OPTIONS } from './jobs';
 
+/* Records Review's Verification rows: [value field, its verified checkbox, label]; the value field is
+   Prepopulated from the Joint Details value of the same name (data/signoff-type-forms.ts) */
+export const RECORD_VERIFICATION: [string, string, string][] = [
+  ['recordDrawingValue', 'verifyDrawing', 'Drawing'],
+  ['recordDrawingRevValue', 'verifyRecordDrawingRev', 'Drawing Rev'],
+  ['recordJointValue', 'verifyJoint', 'Joint'],
+  ['recordJointDesignValue', 'verifyJointDesign', 'Joint Design'],
+  ['recordWeldTypeValue', 'verifyWeldType', 'Weld Type'],
+  ['recordPipeSizeValue', 'verifyPipeSize', 'Pipe Size'],
+  ['recordWallThicknessValue', 'verifyWallThickness', 'Wall Thickness'],
+  ['recordMaterialType1Value', 'verifyMaterial1', 'Material Type 1'],
+  ['recordMaterialType2Value', 'verifyMaterial2', 'Material Type 2'],
+  ['recordMcl1Value', 'verifyMcl1', 'MCL 1'],
+  ['recordMcl2Value', 'verifyMcl2', 'MCL 2'],
+  ['recordNIndValue', 'verifyNInd', 'N Ind.'],
+  ['recordOrderValue', 'verifyOrder', 'Order'],
+  ['recordWorkPackageValue', 'verifyWorkPackage', 'Work Package'],
+];
+
 export type SignoffFormFieldType = 'text' | 'number' | 'select' | 'checkbox' | 'radio';
 
 export interface FieldOption { label: string; value: string; detail?: string }
@@ -177,29 +196,27 @@ const DEFAULT_SIGNOFF_FORM_FIELDS: SignoffFormField[] = [
 
   /* ── Fit-Up Insp ── */
   { key: 'releaseToWelding', label: 'Release to welding upon inspection', type: 'checkbox', startsChecked: true },
-  /* verify-grid rows: shown when the Fabrication value they check applies; Required = must be checked */
+  /* Verification: each Fabrication value, read-only (Prepopulated from the joint on Signoff Type Forms),
+     with its "verified" checkbox on the same line (Weld Build-Up's Affected Item uses the MIC pair too) */
+  { key: 'fabId1Value', label: 'Joining Item MIC', type: 'text', disabled: true },
   { key: 'verifyMic1', label: 'Joining Item MIC verified', type: 'checkbox' },
+  { key: 'fabId2Value', label: 'Join To Item MIC', type: 'text', disabled: true },
   { key: 'verifyMic2', label: 'Join To Item MIC verified', type: 'checkbox' },
+  { key: 'fabDrawingRevValue', label: 'Drawing Rev Execution', type: 'text', disabled: true },
   { key: 'verifyDrawingRev', label: 'Drawing Rev Execution verified', type: 'checkbox' },
+  { key: 'fabActualThicknessValue', label: 'Actual Thickness', type: 'text', disabled: true },
   { key: 'verifyActualThickness', label: 'Actual Thickness verified', type: 'checkbox' },
+  { key: 'fabRevisedJointDesignValue', label: 'Revised Joint Design', type: 'text', disabled: true },
   { key: 'verifyRevisedJointDesign', label: 'Revised Joint Design verified', type: 'checkbox' },
 
-  /* ── Records Review ── (verify-grid rows) */
+  /* ── Records Review ── */
   /* the joint's History table, so the reviewer can check the signoffs alongside the record */
   { key: 'signoffHistory', label: 'Signoff History', type: 'checkbox', typeLabel: 'Special', ownComponent: true },
-  { key: 'verifyDrawing', label: 'Drawing', type: 'checkbox' },
-  { key: 'verifyJoint', label: 'Joint Reference', type: 'checkbox' },
-  { key: 'verifyJointDesign', label: 'Joint Design', type: 'checkbox' },
-  { key: 'verifyWeldType', label: 'Weld Type', type: 'checkbox' },
-  { key: 'verifyPipeSize', label: 'Pipe Size', type: 'checkbox' },
-  { key: 'verifyWallThickness', label: 'Wall Thickness', type: 'checkbox' },
-  { key: 'verifyMaterial1', label: 'Material Type 1', type: 'checkbox' },
-  { key: 'verifyMaterial2', label: 'Material Type 2', type: 'checkbox' },
-  { key: 'verifyMcl1', label: 'Joining Item MIC', type: 'checkbox' },
-  { key: 'verifyMcl2', label: 'Join To Item MIC', type: 'checkbox' },
-  { key: 'verifyNInd', label: 'Nuclear Indicator', type: 'checkbox' },
-  { key: 'verifyOrder', label: 'Order', type: 'checkbox' },
-  { key: 'verifyWorkPackage', label: 'Work Package', type: 'checkbox' },
+  /* Verification: each Joint Details value, read-only (Prepopulated from the joint), with its "verified" checkbox */
+  ...RECORD_VERIFICATION.flatMap(([value, check, label]): SignoffFormField[] => [
+    { key: value, label, type: 'text', disabled: true },
+    { key: check, label: `${label} verified`, type: 'checkbox' },
+  ]),
 ];
 
 /* ── Storage ── */
