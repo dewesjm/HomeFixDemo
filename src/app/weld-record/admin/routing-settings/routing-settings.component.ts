@@ -2,7 +2,7 @@
 // field configuration (readings + sign-off), reject routing + reject rules, and step conditions (Included when).
 // Persists to localStorage via the weld-record/routing-logic/routing-settings-rules.ts edit functions (rows stored by data/routing-settings.ts).
 import { insertionRelativeTargets } from '../../routing-logic/inserted-routing/insertion-target-options';
-import { thenRuleSummary } from './rules/then-rule-summary';
+import { thenOtherwiseLine, thenRuleSummary } from './rules/then-rule-summary';
 import { RoutingDescriptionComponent } from './routing-description.component';
 import { AttributeCodeNoteComponent } from '../attribute-code-exceptions/attribute-code-note.component';
 import { insertionTriggers, InsertionTrigger } from './rules/insertion-triggers';
@@ -498,6 +498,10 @@ export class AdminRoutingSettingsComponent {
   private thenRuleLines(row: RoutingRow): string[] {
     return (this.templateFor(row)?.thenRules ?? [])
       .map(r => thenRuleSummary(r, this.jointType, this.rejectFieldsFor(row), this.getRejectLabel(r.to)));
+  }
+
+  thenOtherwise(row: RoutingRow): string | null {
+    return thenOtherwiseLine(this.templateFor(row)?.thenRules ?? [], this.canChangeStatus(row));
   }
 
   openThenRules(row: RoutingRow) {

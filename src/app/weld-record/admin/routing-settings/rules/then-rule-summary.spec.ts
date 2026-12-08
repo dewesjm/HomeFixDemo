@@ -1,5 +1,5 @@
 import { all, is } from '../../../conditions-logic/condition-builders';
-import { thenRuleSummary } from './then-rule-summary';
+import { thenOtherwiseLine, thenRuleSummary } from './then-rule-summary';
 
 describe('Then go to summaries', () => {
   it('separates the thickness condition from its destination without repeating the inspection requirement', () => {
@@ -13,5 +13,12 @@ describe('Then go to summaries', () => {
 
   it('describes an unconditional destination without an empty If', () => {
     expect(thenRuleSummary({ when: all(), to: 'fit' }, 'pipe', [], 'Fit')).toBe('Always → Then go to Fit');
+  });
+
+  it('words the fall-through line by what the rules leave', () => {
+    expect(thenOtherwiseLine([], false)).toBe('Continue in order');
+    expect(thenOtherwiseLine([], true)).toBe('Continue after inserted work');
+    expect(thenOtherwiseLine([{ when: all(is('self.repairType', 'cut')), to: 'fit' }], false)).toBe('Otherwise: continue in order');
+    expect(thenOtherwiseLine([{ when: all(is('self.repairType', 'cut')), to: 'fit' }, { when: all(), to: 'tack' }], false)).toBeNull();
   });
 });

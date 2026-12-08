@@ -109,7 +109,7 @@
           <div class="flex items-start gap-1">
             <div class="flex-1">
               @for (line of row.thenRules; track $index) { <div class="mb-2">{{ line }}</div> }
-              <div>Otherwise: {{ canChangeStatus(row) ? 'continue after inserted work' : 'continue in order' }}</div>
+              @if (thenOtherwise(row); as otherwise) { <div>{{ otherwise }}</div> }
             </div>
             @if (!row.id.startsWith('new-')) {
               <button type="button" class="btn btn-outline btn-xs" (click)="openThenRules(row)" aria-label="Edit Then go to rules">

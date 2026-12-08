@@ -13,3 +13,11 @@ export function thenRuleSummary(rule: RouteToRule, jointType: JointType, fields:
   if (!hasClauses(rule.when)) return `Always → Then go to ${destination}`;
   return `If ${describeConditions(rule.when, jointType, summaryFields, true)} → Then go to ${destination}`;
 }
+
+/* The fall-through line under the rules: plain "Continue ..." with no rules, "Otherwise: ..." after rules,
+   nothing when the last rule always matches. */
+export function thenOtherwiseLine(rules: RouteToRule[], afterInsertedWork: boolean): string | null {
+  const next = afterInsertedWork ? 'continue after inserted work' : 'continue in order';
+  if (!rules.length) return next.charAt(0).toUpperCase() + next.slice(1);
+  return hasClauses(rules[rules.length - 1].when) ? `Otherwise: ${next}` : null;
+}
