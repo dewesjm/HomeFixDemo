@@ -59,8 +59,8 @@
       <option [ngValue]="o.value">{{ o.label }}</option>
     }
   </select>
-  @if (canReleaseSelected()) {
-    <button type="button" class="btn btn-sm btn-primary" (click)="releaseSelected()">
+  @if (canRelease()) {
+    <button type="button" class="btn btn-sm btn-primary" [disabled]="!canReleaseSelected()" (click)="releaseSelected()">
       <svg lucideCheck class="size-4"></svg> Release to Welding ({{ selectedIds().size }})
     </button>
   }

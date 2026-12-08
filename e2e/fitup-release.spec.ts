@@ -39,6 +39,25 @@ test('Release to Welding goes to whoever Fit-Up Release Persona and permission n
   await expect(page.getByRole('row').filter({ hasText: 'Fit-Up Release' })).toHaveCount(0);
 });
 
+/* the Foreman always sees the button; it is greyed out until every selected joint is at Fit-Up Release */
+test('Release to Welding shows to the Foreman whatever is selected', async ({ page }) => {
+  await page.goto('/pipe-welding');
+  await page.getByRole('button', { name: 'User menu' }).click();
+  await page.getByLabel('View as').selectOption({ label: 'Morgan (Foreman)' });
+  await page.getByRole('button', { name: 'User menu' }).click();
+  const release = page.getByRole('button', { name: /Release to Welding/ });
+  await expect(release).toBeDisabled();
+
+  const notAtRelease = page.getByRole('row').filter({ has: page.getByRole('checkbox') })
+    .filter({ hasNotText: 'Fit-Up Release' }).nth(1);
+  await notAtRelease.getByRole('checkbox').check();
+  await expect(release).toBeDisabled();
+  await notAtRelease.getByRole('checkbox').uncheck();
+
+  await page.getByRole('row').filter({ hasText: 'Fit-Up Release' }).first().getByRole('checkbox').check();
+  await expect(release).toBeEnabled();
+});
+
 /* Developer and Administrators release whatever role is picked, View included */
 for (const person of ['Developer', 'Alex (Administrator)']) {
   test(`${person} can Release to Welding with the View role picked`, async ({ page }) => {

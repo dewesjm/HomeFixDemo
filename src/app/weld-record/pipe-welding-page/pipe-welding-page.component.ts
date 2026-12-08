@@ -208,6 +208,10 @@ export class PipeWeldingPageComponent {
     this.selectedIds.set(next);
   }
 
+  /* the button shows for anyone who can sign Fit-Up Release at all (Foreman, Developer, Administrators),
+     whatever is selected; canReleaseSelected only enables it */
+  readonly canRelease = computed(() => this.viewer.canSignType('pipe', 'fitup-release'));
+
   /* every selected joint is at Fit-Up Release, the role picked is its Persona (any role for Developer
      and Administrators) and the viewer may sign it */
   canReleaseSelected = computed(() => {
