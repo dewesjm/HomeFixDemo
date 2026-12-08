@@ -1,7 +1,7 @@
 /* What admin may change on a Signoff Form Fields row, used by Admin > Signoff Form Fields and by
    Reference Data Service's saveSignoffFormField. Key and Type are fixed once a field exists; the label,
    format, Options from (and its Filtered by) and typed choices can change where the field's type allows it, any field but a
-   Special one can be made Read-only, and any field can be made Inactive. The seeded fields are treated like any admin's fields (AGENTS.md: seeded data
+   Special one can be made Read-only, a Checkbox can Start checked, and any field can be made Inactive. The seeded fields are treated like any admin's fields (AGENTS.md: seeded data
    is configuration): where a built-in rule reads one, the page says so (field-code-uses.ts) instead of
    locking it. A field's rules are set per form on Signoff Type Forms. Also a new field's key, a new
    choice's stored value and the checks before a save. */
@@ -23,6 +23,9 @@ export const canSetTextFormat = isPlainText;
 /* Read-only: shown on the form but never typed into (a value Prepopulated from somewhere); Special
    fields draw themselves */
 export const canSetReadOnly = (f: SignoffFormField) => !isSpecial(f);
+
+/* Starts checked: a Checkbox field that starts ticked on a new routing */
+export const canSetStartsChecked = (f: SignoffFormField) => !isSpecial(f) && f.type === 'checkbox';
 
 /* a droplist or radio: its choices are typed in (Typed list) or come from a source (Options from) */
 export const hasOptionsFrom = (f: SignoffFormField) => !isSpecial(f) && (f.type === 'select' || f.type === 'radio');
@@ -83,6 +86,7 @@ const CHANGEABLE: Partial<Record<Prop, (f: SignoffFormField) => boolean>> = {
   unit: hasNumberFormat,
   options: hasTypedOptions,
   disabled: canSetReadOnly,
+  startsChecked: canSetStartsChecked,
   inactive: () => true,
 };
 

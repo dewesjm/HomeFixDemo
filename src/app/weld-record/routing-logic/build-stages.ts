@@ -8,7 +8,7 @@ import { StageTemplate } from '../model/stage-template';
 import { isAddedTemplateId, getTemplates } from './routing-settings-rules';
 import { initialInspectionType, typeValues } from '../signoff-forms-logic/stage-rules';
 import { seedFabricationData } from '../../data/seed-fabrication';
-import { isFitupInspId } from '../../data/welding-step-ids';
+import { startingInputs } from '../signoff-forms-logic/starting-values';
 
 export function buildStages(job: Job, fab?: Record<string, string>): WorkflowStage[] {
   /* the Welding steps from the merged templates, no cycling; Sold is the end */
@@ -27,7 +27,7 @@ export function buildStages(job: Job, fab?: Record<string, string>): WorkflowSta
     const required = addedByCode(t) || (routingIncluded(t) && baseRequired(t, job, [], fab));
     const { typeOptions: exceptionOptions, attributeRules } = attributeTypeSettings(t.id, job);
     const typeOptions = exceptionOptions ?? t.typeOptions;
-    const inputs: Record<string, string> = isFitupInspId(t.id) ? { releaseToWelding: 'yes' } : {};   /* Fit-Up Insp starts released to welding */
+    const inputs = startingInputs(job.jointType, typeOptions);
     const role = routingPersona(t, job);
     return {
       jointType: job.jointType,

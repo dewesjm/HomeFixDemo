@@ -24,7 +24,8 @@ import { conditionsMatch, usesStepAnswers } from '../conditions-logic/joint-cond
 import { attributeTypeSettings, hasLaterAnswerRows, isJointsTwin, mayBeAddedLater, routingEffect } from '../attribute-codes-logic/exception-effects';
 import { initialInspectionType, typeValues } from '../signoff-forms-logic/stage-rules';
 import { openAddedSettings } from './inserted-routing/open-added-settings';
-import { isEngineeringHoldId, isExcavationNdtStageId, isFitupInspId, isRepairStageId } from '../../data/welding-step-ids';
+import { isEngineeringHoldId, isExcavationNdtStageId, isRepairStageId } from '../../data/welding-step-ids';
+import { startingInputs } from '../signoff-forms-logic/starting-values';
 
 type Fab = Record<string, string> | undefined;
 
@@ -112,8 +113,8 @@ function recalculated(s: WorkflowStage, t: StageTemplate, job: Job, stages: Work
 
 /* a routing the settings added since the joint started, blank as on a new joint */
 function addedStage(t: StageTemplate, job: Job, stages: WorkflowStage[], fab: Fab, passed: boolean): WorkflowStage {
-  const inputs: Record<string, string> = isFitupInspId(t.id) ? { releaseToWelding: 'yes' } : {};   /* Fit-Up Insp starts released to welding */
-  const next = settingsFor(t, { id: t.id, inputs }, job, stages, fab);
+  const next = settingsFor(t, { id: t.id, inputs: {} }, job, stages, fab);
+  const inputs = startingInputs(job.jointType, next.typeOptions);
   return {
     jointType: job.jointType,
     id: t.id,

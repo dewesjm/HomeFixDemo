@@ -40,7 +40,7 @@
 </table>
 </div>
 
-<!-- Edit / Add dialog: label, Options from (and Filtered by), format, typed choices and Read-only; type is fixed once saved (a new
+<!-- Edit / Add dialog: label, Options from (and Filtered by), format, typed choices, Read-only and Starts checked; type is fixed once saved (a new
      field picks its Type here), and any saved field can be made Inactive. What built-in rules read the
      field is shown instead of locking it. -->
 @if (editing(); as e) {
@@ -79,6 +79,12 @@
             <label class="flex items-center gap-2 cursor-pointer self-end py-1">
               <input type="checkbox" class="checkbox checkbox-sm" [ngModel]="!!r.disabled" (ngModelChange)="setReadOnly($event)" />
               <span class="text-sm">Read-only</span>
+            </label>
+          }
+          @if (canSetStartsChecked(r)) {
+            <label class="flex items-center gap-2 cursor-pointer self-end py-1">
+              <input type="checkbox" class="checkbox checkbox-sm" [ngModel]="!!r.startsChecked" (ngModelChange)="setStartsChecked($event)" />
+              <span class="text-sm">Starts checked</span>
             </label>
           }
           @if (hasOptionsFrom(r)) {

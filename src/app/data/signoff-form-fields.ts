@@ -40,6 +40,9 @@ export interface SignoffFormField {
   /* Read-only on every form (Admin > Signoff Form Fields): shown but never typed into, e.g. a value
      Prepopulated from the joint */
   disabled?: boolean;
+  /* Starts checked (Admin > Signoff Form Fields, Checkbox fields): a routing whose forms list the field
+     starts with it ticked (signoff-forms-logic/starting-values.ts) */
+  startsChecked?: boolean;
   minField?: string;
   maxField?: string;
   fullWidth?: boolean;
@@ -173,7 +176,7 @@ const DEFAULT_SIGNOFF_FORM_FIELDS: SignoffFormField[] = [
   { key: 'comments', label: 'Comments', type: 'text', signoffValue: true },
 
   /* ── Fit-Up Insp ── */
-  { key: 'releaseToWelding', label: 'Release to welding upon inspection', type: 'checkbox' },
+  { key: 'releaseToWelding', label: 'Release to welding upon inspection', type: 'checkbox', startsChecked: true },
   /* verify-grid rows: shown when the Fabrication value they check applies; Required = must be checked */
   { key: 'verifyMic1', label: 'Joining Item MIC verified', type: 'checkbox' },
   { key: 'verifyMic2', label: 'Join To Item MIC verified', type: 'checkbox' },

@@ -1,5 +1,5 @@
 /* Admin > Signoff Form Fields: every field a signoff form can show. Edit changes a field's label,
-   Options from (and Filtered by, for half of a paired table), format, typed-in choices and Read-only, within what that field's type allows
+   Options from (and Filtered by, for half of a paired table), format, typed-in choices, Read-only and Starts checked, within what that field's type allows
    (signoff-forms-logic/form-field-edits.ts); its key and type stay fixed. Add field makes a new one (its
    Type picked once, its key made from the label on Save; the key isn't shown here, only to developers
    and on Admin > Services). Any field can be made Inactive, never deleted; the dialog says what built-in
@@ -21,7 +21,7 @@ import {
   canSetActive, formatNumber, NEW_FIELD_TYPES, NewFieldType, newField, newFieldType, withNewOption,
 } from './rules/field-edits';
 import {
-  canSetReadOnly, canSetTextFormat, hasNumberFormat, hasOptionsFrom, hasTextFormat, hasTypedOptions,
+  canSetReadOnly, canSetStartsChecked, canSetTextFormat, hasNumberFormat, hasOptionsFrom, hasTextFormat, hasTypedOptions,
 } from '../../signoff-forms-logic/form-field-edits';
 import { choiceCodeUses, fieldCodeUses } from '../../signoff-forms-logic/field-code-uses';
 import { OptionSource, optionSources } from '../../catalogs/option-sources';
@@ -56,6 +56,7 @@ export class AdminSignoffFormFieldsComponent {
   readonly hasTypedOptions = hasTypedOptions;
   readonly hasOptionsFrom = hasOptionsFrom;
   readonly canSetReadOnly = canSetReadOnly;
+  readonly canSetStartsChecked = canSetStartsChecked;
   readonly fieldCodeUses = fieldCodeUses;
   readonly choiceCodeUses = choiceCodeUses;
   /* the Options from select's groups */
@@ -103,6 +104,14 @@ export class AdminSignoffFormFieldsComponent {
     this.updateRow(r => {
       const { disabled: _old, ...rest } = r;
       return readOnly ? { ...rest, disabled: true } : rest;
+    });
+  }
+
+  /* Starts checked: a new routing starts with this checkbox ticked */
+  setStartsChecked(on: boolean) {
+    this.updateRow(r => {
+      const { startsChecked: _old, ...rest } = r;
+      return on ? { ...rest, startsChecked: true } : rest;
     });
   }
 
@@ -213,6 +222,7 @@ export class AdminSignoffFormFieldsComponent {
       { header: 'Filtered by', value: r => r.filteredBy },
       { header: 'Format', value: r => r.format },
       { header: 'Read-only', value: r => r.readOnly },
+      { header: 'Starts checked', value: r => r.startsChecked },
       { header: 'Active', value: r => r.active },
     ], this.table.sorted());
   }

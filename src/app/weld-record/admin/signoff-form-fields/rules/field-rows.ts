@@ -14,6 +14,8 @@ export interface SignoffFormFieldRow {
   format: string;
   /* Yes for a Read-only field, else No */
   readOnly: string;
+  /* Yes for a Checkbox that Starts checked, else No ('' for other types) */
+  startsChecked: string;
   /* Yes, or No for a field made Inactive */
   active: string;
 }
@@ -45,6 +47,7 @@ export function signoffFormFieldRow(f: SignoffFormEntry): SignoffFormFieldRow {
     filteredBy: f.filteredBy ? labelOf(f.filteredBy) : '',
     format: fieldFormat(f),
     readOnly: f.disabled ? 'Yes' : 'No',
+    startsChecked: f.type !== 'checkbox' || f.ownComponent ? '' : f.startsChecked ? 'Yes' : 'No',
     active: f.inactive ? 'No' : 'Yes',
   };
 }
