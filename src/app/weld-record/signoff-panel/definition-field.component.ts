@@ -87,7 +87,7 @@ export class DefinitionFieldComponent {
   }
 
   checkboxChange(checked: boolean) {
-    const st = this.stage(), f = this.field();
+    const st = this.stage();
     if (this.signoff()) { this.ctx().signoffCheckboxChange(st, this.signoffField(), checked); return; }
     /* saved like a droplist pick: fill rules run, fields it hides are blanked, errors are redone */
     this.ctx().stageSelectChange(st, this.stageField(), checked ? 'yes' : '');

@@ -44,11 +44,6 @@ export class SignoffFormEditsService {
 
   /* ── The step's fields ── */
 
-  private setInput(stage: WorkflowStage, key: string, value: string) {
-    const field = formInputFields(stage).find(f => f.key === key);
-    if (this.src && field) this.wfService.setStageInput(this.src.job, stage.id, field, value);
-  }
-
   /* blank any dependent field whose trigger no longer matches */
   private clearHidden(stage: WorkflowStage) {
     if (!this.src) return;
