@@ -19,6 +19,7 @@ import { testJob } from '../../testing/test-job';
 import { filteredFieldsToClear } from '../signoff-forms-logic/filtered-by';
 import { SignoffFormField } from '../../data/signoff-form-fields';
 import { askedForAdditionalSignoffs, withAskedFields } from '../signoff-forms-logic/asked-for-additional';
+import { layoutSections } from '../signoff-forms-logic/definition-layout';
 import { getActivationForStep } from '../signoff-forms-logic/signoff-type-form-rules';
 
 const job = (over: Partial<Job> = {}): Job => ({ ...JOBS[0], mcl1: 'STD', mcl2: 'STD', nInd: '3', ...over });
@@ -70,8 +71,11 @@ describe('joint-form stage-form', () => {
       /* Inspection Results is recorded by the rule (SAT), so it isn't asked */
       const root = stageOf(j, 'root-weld', { inputs: { performed5x: 'yes' } });
       expect(visibleStageFields(root, ctxFor(j)).some(f => f.key === 'result')).toBeFalse();
-      const keys = withAskedFields(getActivationForStep(root).fields, askedForAdditionalSignoffs(root, j, ctxFor(j).stages, {})).map(a => a.key);
-      expect(keys[keys.indexOf('performed5x') + 1]).toBe('procedureUsed');
+      /* drawn in line order: on its own line right under the question */
+      const lines = layoutSections(withAskedFields(getActivationForStep(root).fields, askedForAdditionalSignoffs(root, j, ctxFor(j).stages, {})), () => true)
+        .flatMap(s => s.parts).flatMap(p => p.kind === 'line' ? [p.keys] : []);
+      const question = lines.findIndex(keys => keys.includes('performed5x'));
+      expect(lines[question + 1]).toEqual(['procedureUsed']);
     });
     it(`asks Root for a field made required on the ${method} form, with nothing set on Root`, () => {
       const j = job({ ndtRoot: method });

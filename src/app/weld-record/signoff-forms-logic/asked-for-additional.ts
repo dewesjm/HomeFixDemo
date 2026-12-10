@@ -14,6 +14,7 @@ import { drawnByOwnForm } from './signoff-parts';
 import { getActivationForStep } from './signoff-type-form-rules';
 import { typeValues } from './stage-rules';
 import { FieldActivation } from '../../data/signoff-type-forms';
+import { nextLine } from './definition-layout';
 
 export interface AskedField {
   field: FormField;
@@ -42,10 +43,15 @@ export function askedForAdditionalSignoffs(stage: WorkflowStage, job: Job | unde
 }
 
 /* the form's layout list with the asked fields placed: each on its own line under the field its rule
-   reads, in the order asked, or at the end */
+   reads (line numbers between that field's and the next), in the order asked, or at the end */
 export function withAskedFields(items: FieldActivation[], asked: AskedField[]): FieldActivation[] {
-  const entry = (a: AskedField): FieldActivation => ({ key: a.field.key, ...(a.width ? { width: a.width } : {}) });
-  const placed = items.flatMap(item => [item, ...asked.filter(a => a.after === item.key).map(entry)]);
-  const atEnd = asked.filter(a => !items.some(item => item.key === a.after)).map(entry);
+  const entry = (a: AskedField, line: number): FieldActivation => ({ key: a.field.key, line, ...(a.width ? { width: a.width } : {}) });
+  const placed = items.flatMap(item => {
+    const under = asked.filter(a => a.after === item.key);
+    const base = item.line ?? 0;
+    return [item, ...under.map((a, i) => entry(a, base + (i + 1) / (under.length + 1)))];
+  });
+  const end = nextLine(items);
+  const atEnd = asked.filter(a => !items.some(item => item.key === a.after)).map((a, i) => entry(a, end + i));
   return [...placed, ...atEnd];
 }
