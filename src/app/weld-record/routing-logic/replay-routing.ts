@@ -55,7 +55,7 @@ function applySignoff(job: Job, r: Replay, e: SignoffEvent): Replay {
   stages = withSigning(passedBefore(stages, e.stage.id, e.open), e);
   const done = routeSignoff(workflow(job, { stages, fabricationData: e.fabricationData }), job, e.stage.id, !!e.engineeringHold, e.route, e.when);
   stages = e.attribution ? done.stages.map(s => s.id === done.recordedId && s.signed ? { ...s, attribution: e.attribution } : s) : done.stages;
-  for (const extra of e.also ?? []) stages = signAlso(stages, extra.stageId, extra.type, done.signed.signedAt, e.attribution);
+  for (const extra of e.also ?? []) stages = signAlso(stages, extra.stageId, extra.type, done.signed.signedAt, e.attribution, extra.inputs);
   return { stages, fabricationData: done.fabricationData, repairs: r.repairs + (done.repairNumber ? 1 : 0), refits: r.refits + (done.refitNumber ? 1 : 0) };
 }
 

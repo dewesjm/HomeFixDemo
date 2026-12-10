@@ -11,7 +11,8 @@ import { rejectionFieldKeys } from '../routing-logic/rejection';
 import { getActivationForStep } from './signoff-type-form-rules';
 import { includedWhenFieldKeys } from '../routing-logic/included-when-reads';
 import { effectiveDisabledIf, effectiveShowIf, isRequiredNow, requiredMessageProp } from './field-rules';
-import { drawnByOwnForm } from './signoff-parts';
+import { definedFields } from './defined-fields';
+import { askedForAdditionalSignoffs } from './asked-for-additional';
 import { INSPECTING_KEY, inspectingValue } from './inspecting';
 
 type Fab = Record<string, string>;
@@ -56,29 +57,11 @@ export function withoutHiddenAnswers(stage: WorkflowStage, job: Job | undefined,
   };
 }
 
-/* The definition's active fields whose Show when holds, each required and disabled as its rules say right now */
-export function definedFields(stage: WorkflowStage, condCtx: FormReader): FormField[] {
-  return getActivationForStep(stage).fields.flatMap(act => {
-    const cat = lookupCatalogField(act.key);
-    if (!cat || cat.inactive || drawnByOwnForm(stage, act.key)) return [];
-    const show = effectiveShowIf(act);
-    if (show && !formConditionMatches(show, condCtx)) return [];
-    const disabledCond = effectiveDisabledIf(act);
-    const disabled = !!disabledCond && formConditionMatches(disabledCond, condCtx);
-    const method = condCtx('ndtRoot').toUpperCase();
-    const inspectionQuestion = cat.key === 'performed5x' && (method === 'VT' || method === '5X') ? {
-      label: `Did you perform ${method} inspection and was it successful?`,
-      options: [{ label: `No I didn't perform ${method}`, value: 'no' }, { label: `Yes I performed ${method} and it was successful`, value: 'yes' }],
-    } : {};
-    return [{ ...cat, ...inspectionQuestion, required: isRequiredNow(act, condCtx), ...requiredMessageProp(act), ...(cat.disabled || disabled ? { disabled: true } : {}) }];
-  });
-}
-
 /* The step's fields as the joint page shows them, without runtime options; History and Correct
    list these. A routing without a Type form has no fields. */
 export function fieldsShown(stage: WorkflowStage, job: Job, stages: WorkflowStage[] = [], fab: Fab = {}): FormField[] {
-  const ctx = formReader(stage, job, stages, fab);
-  return definedFields(stage, ctx);
+  const own = definedFields(stage, formReader(stage, job, stages, fab));
+  return [...own, ...askedForAdditionalSignoffs(stage, job, stages, fab).map(a => a.field)];
 }
 
 /* The fields stored with the sign-off (signoffInputs) rather than on the routing: Comments on any

@@ -19,6 +19,7 @@ import { seededWorkflow } from '../../data/seeded-workflow';
 import { getAddedTemplate, getTemplates, updateStageTemplate } from '../routing-logic/routing-settings-rules';
 import { getSignoffTypes, setSignoffTypes } from '../../data/signoff-types';
 import { typeValues } from '../signoff-forms-logic/stage-rules';
+import { replayRouting } from '../routing-logic/replay-routing';
 
 /* a routing with its starting persona (Admin > Routing Settings), as canSignRouting reads it on a joint */
 function routing(id: string) {
@@ -58,8 +59,9 @@ describe('SignoffService', () => {
   for (const method of ['VT', '5X']) for (const nInd of ['1', '3']) {
     it(`also signs ${method} on Root for N Ind ${nInd}, with one undo action`, () => {
       const job = weldingJob({ ndtRoot: method, nInd });
+      const procedure = method === '5X' ? '5X Magnified Visual' : 'AWS D1.1 Visual';
       store.update(job, wf => ({ ...wf, stages: wf.stages.map(s => s.id === 'root-weld'
-        ? { ...s, inputs: { ...s.inputs, performed5x: 'yes' } } : s) }));
+        ? { ...s, inputs: { ...s.inputs, performed5x: 'yes', procedureUsed: procedure } } : s) }));
       const before = store.workflowFor(job)().record?.length ?? 0;
       service.signStage(job, 'root-weld');
       const wf = store.workflowFor(job)();
@@ -67,6 +69,11 @@ describe('SignoffService', () => {
       expect(target.signed).toBeTrue();
       expect(target.signoffType).toBe(method.toLowerCase());
       expect(target.outcome).toBe('accepted');
+      /* Root's Procedure Used for Inspection is saved on the inspection, in its History entry and after replay */
+      expect(target.inputs['procedureUsed']).toBe(procedure);
+      expect(target.inputs['result']).toBe('sat');
+      expect(signoffEntries(wf, target.id)[0].inputs?.some(i => i.value === procedure)).toBeTrue();
+      expect(replayRouting(job, wf.record!, wf.fabricationData).stages.find(s => s.id === target.id)!.inputs['procedureUsed']).toBe(procedure);
       expect(signoffEntries(wf, target.id).length).toBe(1);
       expect(wf.record!.length).toBe(before + 1);
       TestBed.inject(RoutingService).deprogress(job, 'Undo Root and its inspection');

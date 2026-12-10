@@ -1,5 +1,6 @@
 /* Root's inspection question: when NDT Root is 5X or VT, Root asks whether that inspection was performed and
-   successful. Yes signs the phase's 5X/VT routing as SAT along with Root; No signs only Root. */
+   successful. Yes asks the 5X/VT form's required fields (Procedure Used for Inspection) and signs the phase's 5X/VT
+   routing as SAT along with Root, with that procedure; No signs only Root. */
 import { test, expect, type Page } from '@playwright/test';
 import {
   ROOT_5X_JOINT, ROOT_VT_JOINT, openJoint, expectRouting, signoffPanel, signAndConfirm, fillAndLeave, openHistory, answerConfirm,
@@ -40,12 +41,16 @@ async function signRoot(page: Page, j: SeededJoint, method: '5X' | 'VT', answer:
   await fillRootWeld(page);
   await expect(question(page, method).locator('option')).toHaveText(
     [`No I didn't perform ${method}`, `Yes I performed ${method} and it was successful`]);
+  const procedure = signoffPanel(page).getByRole('combobox', { name: 'Procedure Used for Inspection*' });
+  await expect(procedure).toHaveCount(0);
   await question(page, method).selectOption({ label: answer === 'Yes' ? `Yes I performed ${method} and it was successful` : `No I didn't perform ${method}` });
+  if (answer === 'Yes') await procedure.selectOption({ label: '5X Magnified Visual' });
+  else await expect(procedure).toHaveCount(0);
   await signAndConfirm(page);
   await openJoint(page, j);
 }
 
-test('NDT Root 5X: answering Yes signs Root NDT 5X/VT as 5X SAT with Root, so the joint goes on to Layer', async ({ page }) => {
+test('NDT Root 5X: answering Yes asks the 5X procedure and signs Root NDT 5X/VT as 5X SAT with it, so the joint goes on to Layer', async ({ page }) => {
   await signRoot(page, ROOT_5X_JOINT, '5X', 'Yes');
   await expectRouting(page, 'Layer');
 
@@ -55,6 +60,8 @@ test('NDT Root 5X: answering Yes signs Root NDT 5X/VT as 5X SAT with Root, so th
   const inspection = history.locator('tr').filter({ hasText: 'Root NDT 5X/VT - Signed off' });
   await expect(inspection).toHaveCount(1);
   await expect(inspection).toContainText('Accepted');
+  /* the inspection's expanded details: a row per field, each starting with the routing */
+  await expect(history.locator('tr').filter({ hasText: /^Root NDT 5X\/VTProcedure Used for Inspection/ })).toContainText('5X Magnified Visual');
 
   await page.reload();
   await openJoint(page, ROOT_5X_JOINT);

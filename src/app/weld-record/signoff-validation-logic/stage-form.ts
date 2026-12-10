@@ -14,10 +14,12 @@ import { NEEDS_OTHER_ROUTINGS } from '../signoff-forms-logic/stage-property-keys
 import { formReader } from '../signoff-forms-logic/condition-context';
 import { fieldActivation } from '../signoff-forms-logic/signoff-type-form-rules';
 import { effectiveShowIf } from '../signoff-forms-logic/field-rules';
-import { definedFields } from '../signoff-forms-logic/shown-fields';
+import { definedFields } from '../signoff-forms-logic/defined-fields';
+import { askedForAdditionalSignoffs } from '../signoff-forms-logic/asked-for-additional';
 import { filteredOptions } from '../signoff-forms-logic/filtered-by';
 import { procedurePair } from '../signoff-forms-logic/procedure-fields';
 import { inspectionProcedureOptions } from '../../data/inspection-procedures';
+import { procedureTypes } from '../signoff-forms-logic/additional-signoffs';
 import {
   getGwpOptions, getAllGwpOptions, getGwpDescription, getWtnDescription, getProcedureOverride,
 } from '../../future/weld-engineering/procedure-service/procedure-usage';
@@ -33,10 +35,12 @@ export interface StageFormContext {
   fab?: Record<string, string>;
 }
 
-/* Fields listed by the selected Type form, with evaluated rules and runtime option lists. */
+/* Fields listed by the selected Type form, then the ones asked for its Additional Signoffs
+   (asked-for-additional.ts), with evaluated rules and runtime option lists. */
 export function visibleStageFields(stage: WorkflowStage, ctx: StageFormContext): FormField[] {
   const condCtx = formReader(stage, ctx.job, ctx.stages, ctx.fab);
-  return definedFields(stage, condCtx).map(f => stageFieldOptions(f, stage, ctx)).filter(f => {
+  const asked = askedForAdditionalSignoffs(stage, ctx.job, ctx.stages, ctx.fab ?? {}).map(a => a.field);
+  return [...definedFields(stage, condCtx), ...asked].map(f => stageFieldOptions(f, stage, ctx)).filter(f => {
     if (!f.key.startsWith('override')) return true;
     const { gwp, wtn } = procedurePair(stage);
     return SHOW_WELD_OVERRIDES && !!getProcedureOverride(gwp, wtn);
@@ -48,12 +52,12 @@ type Option = { label: string; value: string };
 /* Lists that can stop offering a value already saved on a routing (made inactive, removed, or not
    offered for this Type): some sources, and a typed list (a choice removed on Admin > Signoff Form
    Fields shows as its stored value). `all` includes inactive entries, for the saved value's label. */
-function adminLists(f: FormField, stage: WorkflowStage): { offered: Option[]; all?: Option[] } | undefined {
+function adminLists(f: FormField, stage: WorkflowStage, ctx: StageFormContext): { offered: Option[]; all?: Option[] } | undefined {
   switch (f.optionsFrom) {
     case 'Navwald > Weld Positions': return { offered: weldPositionOptions() };
     case 'Admin > Repair Codes': return { offered: repairCodeOptions(), all: repairCodeOptions(true) };
-    /* Admin > Inspection Procedures for the routing's Type */
-    case 'Admin > Inspection Procedures': return { offered: inspectionProcedureOptions(stage.inspectionType) };
+    /* Admin > Inspection Procedures for the routing's Type, or for the Type its Additional Signoffs record */
+    case 'Admin > Inspection Procedures': return { offered: inspectionProcedureOptions(procedureTypes(stage, ctx.job, ctx.stages, ctx.fab)) };
     case undefined: return (f.type === 'select' || f.type === 'radio') && f.options ? { offered: f.options } : undefined;
     default: return undefined;
   }
@@ -109,7 +113,7 @@ function baseFieldOptions(f: FormField, stage: WorkflowStage, ctx: StageFormCont
     const required = rtDegreeRequired(stage, formReader(stage, job, ctx.stages, ctx.fab));
     if (required) f = { ...f, label: `${f.label} (Required: ${required})` };
   }
-  const lists = adminLists(f, stage);
+  const lists = adminLists(f, stage, ctx);
   if (lists) return { ...f, options: withSavedValue(lists.offered, stage.inputs[f.key] ?? '', lists.all) };
   /* engineering override: a field EWACC would fill is typed by hand, no list (a filler prepopulated
      from Consumable Insert keeps its droplist below) */

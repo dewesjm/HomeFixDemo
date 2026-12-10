@@ -27,6 +27,7 @@ import { namedAfterType } from '../signoff-forms-logic/stage-display';
 const FITUP_RELEASE = 'fitup-release';
 import { WorkflowStore } from './workflow-store.service';
 import { additionalSignoffs } from '../signoff-forms-logic/additional-signoffs';
+import { carriedInputs } from '../signoff-forms-logic/carried-inputs';
 import { typeLabel } from '../../data/signoff-types';
 
 /* History names a signoff with a Type other than the step's own (Weld Build-Up) and Layer's Interim
@@ -135,13 +136,14 @@ export class SignoffService {
       });
     }
     const source = wf.stages.find(s => s.id === stageId)!;
-    const also: { stageId: string; type: string }[] = [];
+    const also: { stageId: string; type: string; inputs?: Record<string, string> }[] = [];
     if (!engineeringHold && !routedBack && !rejected && signed.stages.find(s => s.id === recordedId)?.signed) {
       for (const extra of additionalSignoffs(source, signed.stages, job, signed.fabricationData)) {
         /* an additional signoff needs the same permission and persona as signing that routing directly */
         if (!this.viewer.canSignRouting(extra.stage, extra.type)) throw new RoutingConfigurationError(
           `Signing ${signedLabel} also signs ${extra.stage.label} as ${typeLabel(extra.stage.jointType, extra.type)}, which you do not have permission to sign.`);
-        const stages = signAlso(signed.stages, extra.stage.id, extra.type, st.signedAt, attribution);
+        const carried = carriedInputs(source, extra, job, wf.stages, wf.fabricationData);
+        const stages = signAlso(signed.stages, extra.stage.id, extra.type, st.signedAt, attribution, carried);
         const target = stages.find(s => s.id === extra.stage.id)!;
         signed = this.store.withHistory(signed, { ...signed, stages }, {
           section: 'Sign-off', who, ...signer, stageId: target.id, action: `${target.label} - Signed off`, to: outcomeText(target, false),
@@ -149,7 +151,7 @@ export class SignoffService {
           inputs: snapshotInputs(target, fieldsShown(target, job, signed.stages, signed.fabricationData), visibleSignoffFields(target, job, signed.fabricationData, signed.stages),
             shownInspecting(target, job, signed.stages, signed.fabricationData)),
         });
-        also.push({ stageId: target.id, type: extra.type });
+        also.push({ stageId: target.id, type: extra.type, ...(Object.keys(carried).length ? { inputs: carried } : {}) });
         reasons.push(`${target.label} is also signed`);
       }
     }

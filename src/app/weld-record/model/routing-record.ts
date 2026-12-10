@@ -36,8 +36,9 @@ export interface SignoffEvent {
   route: SignoffRoute;
   /* accepted deviations sent the joint to Engineering Hold */
   engineeringHold?: boolean;
-  /* later steps the same signoff also signed (a Type's Also signs), with the Type each was signed as */
-  also?: { stageId: string; type: string }[];
+  /* later steps the same signoff also signed (a Type's Also signs), with the Type each was signed as
+     and the answers it took from the signoff (`inputs`, carriedInputs()) */
+  also?: { stageId: string; type: string; inputs?: Record<string, string> }[];
   when: string;
   attribution?: SignoffAttribution;
   /* the signoff's History entry */

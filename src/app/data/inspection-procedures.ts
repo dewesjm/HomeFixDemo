@@ -31,9 +31,9 @@ export function setInspectionProcedures(entries: InspectionProcedureEntry[]) {
   localStorage.setItem(STORAGE.inspectionProcedures, JSON.stringify(entries));
 }
 
-/* droplist options for a step's Type (stage.inspectionType, e.g. 'vt'); every procedure when no Type is picked yet */
-export function inspectionProcedureOptions(inspectionType = ''): { label: string; value: string }[] {
-  const t = inspectionType.toUpperCase();
-  const names = getInspectionProcedures().filter(e => !t || e.type === t).map(e => e.procedure);
+/* droplist options for a step's Type (stage.inspectionType, e.g. 'vt') or Types; every procedure when no Type is picked yet */
+export function inspectionProcedureOptions(inspectionType: string | string[] = ''): { label: string; value: string }[] {
+  const types = [inspectionType].flat().map(t => t.toUpperCase()).filter(Boolean);
+  const names = getInspectionProcedures().filter(e => !types.length || types.includes(e.type)).map(e => e.procedure);
   return [...new Set(names)].map(p => ({ label: p, value: p }));
 }

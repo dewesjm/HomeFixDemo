@@ -11,7 +11,8 @@ import { TableState } from '../../../shared/table-state';
 import { TableToolbarComponent } from '../../../shared/table-toolbar.component';
 import { SortHeaderComponent } from '../../../shared/sort-header.component';
 import { downloadCsv } from '../../../shared/export-csv';
-import { SignoffType, getSignoffTypes, setSignoffTypes } from '../../../data/signoff-types';
+import { RecordedValue, SignoffType, getSignoffTypes, setSignoffTypes } from '../../../data/signoff-types';
+import { lookupCatalogField } from '../../catalogs/field-catalog';
 import { jointPermission, permissionLabel, signoffPermission } from '../../../data/admin-groups';
 import { GroupsStore } from '../../access-logic/groups.store';
 import { getTemplates } from '../../routing-logic/routing-settings-rules';
@@ -86,6 +87,10 @@ export class AdminSignoffTypesComponent {
       this.messages.add({ severity: 'warn', summary: 'Select a routing and Type for each additional signoff' });
       return;
     }
+    if (row.alsoSigns?.some(r => r.records?.some(v => !v.fieldKey || !v.value))) {
+      this.messages.add({ severity: 'warn', summary: 'Select a field and value for each recorded value' });
+      return;
+    }
     if (row.alsoSigns?.some(r => !groupComplete(r.when))) {
       this.messages.add({ severity: 'warn', summary: 'Enter or select a value for every clause' });
       return;
@@ -136,7 +141,8 @@ export class AdminSignoffTypesComponent {
     return (row.alsoSigns ?? []).map(rule => {
       const routing = this.routings.find(r => r.id === rule.stepId)?.label ?? rule.stepId;
       const type = this.rows().find(t => t.value === rule.type)?.label ?? rule.type;
-      return `${routing} as ${type}: ${conditionText(rule.when) || 'Always'}`;
+      const records = (rule.records ?? []).map(v => recordedText(v)).join(', ');
+      return `${routing} as ${type}${records ? `, recording ${records}` : ''}: ${conditionText(rule.when) || 'Always'}`;
     }).join('; ');
   }
 
@@ -158,4 +164,11 @@ function withFlag(row: TypeRow, key: 'signsStep', value: string | undefined): Ty
   const copy: TypeRow = { ...row };
   if (value === undefined) delete copy[key]; else Object.assign(copy, { [key]: value });
   return copy;
+}
+
+/* a recorded value in words: the field's label and the value's choice label (Inspection Results = SAT) */
+function recordedText(v: RecordedValue): string {
+  const field = lookupCatalogField(v.fieldKey);
+  const value = field?.options?.find(o => o.value === v.value)?.label ?? v.value;
+  return `${field?.label ?? v.fieldKey} = ${value}`;
 }

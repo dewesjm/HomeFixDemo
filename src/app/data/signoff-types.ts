@@ -10,16 +10,23 @@ import { all, is } from '../weld-record/conditions-logic/condition-builders';
 import { selfKey } from '../weld-record/conditions-logic/form-conditions';
 import { nqcStepId } from './welding-step-ids';
 
+/* a value an additional signoff records on its routing: `fieldKey` = a Signoff Form Fields key */
+export interface RecordedValue { fieldKey: string; value: string }
+
 export interface AdditionalSignoff {
   stepId: string;
   type: string;
   when: ConditionGroup;
+  /* values recorded on the routing it signs (its other required fields are asked on the signing form) */
+  records?: RecordedValue[];
 }
 
-/* one rule per routing: the regular Root NDT 5X/VT and its NQC row are named separately */
+/* one rule per routing: the regular Root NDT 5X/VT and its NQC row are named separately; Yes means
+   the inspection was performed and successful, so each records Inspection Results SAT */
 const ROOT_ADDITIONAL_SIGNOFFS: AdditionalSignoff[] = ['root-ndt-vt5x', nqcStepId('root-ndt-vt5x')].flatMap(stepId => ['5X', 'VT'].map(method => ({
   stepId, type: method.toLowerCase(),
   when: all(is(selfKey('performed5x'), 'yes'), is('ndtRoot', method)),
+  records: [{ fieldKey: 'result', value: 'sat' }],
 })));
 
 export interface SignoffType {

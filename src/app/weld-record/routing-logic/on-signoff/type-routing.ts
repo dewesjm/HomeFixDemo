@@ -31,6 +31,7 @@ export function signAsStep(stages: WorkflowStage[], stageId: string, targetId: s
 
 /* a later step the same signoff also signs (the Type's Also signs), as `type`, SAT */
 export function signAlso(stages: WorkflowStage[], stageId: string, type: string, signedAt: string | null,
-  attribution?: WorkflowStage['attribution']): WorkflowStage[] {
-  return stages.map(s => s.id === stageId ? { ...s, ...typeValues(type), outcome: 'accepted' as const, signed: true, signedAt, attribution } : s);
+  attribution?: WorkflowStage['attribution'], carried: Record<string, string> = {}): WorkflowStage[] {
+  return stages.map(s => s.id === stageId
+    ? { ...s, ...typeValues(type), inputs: { ...s.inputs, ...carried }, outcome: 'accepted' as const, signed: true, signedAt, attribution } : s);
 }

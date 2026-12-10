@@ -3,7 +3,8 @@
    width the definition gives it. In Correct, References is left out (the window has its own). Type, Inspecting, Comments, References, Inspection Results and Pre-Fit/Fit's
    sign-off fields go where the Layout list places them too, each as its Show when says; Comments,
    Inspection Results and the sign-off fields only while the step is required. The verify-grid rows are drawn
-   together as one grid where the first of them is listed. A routing without a Type form has no fields. */
+   together as one grid where the first of them is listed. The fields asked for an Additional Signoffs
+   rule go under the answer the rule reads. A routing without a Type form has no fields. */
 import { FormField } from '../catalogs/field-catalog';
 import { Component, forwardRef, input } from '@angular/core';
 import { FieldActivation, TYPE_KEY } from '../../data/signoff-type-forms';
@@ -21,6 +22,7 @@ import { SignoffContext } from './signoff-context';
 import { SignoffHistoryComponent } from './signoff-history.component';
 import { SignoffTypeComponent } from './signoff-type.component';
 import { ewaccChoices } from '../signoff-forms-logic/field-fill';
+import { askedForAdditionalSignoffs, withAskedFields } from '../signoff-forms-logic/asked-for-additional';
 
 /* what a key on the form draws: a step field, a sign-off field (Comments is one), the joint's Signoff History, Type, Inspecting
    (read-only), or the joint's References */
@@ -160,7 +162,10 @@ export class DefinitionFormComponent {
     return layoutSections(items, key => cells.has(key));
   }
 
+  /* the definition's layout list, with the fields asked for its Additional Signoffs placed in it */
   private items(): FieldActivation[] {
-    return getActivationForStep(this.stage()).fields;
+    const wf = this.ctx().wf();
+    const asked = askedForAdditionalSignoffs(this.stage(), this.ctx().job, wf.stages, wf.fabricationData);
+    return withAskedFields(getActivationForStep(this.stage()).fields, asked);
   }
 }

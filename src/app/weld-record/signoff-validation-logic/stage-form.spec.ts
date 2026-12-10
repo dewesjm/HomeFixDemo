@@ -18,6 +18,8 @@ import { typeChange, typeValues } from '../signoff-forms-logic/stage-rules';
 import { testJob } from '../../testing/test-job';
 import { filteredFieldsToClear } from '../signoff-forms-logic/filtered-by';
 import { SignoffFormField } from '../../data/signoff-form-fields';
+import { askedForAdditionalSignoffs, withAskedFields } from '../signoff-forms-logic/asked-for-additional';
+import { getActivationForStep } from '../signoff-forms-logic/signoff-type-form-rules';
 
 const job = (over: Partial<Job> = {}): Job => ({ ...JOBS[0], mcl1: 'STD', mcl2: 'STD', nInd: '3', ...over });
 const ctxFor = (j: Job, offListUnlocked = false): StageFormContext => ({ job: j, stages: buildStages(j), offListUnlocked });
@@ -55,6 +57,30 @@ describe('joint-form stage-form', () => {
       const question = visibleStageFields(root, ctxFor(j)).find(f => f.key === 'performed5x')!;
       expect(question.label).toBe(`Did you perform ${method} inspection and was it successful?`);
       expect(question.options!.every(o => o.label.includes(method))).toBeTrue();
+    });
+    it(`asks Root for the ${method} form's required fields once it was performed, under the question`, () => {
+      const j = job({ ndtRoot: method });
+      const procedure = (answer: string) => visibleStageFields(stageOf(j, 'root-weld', { inputs: { performed5x: answer } }), ctxFor(j))
+        .find(f => f.key === 'procedureUsed');
+      expect(procedure('no')).toBeUndefined();
+      const asked = procedure('yes')!;
+      expect(asked.required).toBeTrue();
+      expect(asked.options!.map(o => o.value)).toEqual(method === '5X'
+        ? ['5X Magnified Visual', 'ASME Sec V Art. 9'] : ['AWS D1.1 Visual', 'ASME Sec V Art. 9']);
+      /* Inspection Results is recorded by the rule (SAT), so it isn't asked */
+      const root = stageOf(j, 'root-weld', { inputs: { performed5x: 'yes' } });
+      expect(visibleStageFields(root, ctxFor(j)).some(f => f.key === 'result')).toBeFalse();
+      const keys = withAskedFields(getActivationForStep(root).fields, askedForAdditionalSignoffs(root, j, ctxFor(j).stages, {})).map(a => a.key);
+      expect(keys[keys.indexOf('performed5x') + 1]).toBe('procedureUsed');
+    });
+    it(`asks Root for a field made required on the ${method} form, with nothing set on Root`, () => {
+      const j = job({ ndtRoot: method });
+      const typeId = method.toLowerCase();
+      setStepFieldConfig('pipe', DEFAULT_TYPE_DEFINITIONS.map(d => d.typeId === typeId
+        ? { ...d, fields: d.fields.map(f => f.key === 'partial' ? { ...f, required: true } : f) } : d));
+      const keys = visibleStageFields(stageOf(j, 'root-weld', { inputs: { performed5x: 'yes' } }), ctxFor(j)).map(f => f.key);
+      resetStepFieldConfig('pipe');
+      expect(keys).toContain('partial');
     });
   }
   it('Degree of RT Performed, a typed list, still names its required degree', () => {
